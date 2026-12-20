@@ -2740,6 +2740,9 @@ fun ChatScreen(
     // T-chat-title-pill: live-toggled by Settings → Appearance and by
     // `minis-config set appearance.show_chat_title …`. Default ON.
     var showChatTitlePill by remember { mutableStateOf(appearancePrefs.getBoolean(com.openminis.app.ui.settings.KEY_SHOW_CHAT_TITLE, true)) }
+    // DoroMinis: message floor rail mode (0 off / 1 right / 2 left) + round-number footer.
+    var floorRailMode by remember { mutableStateOf(appearancePrefs.getInt(ChatDisplayPrefs.KEY_FLOOR_RAIL_MODE, ChatDisplayPrefs.DEFAULT_FLOOR_RAIL_MODE)) }
+    var showRoundNumber by remember { mutableStateOf(appearancePrefs.getBoolean(ChatDisplayPrefs.KEY_SHOW_ROUND_NUMBER, ChatDisplayPrefs.DEFAULT_SHOW_ROUND_NUMBER)) }
     // T-chat-title-pill-edit: state for the in-chat edit-title sheet (the
     // exact same SessionEditSheet hosted by the session list home screen,
     // reused via `internal` visibility — no duplicate UI). Populated by an
@@ -2752,6 +2755,8 @@ fun ChatScreen(
                 com.openminis.app.ui.settings.KEY_FONT_CHAT_INPUT -> chatInputLevel = sp.getInt(key, 0)
                 com.openminis.app.ui.settings.KEY_TOOL_PREVIEW -> toolPreviewEnabled = sp.getBoolean(key, true)
                 com.openminis.app.ui.settings.KEY_SHOW_CHAT_TITLE -> showChatTitlePill = sp.getBoolean(key, true)
+                ChatDisplayPrefs.KEY_FLOOR_RAIL_MODE -> floorRailMode = sp.getInt(key, ChatDisplayPrefs.DEFAULT_FLOOR_RAIL_MODE)
+                ChatDisplayPrefs.KEY_SHOW_ROUND_NUMBER -> showRoundNumber = sp.getBoolean(key, ChatDisplayPrefs.DEFAULT_SHOW_ROUND_NUMBER)
             }
         }
         appearancePrefs.registerOnSharedPreferenceChangeListener(listener)
@@ -4517,6 +4522,7 @@ fun ChatScreen(
                     is FlatChatItem.AssistantError -> grayedMap[originalMessageId(messageId)] == true
                     is FlatChatItem.AssistantUsage -> grayedMap[originalMessageId(messageId)] == true
                     is FlatChatItem.AssistantLegacyContent -> grayedMap[originalMessageId(messageId)] == true
+                    is FlatChatItem.RoundLabel -> grayedMap[originalMessageId(messageId)] == true
                 }
                 // [T-android-stream-grow-reveal] The reply whose rows glide
                 // open over 0.2 s while it streams (see StreamGrowReveal.kt).
@@ -5367,6 +5373,7 @@ fun ChatScreen(
                                 }
                                 }
                             }
+                            is FlatChatItem.RoundLabel -> if (showRoundNumber) RoundNumberFooter(item.round)
                         }
                         } // ChatSearchRowScope
                         } // Box (alpha wrapper)
@@ -5402,6 +5409,24 @@ fun ChatScreen(
                     }
                 }
                 } // AlwaysStretchOverscrollBox
+                // DoroMinis: message floor rail overlay (left/right edge).
+                if (floorRailMode != ChatDisplayPrefs.MODE_OFF) {
+                    val floorTicks = remember(flatItems) { buildFloorRailTicks(flatItems) }
+                    if (floorTicks.size >= 4) {
+                        ChatFloorRail(
+                            listState = listState,
+                            ticks = floorTicks,
+                            alignRight = floorRailMode == ChatDisplayPrefs.MODE_RIGHT,
+                            modifier = Modifier
+                                .align(
+                                    if (floorRailMode == ChatDisplayPrefs.MODE_RIGHT) Alignment.CenterEnd
+                                    else Alignment.CenterStart,
+                                )
+                                .fillMaxHeight()
+                                .padding(vertical = 72.dp),
+                        )
+                    }
+                }
                 // SelectionDragTracker bridges gesture-published dragIntent
                 // with listState scroll observation — that's what keeps the
                 // selection extending across newly-scrolled-in shards when

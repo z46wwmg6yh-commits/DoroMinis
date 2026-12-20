@@ -108,6 +108,9 @@ const val KEY_SHOW_CHAT_TITLE = "appearance.show_chat_title"  // Boolean, defaul
 // `@AppStorage("chat.autoExpandThinking")` so future config sync reads the same
 // value. Read at block-mount time in ThinkingBlock.
 const val KEY_AUTO_EXPAND_THINKING = "chat.autoExpandThinking"  // Boolean, default true
+// DoroMinis: message floor rail placement (0=off, 1=right default, 2=left) + round footer.
+const val KEY_FLOOR_RAIL_MODE = com.openminis.app.ui.chat.ChatDisplayPrefs.KEY_FLOOR_RAIL_MODE
+const val KEY_SHOW_ROUND_NUMBER = com.openminis.app.ui.chat.ChatDisplayPrefs.KEY_SHOW_ROUND_NUMBER
 // [T-android-auto-grouping] When a chat's title is first generated, also file
 // it into a matching EXISTING group. Rides the title-generation call — no
 // second round-trip. Key name matches iOS `autoGroupingEnabled` so a future
@@ -288,6 +291,8 @@ fun AppearanceScreen(
     var launchSession by remember { mutableIntStateOf(prefs.getInt(KEY_LAUNCH_SESSION, 0)) }
     var returnKeyBehavior by remember { mutableIntStateOf(prefs.getInt(KEY_RETURN_KEY_BEHAVIOR, 0)) }
     var keepScreenAwake by remember { mutableStateOf(prefs.getBoolean(KEY_KEEP_SCREEN_AWAKE, false)) }
+    var floorRailMode by remember { mutableIntStateOf(prefs.getInt(KEY_FLOOR_RAIL_MODE, com.openminis.app.ui.chat.ChatDisplayPrefs.DEFAULT_FLOOR_RAIL_MODE)) }
+    var showRoundNumber by remember { mutableStateOf(prefs.getBoolean(KEY_SHOW_ROUND_NUMBER, com.openminis.app.ui.chat.ChatDisplayPrefs.DEFAULT_SHOW_ROUND_NUMBER)) }
     var toolPreview by remember { mutableStateOf(prefs.getBoolean(KEY_TOOL_PREVIEW, true)) }
     var foldTools by remember { mutableStateOf(prefs.getBoolean(KEY_FOLD_TOOLS, FOLD_TOOLS_DEFAULT)) }
     var autoFocusAfterReply by remember { mutableStateOf(prefs.getBoolean(KEY_AUTO_FOCUS_AFTER_REPLY, true)) }
@@ -423,6 +428,47 @@ fun AppearanceScreen(
                     showDivider = idx < returnRows.size - 1,
                 )
             }
+        }
+
+        // -- DoroMinis: Message floor rail (left/right/off) --
+        SettingsSection(
+            header = stringResource(R.string.appearance_section_floor_rail),
+            footer = stringResource(R.string.appearance_floor_rail_footer),
+        ) {
+            val railRows = listOf(
+                stringResource(R.string.appearance_floor_rail_right) to com.openminis.app.ui.chat.ChatDisplayPrefs.MODE_RIGHT,
+                stringResource(R.string.appearance_floor_rail_left) to com.openminis.app.ui.chat.ChatDisplayPrefs.MODE_LEFT,
+                stringResource(R.string.appearance_floor_rail_off) to com.openminis.app.ui.chat.ChatDisplayPrefs.MODE_OFF,
+            )
+            railRows.forEachIndexed { idx, (label, value) ->
+                SettingsChoiceRow(
+                    title = label,
+                    selected = floorRailMode == value,
+                    onSelect = {
+                        floorRailMode = value
+                        prefs.edit().putInt(KEY_FLOOR_RAIL_MODE, value).apply()
+                    },
+                    showDivider = idx < railRows.size - 1,
+                )
+            }
+        }
+
+        // -- DoroMinis: Show turn number under each reply --
+        SettingsSection(
+            header = stringResource(R.string.appearance_section_show_round),
+            footer = stringResource(R.string.appearance_show_round_footer),
+        ) {
+            SettingsSwitchRow(
+                icon = Icons.Outlined.ChatBubbleOutline,
+                iconColor = tilePurple,
+                title = stringResource(R.string.appearance_show_round_title),
+                checked = showRoundNumber,
+                onCheckedChange = {
+                    showRoundNumber = it
+                    prefs.edit().putBoolean(KEY_SHOW_ROUND_NUMBER, it).apply()
+                },
+                showDivider = false,
+            )
         }
 
         // -- Keep Screen Awake --

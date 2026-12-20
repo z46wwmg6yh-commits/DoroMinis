@@ -2774,4 +2774,13 @@
     <string name="device_perm_note_shizuku">Some system toggles (Wi-Fi, mobile data, Bluetooth, app list) also need Shizuku or root access; grant it under Settings → Shizuku Permissions.</string>
     <string name="agent_tools_device">Device tools</string>
     <string name="agent_tools_device_footer">System settings, apps, notifications, communications, media, clipboard and location tools.</string>
+    <string name="chat_round_number">Turn %1$d</string>
+    <string name="appearance_section_floor_rail">Message locator</string>
+    <string name="appearance_floor_rail_footer">Tick marks on the edge of the chat list; tap or drag to jump to a message.</string>
+    <string name="appearance_floor_rail_right">Right (default)</string>
+    <string name="appearance_floor_rail_left">Left</string>
+    <string name="appearance_floor_rail_off">Off</string>
+    <string name="appearance_section_show_round">Turn number</string>
+    <string name="appearance_show_round_footer">Show a small "Turn N" caption under each assistant reply.</string>
+    <string name="appearance_show_round_title">Show turn number under replies</string>
 </resources>

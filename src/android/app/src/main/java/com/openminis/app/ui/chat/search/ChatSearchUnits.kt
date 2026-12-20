@@ -99,6 +99,7 @@ internal object ChatSearchUnits {
                 is FlatChatItem.AssistantHeader, is FlatChatItem.AssistantThinking,
                 is FlatChatItem.AssistantToolGroup, is FlatChatItem.AssistantTyping,
                 is FlatChatItem.AssistantUsage, is FlatChatItem.ScheduledTaskCardItem -> Unit
+                is FlatChatItem.RoundLabel -> Unit
             }
         }
         return units to newCache

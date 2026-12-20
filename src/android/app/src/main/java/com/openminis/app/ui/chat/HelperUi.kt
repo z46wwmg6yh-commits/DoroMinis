@@ -1622,6 +1622,9 @@ internal fun HelperTranscript(
                 is FlatChatItem.AssistantLegacyContent -> UsageTapBandRowScope(messageId = item.messageId, inFinalTextBlock = true, isLastRow = true) {
                     StreamingMarkdownText(content = item.content, isStreaming = item.isStreaming)
                 }
+                is FlatChatItem.RoundLabel -> if (ChatDisplayPrefs.showRoundNumber(androidx.compose.ui.platform.LocalContext.current)) {
+                    RoundNumberFooter(item.round)
+                }
             }
         }
     }

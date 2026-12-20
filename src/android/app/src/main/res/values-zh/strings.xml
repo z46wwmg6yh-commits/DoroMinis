@@ -2546,4 +2546,13 @@
     <string name="device_perm_note_shizuku">Wi-Fi、移动数据、蓝牙、应用列表等开关还需要 Shizuku 或 root，可在「设置 → Shizuku 权限」授权。</string>
     <string name="agent_tools_device">设备工具</string>
     <string name="agent_tools_device_footer">系统设置、应用、通知、通讯、媒体、剪贴板与定位类工具。</string>
+    <string name="chat_round_number">第 %1$d 轮对话</string>
+    <string name="appearance_section_floor_rail">消息定位条</string>
+    <string name="appearance_floor_rail_footer">聊天列表边缘的刻度条，点击或拖动可跳到对应消息。</string>
+    <string name="appearance_floor_rail_right">居右（默认）</string>
+    <string name="appearance_floor_rail_left">居左</string>
+    <string name="appearance_floor_rail_off">关闭</string>
+    <string name="appearance_section_show_round">轮数显示</string>
+    <string name="appearance_show_round_footer">在每条助手回复下方显示浅色小字「第 N 轮对话」。</string>
+    <string name="appearance_show_round_title">在回复下方显示轮数</string>
 </resources>

@@ -534,6 +534,12 @@ internal sealed class FlatChatItem {
     /**
      * See [AssistantText] — same cheap-equals rationale.
      */
+    /** DoroMinis: "第 N 轮对话" footer emitted after the final reply of a round. */
+    data class RoundLabel(val messageId: String, val round: Int) : FlatChatItem() {
+        override val key = "round:$messageId"
+        override val contentType = "round"
+    }
+
     class AssistantLegacyContent(
         val messageId: String,
         val content: String,
@@ -744,6 +750,27 @@ internal fun buildFlatChatItems(
                 isStreaming = item.isStreaming,
                 messageMarkdown = item.messageMarkdown,
             )
+            is FlatChatItem.RoundLabel -> item.copy(messageId = "${item.messageId}#$n")
+        }
+    }
+    // DoroMinis: turn ("轮") numbers. A real user prompt starts a round; a
+    // scheduled-task fire also counts as a round (it has no user prompt); an
+    // agent callback / sub-agent message stays inside the current round.
+    // Round numbers are derived from the FULL list so split (suffix) builds
+    // agree with a full build.
+    val roundOf = IntArray(messages.size)
+    run {
+        var r = 0
+        for (i in messages.indices) {
+            val m = messages[i]
+            if (m.role == "user") {
+                val isCallback = com.openminis.app.agent.jobs.AgentCallback.isCallbackText(m.content)
+                val isScheduled = com.openminis.app.scheduled.ScheduledTaskMarker.parse(m.content) != null
+                if (!isCallback && (isScheduled || !AssistantHeaderRule.isSystemWrittenTurn(m))) r++
+            } else if (m.role == "assistant" && r == 0) {
+                r = 1
+            }
+            roundOf[i] = if (r == 0) 1 else r
         }
     }
     for (idx in fromIndex until messages.size) {
@@ -1051,6 +1078,16 @@ internal fun buildFlatChatItems(
             if (!message.isStreaming) {
                 out.add(dedupe(FlatChatItem.AssistantUsage(message.id, u, message.completedAt)))
             }
+        }
+
+        // DoroMinis: "第 N 轮对话" footer — only under the LAST assistant
+        // message of a round (the reply that ends the turn), once it has
+        // finished streaming and carries visible text.
+        val isLastAssistantOfRound = messages.getOrNull(idx + 1)?.role != "assistant"
+        val hasFinalText = message.content.isNotEmpty() ||
+            blocks.any { it.kind == "text" && it.content.isNotEmpty() }
+        if (isLastAssistantOfRound && hasFinalText && !message.isStreaming && roundOf[idx] > 0) {
+            out.add(dedupe(FlatChatItem.RoundLabel(message.id, roundOf[idx])))
         }
     }
     return out
