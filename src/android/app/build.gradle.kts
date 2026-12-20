@@ -48,8 +48,8 @@ android {
         applicationId = "com.dorominis.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 39
-        versionName = "1.15-doro.2"
+        versionCode = 40
+        versionName = "1.15-doro.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
