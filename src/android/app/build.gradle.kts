@@ -33,12 +33,23 @@ android {
     compileSdk = 36
     ndkVersion = "28.0.12433566"
 
+    signingConfigs {
+        getByName("debug") {
+            // Stable debug key committed to this PRIVATE repo so every CI run
+            // produces an APK that updates over the previous install.
+            storeFile = rootProject.file("../../signing/dorominis-debug.keystore")
+            storePassword = "dorominis"
+            keyAlias = "dorominis"
+            keyPassword = "dorominis"
+        }
+    }
+
     defaultConfig {
         applicationId = "com.dorominis.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 38
-        versionName = "1.15-doro.1"
+        versionCode = 39
+        versionName = "1.15-doro.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
