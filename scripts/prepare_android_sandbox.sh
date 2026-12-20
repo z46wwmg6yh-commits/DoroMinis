@@ -23,9 +23,11 @@ UBUNTU_URLS=(
 )
 
 echo "==> Fetching Ubuntu ${UBUNTU_VERSION} (${UBUNTU_CODENAME}) arm64 base"
+ROOTFS_FROM_CACHE=0
 if [ -n "${DOROMINIS_ROOTFS_CACHE:-}" ] && [ -s "$DOROMINIS_ROOTFS_CACHE" ] && [ ! -s "$ASSETS/ubuntu-base.tar.gz" ]; then
   echo "    restoring preinstalled rootfs from cache: $DOROMINIS_ROOTFS_CACHE"
   cp "$DOROMINIS_ROOTFS_CACHE" "$ASSETS/ubuntu-base.tar.gz"
+  ROOTFS_FROM_CACHE=1
 fi
 if [ -s "$ASSETS/ubuntu-base.tar.gz" ] && [ -z "${UBUNTU_FORCE_DOWNLOAD:-}" ]; then
   echo "    reusing $ASSETS/ubuntu-base.tar.gz (set UBUNTU_FORCE_DOWNLOAD=1 to refetch)"
@@ -55,8 +57,8 @@ ls -lh "$ASSETS/ubuntu-base.tar.gz"
 # Stock ubuntu-base ships only glibc + apt + bash. Bake python3/curl/etc into
 # the tarball so the agent has its tools out of the box on first boot.
 ROOTFS_PREINSTALL=(ca-certificates curl wget python3 python3-pip python3-venv python3-httpx unzip psmisc)
-if [ "${ROOTFS_PREINSTALL_DISABLE:-}" = "1" ]; then
-  echo "==> ROOTFS_PREINSTALL_DISABLE=1 — keeping the stock ubuntu-base"
+if [ "${ROOTFS_PREINSTALL_DISABLE:-}" = "1" ] || [ "$ROOTFS_FROM_CACHE" = "1" ]; then
+  echo "==> preinstalled rootfs reused (cache or disabled) — skipping preinstall"
 else
   echo "==> Preinstalling essentials into the rootfs: ${ROOTFS_PREINSTALL[*]}"
   WORK="$(mktemp -d)"
