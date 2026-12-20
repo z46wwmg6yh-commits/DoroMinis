@@ -69,6 +69,7 @@ jobs:
         working-directory: src/android
         run: |
           chmod +x gradlew
+          free -h
           ./gradlew :app:assembleGithubDebug --no-daemon --stacktrace
 
       - name: Upload APK
