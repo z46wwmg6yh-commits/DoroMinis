@@ -248,6 +248,11 @@ class TerminalSession(private val context: Context) {
                         childPid = 0
                         readerJob?.cancel()
                         readerJob = null
+                        // DoroMinis fix: start() early-returns while state is
+                        // still RUNNING — the exit handler runs before the
+                        // STOPPED assignment below, so the retry used to be a
+                        // no-op and the terminal stayed dead. Reset first.
+                        _state.value = State.STOPPED
                         start(sessionId, cols, rows)
                         return@launch
                     }
