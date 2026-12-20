@@ -46,7 +46,15 @@ jobs:
       - name: Build PRoot sandbox engine
         run: ./deps/build_proot.sh
 
+      - name: Restore preinstalled Ubuntu rootfs cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/dorominis-rootfs
+          key: dorominis-ubuntu-rootfs-${{ hashFiles('scripts/prepare_android_sandbox.sh') }}
+
       - name: Prepare Android sandbox assets
+        env:
+          DOROMINIS_ROOTFS_CACHE: /home/runner/.cache/dorominis-rootfs/ubuntu-base.tar.gz
         run: ./scripts/prepare_android_sandbox.sh
 
       - name: Set up Go

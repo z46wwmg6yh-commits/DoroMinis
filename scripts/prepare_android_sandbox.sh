@@ -23,6 +23,10 @@ UBUNTU_URLS=(
 )
 
 echo "==> Fetching Ubuntu ${UBUNTU_VERSION} (${UBUNTU_CODENAME}) arm64 base"
+if [ -n "${DOROMINIS_ROOTFS_CACHE:-}" ] && [ -s "$DOROMINIS_ROOTFS_CACHE" ] && [ ! -s "$ASSETS/ubuntu-base.tar.gz" ]; then
+  echo "    restoring preinstalled rootfs from cache: $DOROMINIS_ROOTFS_CACHE"
+  cp "$DOROMINIS_ROOTFS_CACHE" "$ASSETS/ubuntu-base.tar.gz"
+fi
 if [ -s "$ASSETS/ubuntu-base.tar.gz" ] && [ -z "${UBUNTU_FORCE_DOWNLOAD:-}" ]; then
   echo "    reusing $ASSETS/ubuntu-base.tar.gz (set UBUNTU_FORCE_DOWNLOAD=1 to refetch)"
 else
@@ -97,6 +101,13 @@ else
     sudo chown "$(id -un):$(id -gn)" "$ASSETS/ubuntu-base.tar.gz"
     sudo rm -rf "$WORK"
   fi
+fi
+
+# Cache the preinstalled tarball for the next CI run (skips the 15-min qemu chroot).
+if [ -n "${DOROMINIS_ROOTFS_CACHE:-}" ] && [ ! -s "$DOROMINIS_ROOTFS_CACHE" ]; then
+  mkdir -p "$(dirname "$DOROMINIS_ROOTFS_CACHE")"
+  cp "$ASSETS/ubuntu-base.tar.gz" "$DOROMINIS_ROOTFS_CACHE"
+  echo "==> cached preinstalled rootfs at $DOROMINIS_ROOTFS_CACHE"
 fi
 
 # --- gzip integrity gate ---
