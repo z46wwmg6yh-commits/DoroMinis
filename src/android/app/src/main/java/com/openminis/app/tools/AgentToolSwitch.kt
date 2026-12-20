@@ -25,6 +25,9 @@ enum class AgentToolSwitch(val key: String, val defaultValue: Boolean) {
      *  disable a feature existing users have. */
     AGENTS("agent.tools.agents.enabled", true),
 
+    /** DoroMinis P1: Ultra device tool set (30 system/apps/comms/media tools). */
+    DEVICE("agent.tools.device.enabled", true),
+
     /** [T-port-user-ask] user_ask - on by default, as on iOS (UserAskSettings.defaultEnabled). */
     USER_ASK(com.openminis.app.agent.userask.UserAskSettingsSpec.ENABLED_KEY, com.openminis.app.agent.userask.UserAskSettingsSpec.DEFAULT_ENABLED),
     ;
@@ -50,7 +53,7 @@ enum class AgentToolSwitch(val key: String, val defaultValue: Boolean) {
             // replayed call from an older transcript.
             "subagent_task", "delegate_task", "agent_status" -> AGENTS
             com.openminis.app.agent.userask.UserAskPromptText.TOOL_NAME -> USER_ASK
-            else -> null
+            else -> if (com.openminis.app.device.DeviceTools.handles(toolName)) DEVICE else null
         }
 
         fun isToolEnabled(context: Context, toolName: String): Boolean =

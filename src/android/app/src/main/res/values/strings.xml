@@ -2752,4 +2752,26 @@
     <string name="mcp_dcr_registration_unreadable">The registration response could not be read.</string>
     <string name="mcp_dcr_http_status">%1$s returned HTTP %2$d.</string>
     <string name="mcp_dcr_unreadable">%1$s returned data that could not be read.</string>
+    <string name="settings_device_tools_permissions_title">Device Tool Permissions</string>
+    <string name="settings_device_tools_permissions_subtitle">Permissions for device tools</string>
+    <string name="device_tools_permissions_title">Device Tool Permissions</string>
+    <string name="device_perm_section_special">Special access</string>
+    <string name="device_perm_section_special_footer">These let device tools control notifications, sound mode, brightness and system settings.</string>
+    <string name="device_perm_section_runtime">Runtime permissions</string>
+    <string name="device_perm_section_runtime_footer">Requested only for communication tools (contacts, calendar, SMS, call log, location). Tools whose permission is missing return a permission_missing error.</string>
+    <string name="device_perm_notification_listener">Notification access</string>
+    <string name="device_perm_dnd">Do Not Disturb access</string>
+    <string name="device_perm_write_settings">Modify system settings</string>
+    <string name="device_perm_contacts">Contacts</string>
+    <string name="device_perm_calendar_read">Read calendar</string>
+    <string name="device_perm_calendar_write">Write calendar</string>
+    <string name="device_perm_sms_read">Read SMS</string>
+    <string name="device_perm_sms_send">Send SMS</string>
+    <string name="device_perm_call_log">Read call log</string>
+    <string name="device_perm_location">Location</string>
+    <string name="device_perm_granted">Granted</string>
+    <string name="device_perm_not_granted">Not granted — tap to grant</string>
+    <string name="device_perm_note_shizuku">Some system toggles (Wi-Fi, mobile data, Bluetooth, app list) also need Shizuku or root access; grant it under Settings → Shizuku Permissions.</string>
+    <string name="agent_tools_device">Device tools</string>
+    <string name="agent_tools_device_footer">System settings, apps, notifications, communications, media, clipboard and location tools.</string>
 </resources>

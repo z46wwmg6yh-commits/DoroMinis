@@ -114,6 +114,8 @@ fun SettingsScreen(
     // [T-assist-screenshot] 系统权限页（无障碍服务状态 + 助理截图开关）。
     // 该路由此前在 AppNavigation 注册但无入口；这里补上。
     onSystemPermissionsClick: () -> Unit = {},
+    // DoroMinis P1: device tool (30 Shizuku/device tools) permission guide.
+    onDeviceToolsPermissionsClick: () -> Unit = {},
     onUsageClick: () -> Unit = {},
     onAppearanceClick: () -> Unit = {},
     onLogsClick: () -> Unit = {},
@@ -360,6 +362,13 @@ fun SettingsScreen(
                     title = stringResource(R.string.system_permissions_title),
                     subtitle = stringResource(R.string.settings_system_permissions_subtitle),
                     onClick = onSystemPermissionsClick,
+                )
+                SettingsItem(
+                    icon = Icons.Outlined.Extension,
+                    iconColor = Color(0xFFFF9500),
+                    title = stringResource(R.string.settings_device_tools_permissions_title),
+                    subtitle = stringResource(R.string.settings_device_tools_permissions_subtitle),
+                    onClick = onDeviceToolsPermissionsClick,
                     showDivider = false,
                 )
             }

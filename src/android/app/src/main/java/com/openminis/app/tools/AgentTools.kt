@@ -39,6 +39,8 @@ object AgentTools {
         // browser_use globally. Separate from delegateEnabled because the two
         // are independent user choices; mirrors iOS AgentToolSwitch.browser.
         browserEnabled: Boolean = true,
+        // DoroMinis P1: Ultra device tool set (Settings › Agent Tools switch).
+        deviceEnabled: Boolean = true,
         // [T-sub-agents-v1] The names of the enabled sub agents, in roster
         // order. These become `subagent_task.agent`'s enum, and the caller
         // rebuilds them every turn: the schema is not cached, so a rename takes
@@ -68,7 +70,7 @@ object AgentTools {
         }
         if (userAskExposed && !isHelper) add(com.openminis.app.agent.userask.UserAskPromptText.definition())
         // [T-android-device-tools] Ultra device tool set (system settings, apps, notifications, comms, media, clipboard, location).
-        com.openminis.app.device.DeviceTools.definitions().forEach { add(it) }
+        if (deviceEnabled) com.openminis.app.device.DeviceTools.definitions().forEach { add(it) }
     }
 
     /**

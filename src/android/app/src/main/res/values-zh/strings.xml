@@ -2524,4 +2524,26 @@
     <string name="mcp_dcr_registration_unreadable">无法读取注册响应。</string>
     <string name="mcp_dcr_http_status">%1$s 返回了 HTTP %2$d。</string>
     <string name="mcp_dcr_unreadable">%1$s 返回的数据无法读取。</string>
+    <string name="settings_device_tools_permissions_title">设备工具权限</string>
+    <string name="settings_device_tools_permissions_subtitle">设备工具所需权限</string>
+    <string name="device_tools_permissions_title">设备工具权限</string>
+    <string name="device_perm_section_special">特殊访问权限</string>
+    <string name="device_perm_section_special_footer">用于通知管理、免打扰、亮度与系统设置等工具。</string>
+    <string name="device_perm_section_runtime">运行时权限</string>
+    <string name="device_perm_section_runtime_footer">仅通讯类工具（联系人、日历、短信、通话记录、定位）需要；未授权时工具会返回 permission_missing。</string>
+    <string name="device_perm_notification_listener">通知使用权</string>
+    <string name="device_perm_dnd">勿扰模式访问</string>
+    <string name="device_perm_write_settings">修改系统设置</string>
+    <string name="device_perm_contacts">联系人</string>
+    <string name="device_perm_calendar_read">读取日历</string>
+    <string name="device_perm_calendar_write">写入日历</string>
+    <string name="device_perm_sms_read">读取短信</string>
+    <string name="device_perm_sms_send">发送短信</string>
+    <string name="device_perm_call_log">读取通话记录</string>
+    <string name="device_perm_location">定位</string>
+    <string name="device_perm_granted">已授权</string>
+    <string name="device_perm_not_granted">未授权 — 点击授权</string>
+    <string name="device_perm_note_shizuku">Wi-Fi、移动数据、蓝牙、应用列表等开关还需要 Shizuku 或 root，可在「设置 → Shizuku 权限」授权。</string>
+    <string name="agent_tools_device">设备工具</string>
+    <string name="agent_tools_device_footer">系统设置、应用、通知、通讯、媒体、剪贴板与定位类工具。</string>
 </resources>

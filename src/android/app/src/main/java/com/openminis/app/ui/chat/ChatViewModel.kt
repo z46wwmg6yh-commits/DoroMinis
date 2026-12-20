@@ -2514,6 +2514,7 @@ class ChatViewModel(
             isHelper = isHelper,
             delegateEnabled = com.openminis.app.tools.AgentToolSwitch.AGENTS.isEnabled(context),
             browserEnabled = com.openminis.app.tools.AgentToolSwitch.BROWSER.isEnabled(context),
+            deviceEnabled = com.openminis.app.tools.AgentToolSwitch.DEVICE.isEnabled(context),
             // [T-sub-agents-v1] Rebuilt on every schema build (this property is
             // not cached), so renaming a sub agent takes effect on the next
             // request and the enum can never advertise a name the resolver
@@ -14267,6 +14268,9 @@ class ChatViewModel(
                 )
             else -> {
                 if (com.openminis.app.device.DeviceTools.handles(name)) {
+                    if (!com.openminis.app.tools.AgentToolSwitch.DEVICE.isEnabled(context)) {
+                        toolDisabledResult(name)
+                    } else {
                     val out = com.openminis.app.device.DeviceTools.execute(
                         name = name,
                         argsJson = argsJson,
@@ -14274,6 +14278,7 @@ class ChatViewModel(
                         context = context,
                     )
                     ToolExecutionResult(out, success = !out.startsWith("Error:"), toolTitle = toolTitle)
+                    }
                 } else {
                     ToolExecutionResult("Unknown tool: $name", false)
                 }

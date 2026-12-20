@@ -29,6 +29,9 @@ fun AgentToolsSettingsScreen(onBack: () -> Unit) {
     var browserEnabled by remember {
         mutableStateOf(AgentToolSwitch.BROWSER.isEnabled(context))
     }
+    var deviceEnabled by remember {
+        mutableStateOf(AgentToolSwitch.DEVICE.isEnabled(context))
+    }
     var userAskEnabled by remember {
         mutableStateOf(com.openminis.app.agent.userask.UserAskSettings.isEnabled(context))
     }
@@ -48,6 +51,17 @@ fun AgentToolsSettingsScreen(onBack: () -> Unit) {
                 onCheckedChange = {
                     browserEnabled = it
                     AgentToolSwitch.BROWSER.setEnabled(context, it)
+                },
+                showDivider = false,
+            )
+        }
+        SettingsSection(footer = stringResource(R.string.agent_tools_device_footer)) {
+            SettingsSwitchRow(
+                title = stringResource(R.string.agent_tools_device),
+                checked = deviceEnabled,
+                onCheckedChange = {
+                    deviceEnabled = it
+                    AgentToolSwitch.DEVICE.setEnabled(context, it)
                 },
                 showDivider = false,
             )
