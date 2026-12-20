@@ -62,8 +62,10 @@ else
     exit 1
   fi
   install_ok=0
-  sudo apt-get install -y qemu-user-static binfmt-support >/dev/null 2>&1 || true
-  if sudo cp /usr/bin/qemu-aarch64-static "$WORK/usr/bin/" 2>/dev/null; then
+  sudo apt-get update -qq || true
+  sudo apt-get install -y -qq qemu-user-static binfmt-support || echo "WARN: qemu-user-static install failed"
+  ls -l /usr/bin/qemu-aarch64-static || echo "WARN: qemu-aarch64-static binary missing"
+  if sudo cp /usr/bin/qemu-aarch64-static "$WORK/usr/bin/"; then
     sudo cp /etc/resolv.conf "$WORK/etc/resolv.conf"
     sudo mount --bind /dev "$WORK/dev" 2>/dev/null || true
     sudo mount -t proc proc "$WORK/proc" 2>/dev/null || true

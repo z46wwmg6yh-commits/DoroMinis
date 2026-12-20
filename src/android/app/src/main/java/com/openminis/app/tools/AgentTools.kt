@@ -67,6 +67,8 @@ object AgentTools {
             add(subAgentTaskDefinition(rosterNames))
         }
         if (userAskExposed && !isHelper) add(com.openminis.app.agent.userask.UserAskPromptText.definition())
+        // [T-android-device-tools] Ultra device tool set (system settings, apps, notifications, comms, media, clipboard, location).
+        com.openminis.app.device.DeviceTools.definitions().forEach { add(it) }
     }
 
     /**

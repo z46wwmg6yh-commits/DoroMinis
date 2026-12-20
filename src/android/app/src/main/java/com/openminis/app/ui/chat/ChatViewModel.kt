@@ -14265,7 +14265,19 @@ class ChatViewModel(
                         )
                     },
                 )
-            else -> ToolExecutionResult("Unknown tool: $name", false)
+            else -> {
+                if (com.openminis.app.device.DeviceTools.handles(name)) {
+                    val out = com.openminis.app.device.DeviceTools.execute(
+                        name = name,
+                        argsJson = argsJson,
+                        activeSessionId = activeSessionId,
+                        context = context,
+                    )
+                    ToolExecutionResult(out, success = !out.startsWith("Error:"), toolTitle = toolTitle)
+                } else {
+                    ToolExecutionResult("Unknown tool: $name", false)
+                }
+            }
         }
     }
 

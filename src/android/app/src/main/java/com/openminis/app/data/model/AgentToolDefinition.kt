@@ -8,12 +8,30 @@ import org.json.JSONObject
  * and providers convert it to their native format (Anthropic input_schema,
  * Gemini function_declarations, OpenAI function calling).
  */
+/**
+ * Behavioral hints for one tool (ported from Ultra / pi coding-agent
+ * ToolAnnotations). Nullable Booleans: null = unknown. Metadata only —
+ * never reaches provider wire format.
+ */
+data class ToolAnnotations(
+    val readOnlyHint: Boolean? = null,
+    val destructiveHint: Boolean? = null,
+    val idempotentHint: Boolean? = null,
+    val openWorldHint: Boolean? = null,
+)
+
 data class AgentToolDefinition(
     val name: String,
     val description: String,
     val parameters: Map<String, AgentToolParam>,
     val required: List<String> = emptyList(),
     val propertyOrdering: List<String>? = null,
+    /** Exposure hint (e.g. "model_only"/"deferred"/"hidden"); null = direct. */
+    val exposure: String? = null,
+    /** Behavioral hints for approval/prompt layers; null = unknown. */
+    val annotations: ToolAnnotations? = null,
+    /** Optional system-prompt guidance bullet for this tool. */
+    val promptSnippet: String? = null,
 ) {
     /**
      * [T-port-nested-json-string] The arguments with every nested-schema
@@ -113,6 +131,8 @@ data class AgentToolParam(
      * their output stays byte-identical to before.
      */
     val schema: AgentSchemaNode? = null,
+    /** Array item schema (used by device tools: e.g. keys: array of string). */
+    val items: AgentToolParam? = null,
 ) {
     /** Standard JSON Schema: Anthropic input_schema, OpenAI Chat and Responses. */
     fun toJson(): JSONObject {
@@ -121,6 +141,7 @@ data class AgentToolParam(
             put("type", type)
             put("description", description)
             if (enumValues != null) put("enum", JSONArray(enumValues))
+            items?.let { put("items", it.toJson()) }
         }
     }
 
@@ -131,6 +152,7 @@ data class AgentToolParam(
             put("type", type.uppercase())
             put("description", description)
             if (enumValues != null) put("enum", JSONArray(enumValues))
+            items?.let { put("items", it.toGeminiJson()) }
         }
     }
 }
