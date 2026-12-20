@@ -279,9 +279,7 @@ class TerminalSession(private val context: Context) {
                 break
             }
             sawOutput = true
-            if (System.getenv("PROOT_VERBOSE") != null) {
-                runCatching { Log.i(TAG, "PTYOUT: " + String(buf, 0, minOf(n, 600))) }
-            }
+            runCatching { Log.i(TAG, "PTYOUT: " + String(buf, 0, minOf(n, 600))) }
             _outputBytes.emit(buf.copyOf(n))
         }
     }
@@ -454,7 +452,7 @@ class TerminalSession(private val context: Context) {
         val cmd = mutableListOf<String>()
         cmd.add(rootfsManager.prootBinary.absolutePath)
         // DoroMinis diagnostic: PROOT_VERBOSE=1 env adds proot -v 3 (plus PTY logging below).
-        if (System.getenv("PROOT_VERBOSE") != null) { cmd.add("-v"); cmd.add("3") }
+        cmd.add("-v"); cmd.add("3")
         cmd.add("-0")
         // T141: see PRootKernel.buildProotCommand for rationale — translates
         // hardlinks to symlinks so apk install of binutils/gcc works.
