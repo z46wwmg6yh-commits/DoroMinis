@@ -34,19 +34,21 @@ sealed class RootfsInstallState {
 }
 
 /**
- * Manages Alpine Linux rootfs installation and PRoot binary extraction.
+ * Manages Ubuntu 24.04 (noble) Linux rootfs installation and PRoot binary extraction.
  * Corresponds to iOS RootfsManager.swift.
  */
 class RootfsManager private constructor(private val context: Context) {
 
-    val rootfsDir: File = File(context.filesDir, "alpine-rootfs")
+    val rootfsDir: File = File(context.filesDir, "ubuntu-rootfs")
     val prootBinary: File = File(context.applicationInfo.nativeLibraryDir, "libproot.so")
 
     private val archFile: File get() = File(rootfsDir, ".arch")
+    private val distroFile: File get() = File(rootfsDir, ".distro")
 
     val isInstalled: Boolean
         get() = rootfsDir.exists() && archFile.exists() &&
-                archFile.readText().trim() == ARCH
+                archFile.readText().trim() == ARCH &&
+                distroFile.exists() && distroFile.readText().trim() == DISTRO
 
     /**
      * Observable install progress. UI layers (OnboardingScreen,
@@ -60,8 +62,8 @@ class RootfsManager private constructor(private val context: Context) {
     val installState: StateFlow<RootfsInstallState> = _installState.asStateFlow()
 
     /**
-     * Install Alpine rootfs from assets if not already present.
-     * Extracts alpine-minirootfs.tar.gz using manual POSIX tar parsing.
+     * Install Ubuntu 24.04 rootfs from assets if not already present.
+     * Extracts ubuntu-base.tar.gz using manual POSIX tar parsing.
      * Progress is published to [installState] (Preparing → Extracting(f) →
      * Finalizing → Installed / Failed).
      */
@@ -74,7 +76,7 @@ class RootfsManager private constructor(private val context: Context) {
 
         try {
             _installState.value = RootfsInstallState.Preparing
-            Log.i(TAG, "Installing Alpine rootfs...")
+            Log.i(TAG, "Installing Ubuntu rootfs...")
 
             // Clean up any partial install
             if (rootfsDir.exists()) {
@@ -119,8 +121,11 @@ class RootfsManager private constructor(private val context: Context) {
 
             _installState.value = RootfsInstallState.Finalizing
 
-            // Write arch marker
+            // Write arch + distro markers
             archFile.writeText(ARCH)
+            distroFile.writeText(DISTRO)
+            configureUbuntuGuest()
+            deleteLegacyAlpineRootfs()
 
             // Pre-create /var/minis directories. Mirrors iOS
             // RootfsManager.swift:76-80 (attachments/offloads/workspace/skills/
@@ -665,6 +670,38 @@ class RootfsManager private constructor(private val context: Context) {
         }
     }
 
+    /**
+     * Ubuntu-base ships a deb822 `ubuntu.sources` aimed at archive.ubuntu.com
+     * (amd64). arm64 packages live on ports.ubuntu.com; disable the stock file so
+     * the app's own mirror overlay (etc/apt/sources.list from default_mount) is
+     * the only source list. Also make sure /etc/hosts and tmp dirs exist.
+     */
+    private fun configureUbuntuGuest() {
+        if (!rootfsDir.exists()) return
+        val deb822 = File(rootfsDir, "etc/apt/sources.list.d/ubuntu.sources")
+        if (deb822.exists()) {
+            val disabled = File(rootfsDir, "etc/apt/sources.list.d/ubuntu.sources.disabled")
+            if (disabled.exists()) disabled.delete()
+            if (!deb822.renameTo(disabled)) deb822.delete()
+        }
+        val hosts = File(rootfsDir, "etc/hosts")
+        if (!hosts.exists() || hosts.length() < 8) {
+            hosts.parentFile?.mkdirs()
+            hosts.writeText("127.0.0.1 localhost\n::1 localhost ip6-localhost ip6-loopback\n")
+        }
+        File(rootfsDir, "tmp").mkdirs()
+        File(rootfsDir, "var/tmp").mkdirs()
+    }
+
+    /** Remove the old Alpine rootfs directory left by pre-Ubuntu DoroMinis builds. */
+    private fun deleteLegacyAlpineRootfs() {
+        val legacy = File(context.filesDir, "alpine-rootfs")
+        if (legacy.exists()) {
+            runCatching { legacy.deleteRecursively() }
+                .onSuccess { Log.i(TAG, "removed legacy alpine-rootfs") }
+        }
+    }
+
     companion object {
         private const val TAG = "RootfsManager"
 
@@ -749,8 +786,9 @@ class RootfsManager private constructor(private val context: Context) {
             return sb.toString().trim()
         }
         private const val ARCH = "aarch64"
-        private const val ROOTFS_ASSET = "alpine-minirootfs.tar.gz"
-        private const val ROOTFS_ASSET_TAR = "alpine-minirootfs.tar"
+        private const val DISTRO = "ubuntu"
+        private const val ROOTFS_ASSET = "ubuntu-base.tar.gz"
+        private const val ROOTFS_ASSET_TAR = "ubuntu-base.tar"
         private const val PROOT_ASSET = "proot-aarch64"
         private const val DEFAULT_MOUNT_ASSET = "default_mount"
 
