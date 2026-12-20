@@ -112,6 +112,11 @@ class TerminalSession(private val context: Context) {
     @Volatile
     private var useNoSeccomp = false
 
+    /** DoroMinis: escalation level for interactive terminal startup. 0 normal,
+     *  1 PROOT_NO_SECCOMP, 2 plain `/bin/sh` (no -l/-i), 3 minimal proot args. */
+    @Volatile
+    private var fallbackLevel = 0
+
     /**
      * Whether this PTY ever emitted output. A terminal that printed something
      * has begun a real session, so a later crash is the guest program's, not
@@ -183,7 +188,7 @@ class TerminalSession(private val context: Context) {
 
                 // [T-android-seccomp-selfheal / GH#186] Applied last so nothing
                 // above can clobber it once this device is known to need it.
-                if (useNoSeccomp) {
+                if (useNoSeccomp || fallbackLevel >= 1) {
                     envMap[SeccompFallbackPolicy.NO_SECCOMP_ENV] = SeccompFallbackPolicy.NO_SECCOMP_VALUE
                 }
 
@@ -232,18 +237,20 @@ class TerminalSession(private val context: Context) {
                     // PROOT_NO_SECCOMP=1 rather than leaving the user staring
                     // at a dead terminal they cannot fix from the UI.
                     val aliveMs = System.currentTimeMillis() - spawnedAt
-                    if (SeccompFallbackPolicy.shouldRetryWithoutSeccomp(
+                    if (fallbackLevel < 3 && SeccompFallbackPolicy.shouldRetryWithoutSeccomp(
                             exitCode = if (status < 0) -status else null,
                             durationMs = aliveMs,
                             producedOutput = sawOutput,
-                            alreadyRetried = useNoSeccomp,
+                            alreadyRetried = false,
                         )
                     ) {
+                        fallbackLevel = fallbackLevel + 1
+                        useNoSeccomp = fallbackLevel == 1
                         com.openminis.app.logging.AppLogger.warning(
                             TAG,
-                            SeccompFallbackPolicy.retryLogLine(-status, aliveMs, "interactive terminal"),
+                            SeccompFallbackPolicy.retryLogLine(-status, aliveMs, "interactive terminal") +
+                                " (fallback level $fallbackLevel)",
                         )
-                        useNoSeccomp = true
                         masterFd = -1
                         childPid = 0
                         readerJob?.cancel()
@@ -279,7 +286,6 @@ class TerminalSession(private val context: Context) {
                 break
             }
             sawOutput = true
-            runCatching { Log.i(TAG, "PTYOUT: " + String(buf, 0, minOf(n, 600))) }
             _outputBytes.emit(buf.copyOf(n))
         }
     }
@@ -451,8 +457,6 @@ class TerminalSession(private val context: Context) {
         val rootfsManager = RootfsManager.getInstance(context)
         val cmd = mutableListOf<String>()
         cmd.add(rootfsManager.prootBinary.absolutePath)
-        // DoroMinis diagnostic: PROOT_VERBOSE=1 env adds proot -v 3 (plus PTY logging below).
-        cmd.add("-v"); cmd.add("3")
         cmd.add("-0")
         // T141: see PRootKernel.buildProotCommand for rationale — translates
         // hardlinks to symlinks so apk install of binutils/gcc works.
@@ -475,7 +479,7 @@ class TerminalSession(private val context: Context) {
         // [T-native-offload-bind] Only when our server is listening: otherwise
         // the handler stubs run and report the CLI unavailable, instead of
         // proot connecting to a name another process holds (and hanging).
-        if (handlers.isNotEmpty() && NativeOffloadServer.awaitListening()) {
+        if (fallbackLevel < 3 && handlers.isNotEmpty() && NativeOffloadServer.awaitListening()) {
             cmd.add("--native-offload=${NativeOffloadServer.socketName}:${handlers.joinToString(",")}")
         }
 
@@ -497,14 +501,19 @@ class TerminalSession(private val context: Context) {
         // moving the failure later for callers that then bind a local address.
         // Whatever exposure decision that flag gets, both builders take it
         // together.
-        cmd.add("--fake-netlink")
+        if (fallbackLevel < 3) cmd.add("--fake-netlink")
         // [FEAT-261021-11] Shell transparent forwarding (see PRootKernel).
-        cmd.addAll(com.openminis.app.network.ShellTransparentNet.prootArgs(rootfsManager.prootBinary))
+        if (fallbackLevel < 3) {
+            cmd.addAll(com.openminis.app.network.ShellTransparentNet.prootArgs(rootfsManager.prootBinary))
+        }
 
         // Login + interactive so /etc/profile is sourced (readline, history, color aliases).
+        // Fallback level 2+: plain /bin/sh (no -l/-i) — see fallbackLevel.
         cmd.add("/bin/sh")
-        cmd.add("-l")
-        cmd.add("-i")
+        if (fallbackLevel < 2) {
+            cmd.add("-l")
+            cmd.add("-i")
+        }
         return cmd
     }
 }
