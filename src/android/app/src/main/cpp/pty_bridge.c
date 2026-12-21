@@ -33,12 +33,12 @@
 // On failure returns -errno.
 /*
  * [T-pty-close-fds] Close fds >= 3 in a just-forked child, async-signal-safe.
- * close_range (Linux 5.9+) when available, else a bounded close loop.
+ * Use the bounded close loop on every supported Android version. A syscall
+ * number in the build headers does not establish runtime availability:
+ * close_range may terminate an older Android child with SIGSYS before exec
+ * rather than returning an error that this function could recover from.
  */
 static void closeInheritedFds(void) {
-#ifdef __NR_close_range
-    if (syscall(__NR_close_range, 3U, ~0U, 0U) == 0) return;
-#endif
     long maxFd = 65536;
     struct rlimit rl;
     if (getrlimit(RLIMIT_NOFILE, &rl) == 0 && rl.rlim_cur != RLIM_INFINITY && rl.rlim_cur < (rlim_t) maxFd) {
