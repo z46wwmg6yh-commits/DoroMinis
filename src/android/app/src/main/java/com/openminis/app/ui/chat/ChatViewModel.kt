@@ -2527,6 +2527,7 @@ class ChatViewModel(
             advancedMemory = com.openminis.app.memory.AdvancedMemoryRuntime.isEnabled(context),
             screenEnabled = com.openminis.app.tools.AgentToolSwitch.SCREEN.isEnabled(context),
             webSearchEnabled = com.openminis.app.tools.WebSearchSettings.toolEnabled(context),
+            translateEnabled = com.openminis.app.i18n.TranslationPrefs.isEnabled(context),
         )
 
     /**
@@ -14324,6 +14325,11 @@ class ChatViewModel(
                         )
                     },
                 )
+            "translate_text" -> if (!com.openminis.app.i18n.TranslationPrefs.isEnabled(context)) {
+                toolDisabledResult(name)
+            } else {
+                com.openminis.app.tools.TranslateTextTool.execute(context, argsJson)
+            }
             "web_search" -> if (!com.openminis.app.tools.WebSearchSettings.toolEnabled(context)) {
                 toolDisabledResult(name)
             } else {

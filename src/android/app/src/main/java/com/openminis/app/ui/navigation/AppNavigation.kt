@@ -176,6 +176,7 @@ object Routes {
     const val WEB_SEARCH = "web_search"
     const val CLIENT_COMPAT = "client_compat"
     const val FREE_LANE_DIRECTORY = "free_lane_directory"
+    const val TRANSLATION = "translation_settings"
     /** [P4/hub] Device hub (nanoMuse) settings. */
     const val HUB = "device_hub"
     /** [T-p2-agent-settings] Settings › Agents. */
@@ -687,6 +688,7 @@ fun AppNavigation(
                 onWebSearchClick = { navController.safeNavigate(Routes.WEB_SEARCH) },
                 onClientHeaderCompatClick = { navController.safeNavigate(Routes.CLIENT_COMPAT) },
                 onFreeLaneDirectoryClick = { navController.safeNavigate(Routes.FREE_LANE_DIRECTORY) },
+                onTranslationClick = { navController.safeNavigate(Routes.TRANSLATION) },
                 onHubClick = { navController.safeNavigate(Routes.HUB) },
                 onAgentsClick = { navController.safeNavigate(Routes.AGENTS) },
                 onAgentToolsClick = { navController.safeNavigate(Routes.AGENT_TOOLS) },
@@ -1454,6 +1456,12 @@ fun AppNavigation(
 
         composable(Routes.FREE_LANE_DIRECTORY) {
             com.openminis.app.ui.settings.FreeLaneDirectoryScreen(
+                onBack = { navController.safePopBackStack() },
+            )
+        }
+
+        composable(Routes.TRANSLATION) {
+            com.openminis.app.ui.settings.TranslationSettingsScreen(
                 onBack = { navController.safePopBackStack() },
             )
         }

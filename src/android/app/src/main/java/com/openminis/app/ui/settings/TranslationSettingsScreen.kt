@@ -1,0 +1,50 @@
+package com.openminis.app.ui.settings
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.openminis.app.R
+import com.openminis.app.i18n.TranslationPrefs
+
+/** [Ultra fusion] Translation settings: enable optional tool + target language. */
+@Composable
+fun TranslationSettingsScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    var enabled by remember { mutableStateOf(TranslationPrefs.isEnabled(context)) }
+    var lang by remember { mutableStateOf(TranslationPrefs.lang(context)) }
+    var saved by remember { mutableStateOf(false) }
+
+    SettingsScaffold(title = stringResource(R.string.translation_settings_title), onBack = onBack) {
+        SettingsSection(footer = stringResource(R.string.translation_settings_footer)) {
+            SettingsSwitchRow(
+                title = stringResource(R.string.translation_enable),
+                checked = enabled,
+                onCheckedChange = { enabled = it; TranslationPrefs.setEnabled(context, it); saved = false },
+                showDivider = false,
+            )
+        }
+        SettingsSection(header = stringResource(R.string.translation_language)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                OutlinedTextField(value = lang, onValueChange = { lang = it; saved = false },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text(stringResource(R.string.translation_language)) })
+                Button(onClick = { TranslationPrefs.setLang(context, lang); saved = true },
+                    modifier = Modifier.padding(top = 8.dp)) {
+                    Text(stringResource(if (saved) R.string.client_compat_saved else R.string.client_compat_save))
+                }
+            }
+        }
+    }
+}

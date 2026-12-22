@@ -106,6 +106,8 @@ fun SettingsScreen(
     onClientHeaderCompatClick: () -> Unit = {},
     /** [Ultra fusion] Read-only third-party free model directory. */
     onFreeLaneDirectoryClick: () -> Unit = {},
+    /** [Ultra fusion] Translation tool settings. */
+    onTranslationClick: () -> Unit = {},
     /** [T-p2-agent-settings] Settings › Agents (delegation on/off), below Memory. */
     onAgentsClick: () -> Unit = {},
     onAgentToolsClick: () -> Unit = {},
@@ -287,6 +289,13 @@ fun SettingsScreen(
                     title = stringResource(R.string.free_lane_title),
                     subtitle = stringResource(R.string.free_lane_intro),
                     onClick = onFreeLaneDirectoryClick,
+                )
+                SettingsItem(
+                    icon = Icons.Outlined.Description,
+                    iconColor = Color(0xFF32ADE6),
+                    title = stringResource(R.string.translation_settings_title),
+                    subtitle = stringResource(R.string.translation_enable),
+                    onClick = onTranslationClick,
                 )
                 // [P4/hub] Device hub (nanoMuse): off by default, safe first slice.
                 SettingsItem(

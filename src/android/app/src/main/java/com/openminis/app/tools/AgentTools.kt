@@ -63,6 +63,7 @@ object AgentTools {
         // [Ultra fusion] Dedicated multi-engine web_search tool. Default off; its
         // own switch lives in Settings → Web search, and execute() re-checks it.
         webSearchEnabled: Boolean = false,
+        translateEnabled: Boolean = false,
     ): List<AgentToolDefinition> = buildList {
         add(shellExecuteDefinition())
         add(FileReadTool.definition())
@@ -91,6 +92,7 @@ object AgentTools {
             add(UiActionTool.definition())
         }
         if (webSearchEnabled) add(WebSearchTool.definition())
+        if (translateEnabled) add(TranslateTextTool.definition())
     }
 
     /**

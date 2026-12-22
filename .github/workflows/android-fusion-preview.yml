@@ -77,7 +77,13 @@ jobs:
               src/android/app/src/main/res/values/strings_web_search.xml \
               src/android/app/src/main/res/values-zh/strings_web_search.xml \
               src/android/app/src/main/res/values/strings_client_compat.xml \
-              src/android/app/src/main/res/values/strings_free_lane.xml ; do
+              src/android/app/src/main/res/values/strings_free_lane.xml \
+              src/android/app/src/main/java/com/openminis/app/i18n/TranslationPrefs.kt \
+              src/android/app/src/main/java/com/openminis/app/i18n/TranslationRunner.kt \
+              src/android/app/src/main/java/com/openminis/app/tools/TranslateTextTool.kt \
+              src/android/app/src/main/java/com/openminis/app/ui/settings/TranslationSettingsScreen.kt \
+              src/android/app/src/main/res/values/strings_translation.xml \
+              src/android/app/src/main/res/values-zh/strings_translation.xml ; do
               if [ -f "$f" ]; then
                 echo "PRESENT $(wc -c < "$f") bytes  $f"
               else
@@ -129,13 +135,39 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           python3 - > /tmp/fusion-compile-evidence.txt <<'PY'
-          import os, re, sys
+          import os, re
 
           STEPS = [
               ("production", "/tmp/fusion-compile-debug.log", ":app:compileGithubDebugKotlin"),
               ("unit_test", "/tmp/fusion-compile-unittest.log", ":app:compileGithubDebugUnitTestKotlin"),
           ]
+
+          # New files added by the fusion preview work (must be warning-free in CI).
+          FUSION_NEW_FILES = [
+              "WebSearchTool.kt", "WebSearchSettings.kt", "WebSearchBackend.kt", "KeylessSearchSources.kt",
+              "ClientHeaderCompat.kt", "FreeLaneDirectory.kt",
+              "WebSearchSettingsScreen.kt", "ClientHeaderCompatScreen.kt", "FreeLaneDirectoryScreen.kt",
+              "TranslationPrefs.kt", "TranslationRunner.kt", "TranslateTextTool.kt", "TranslationSettingsScreen.kt",
+              "strings_web_search.xml", "strings_client_compat.xml", "strings_free_lane.xml", "strings_translation.xml",
+          ]
+          # Pre-existing files that only received small wiring edits (informational).
+          WIRING_FILES = ["AgentTools.kt", "ChatViewModel.kt", "SettingsScreen.kt", "AppNavigation.kt"]
+
           SKIP_MARKS = ("UP-TO-DATE", "FROM-CACHE", "SKIPPED", "NO-SOURCE")
+
+
+          def hits(lines, names, prefixes):
+              out = []
+              for l in lines:
+                  if not any(l.startswith(p) for p in prefixes):
+                      continue
+                  for n in names:
+                      if n in l:
+                          out.append(l)
+                          break
+              return out
+
+
           bad = []
           for label, path, task in STEPS:
               print("=" * 70)
@@ -153,8 +185,10 @@ jobs:
                             if re.match(r"^>\s*Task\s+" + re.escape(task) + r"(\s+.*)?$", l.strip())]
               print("  BUILD_RESULT:", res[-1] if res else "NOT_FOUND")
               print("  TASK_LINES:", task_lines[:5] or "NONE")
-              executed = any(l.strip() == "> Task " + task or
-                             not any(m in l for m in SKIP_MARKS) and l.strip().startswith("> Task " + task)
+              # A task counts as really executed only when its "> Task <task>" line
+              # carries none of the Gradle skip markers (UP-TO-DATE / FROM-CACHE / ...).
+              executed = any(l.strip().startswith("> Task " + task) and
+                             not any(m in l for m in SKIP_MARKS)
                              for l in task_lines)
               print("  TASK_EXECUTED_NOT_UP_TO_DATE:", executed)
               errs = [l for l in lines if re.search(r"^e: |^error: |FAILURE:|> Task .*FAILED", l)]
@@ -165,7 +199,26 @@ jobs:
               print("  WARNING_LINES:", len(warns))
               for l in warns[:60]:
                   print("    WARN", l[:400])
-              ok = bool(res) and res[-1].strip() == "BUILD SUCCESSFUL" and executed
+              new_e = hits(lines, FUSION_NEW_FILES, ("e: ",))
+              new_w = hits(lines, FUSION_NEW_FILES, ("w: ",))
+              wire_e = hits(lines, WIRING_FILES, ("e: ",))
+              wire_w = hits(lines, WIRING_FILES, ("w: ",))
+              print("  FUSION_NEW_FILE_ERRORS:", len(new_e))
+              for l in new_e[:40]:
+                  print("    FERR", l[:400])
+              print("  FUSION_NEW_FILE_WARNINGS:", len(new_w))
+              for l in new_w[:40]:
+                  print("    FWARN", l[:400])
+              print("  WIRING_FILE_ERRORS:", len(wire_e))
+              for l in wire_e[:40]:
+                  print("    WERR", l[:400])
+              print("  WIRING_FILE_WARNINGS:", len(wire_w))
+              for l in wire_w[:40]:
+                  print("    WWARN", l[:400])
+              # Gradle prints "BUILD SUCCESSFUL in 7m 7s" (duration suffix), so a full
+              # string equality check never matched; compare on the prefix instead.
+              last_build = res[-1].strip() if res else ""
+              ok = last_build.startswith("BUILD SUCCESSFUL") and executed
               print("  STEP_OK:", ok)
               if not ok:
                   bad.append(label)
