@@ -545,6 +545,10 @@ internal fun partitionByFolder(
     return pinnedFirst to ungrouped
 }
 
+/** Flat history reuses the home list's pinned/date ordering without exposing its buckets. */
+internal fun orderSessionHistory(sessions: List<ChatSessionEntity>): List<ChatSessionEntity> =
+    groupSessionsByDate(sessions).flatMap { it.second }
+
 private fun groupSessionsByDate(sessions: List<ChatSessionEntity>): List<Pair<DatePeriod, List<ChatSessionEntity>>> {
     val pinned = sessions.filter { it.pinnedAt != null }.sortedByDescending { it.pinnedAt }
     val unpinned = sessions.filter { it.pinnedAt == null }

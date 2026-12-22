@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">DoroMinis</string>
     <string name="new_chat">New Chat</string>
+    <string name="chat_menu_session_history">Chat history</string>
     <string name="settings">Settings</string>
     <string name="providers">Providers</string>
     <string name="add_provider">Add Provider</string>

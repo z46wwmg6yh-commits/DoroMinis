@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">DoroMinis</string>
     <string name="new_chat">新对话</string>
+    <string name="chat_menu_session_history">会话历史</string>
     <string name="settings">设置</string>
     <string name="providers">AI 服务商</string>
     <string name="add_provider">添加 AI 服务商</string>

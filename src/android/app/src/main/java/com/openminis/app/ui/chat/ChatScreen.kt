@@ -570,6 +570,8 @@ fun ChatScreen(
     /** [T-android-picker-provider-edit] Open one provider instance's settings —
      *  wired to the edit button on each provider section of the model picker. */
     onEditProviderClick: (instanceId: String) -> Unit = {},
+    /** Optional phone-only history drawer entry; null preserves the existing menu. */
+    onOpenSessionDrawer: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -3489,6 +3491,18 @@ fun ChatScreen(
                                     MenuItemIcon(MinisIcons.SquareAndPencil)
                                 },
                             )
+                            onOpenSessionDrawer?.let { openDrawer ->
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.chat_menu_session_history)) },
+                                    onClick = {
+                                        showChatMenu = false
+                                        keyboardController?.hide()
+                                        focusManager.clearFocus()
+                                        openDrawer()
+                                    },
+                                    leadingIcon = { Icon(Icons.Filled.Menu, contentDescription = null) },
+                                )
+                            }
                             // [T-multi-select-share] Share Chat… beside New Chat (iOS
                             // groups them), disabled while the chat has nothing to share.
                             DropdownMenuItem(

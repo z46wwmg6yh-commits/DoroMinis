@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -71,6 +72,7 @@ import androidx.window.core.layout.WindowSizeClass
 import com.openminis.app.R
 import java.util.UUID
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collect
 
 /**
  * [T-android-tablet-split-resizable] Default list-pane share of the window,
@@ -929,6 +931,7 @@ fun isDraftSessionId(id: String?): Boolean = id?.startsWith("__new__") == true
  * through [navController] exactly as it was before this change — see the
  * navigation-boundary note on [ChatSplitScaffold].
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatSplitScaffoldRoute(
     initialSessionId: String?,
@@ -976,6 +979,49 @@ fun ChatSplitScaffoldRoute(
         },
         detailPane = { sessionId, onBackInPane, onNewChatInPane, onMoveToInPane,
             onToggleSidebar, sidebarCollapsed ->
+            val twoPane = shouldUseTwoPane()
+            val drawerState = androidx.compose.material3.rememberDrawerState(
+                androidx.compose.material3.DrawerValue.Closed,
+            )
+            val drawerScope = rememberCoroutineScope()
+            val drawerKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+            val closeDrawer: () -> Unit = {
+                drawerKeyboard?.hide()
+                drawerScope.launch { drawerState.close() }
+                Unit
+            }
+            var drawerQuery by rememberSaveable(sessionId) { mutableStateOf("") }
+            LaunchedEffect(twoPane) {
+                if (twoPane) drawerState.close()
+            }
+            // Subscribe only while the phone drawer is open. Reuse the home
+            // visibility and pinned/date order; never expose helper sessions.
+            val drawerRows by androidx.compose.runtime.produceState(
+                initialValue = emptyList<com.openminis.app.ui.chat.SessionDrawerItem>(),
+                chatRepository, twoPane, drawerState.isOpen,
+            ) {
+                value = emptyList()
+                if (twoPane || !drawerState.isOpen) return@produceState
+                // Do not bypass the home list's crash-safe-mode Room gate.
+                if (com.openminis.app.crash.CrashFrequencyDetector.isSafeMode()) {
+                    val cleared = kotlinx.coroutines.CompletableDeferred<Unit>()
+                    val unsubscribe = com.openminis.app.crash.CrashFrequencyDetector
+                        .registerSafeModeClearedListener { cleared.complete(Unit) }
+                    try {
+                        if (com.openminis.app.crash.CrashFrequencyDetector.isSafeMode()) cleared.await()
+                    } finally {
+                        unsubscribe()
+                    }
+                }
+                chatRepository.observeSessions().collect { rows ->
+                    value = com.openminis.app.ui.sessions.orderSessionHistory(
+                        com.openminis.app.ui.sessions.visibleTopLevelSessions(rows),
+                    ).map { row ->
+                        com.openminis.app.ui.chat.SessionDrawerItem(row.id, row.title, row.lastMessage)
+                    }
+                }
+            }
+            val chatContent: @Composable () -> Unit = {
             com.openminis.app.ui.chat.ChatScreen(
                 // The pane navigator's contentKey IS the session id, so a
                 // draft ("__new__…") flows through unchanged and ChatScreen's
@@ -1036,7 +1082,39 @@ fun ChatSplitScaffoldRoute(
                 },
                 onModelGroupsClick = { navController.safeNavigate(Routes.MODEL_GROUPS) },
                 onEditProviderClick = { id -> navController.safeNavigate(Routes.providerDetail(id)) },
+                onOpenSessionDrawer = if (twoPane) null else {
+                    { drawerScope.launch { drawerState.open() }; Unit }
+                },
             )
+            }
+            if (twoPane) {
+                // Preserve the existing adaptive sidebar; no nested drawer.
+                chatContent()
+            } else {
+                androidx.compose.material3.ModalNavigationDrawer(
+                    drawerState = drawerState,
+                    gesturesEnabled = false,
+                    drawerContent = {
+                        com.openminis.app.ui.chat.SessionHistoryDrawer(
+                            sessions = drawerRows,
+                            currentSessionId = sessionId,
+                            query = drawerQuery,
+                            isOpen = drawerState.isOpen,
+                            onQueryChange = { drawerQuery = it },
+                            onSessionClick = onMoveToInPane,
+                            onNewChat = onNewChatInPane,
+                            onClose = closeDrawer,
+                        )
+                    },
+                    content = chatContent,
+                )
+                // Register after chat content: while open, Back closes history
+                // before any underlying chat search/selection BackHandler.
+                androidx.activity.compose.BackHandler(
+                    enabled = drawerState.isOpen,
+                    onBack = closeDrawer,
+                )
+            }
         },
     )
 }
