@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="projects_title">项目</string>
+    <string name="projects_footer">项目用于给会话分组、共用工作目录与上下文。创建、归档或删除项目都不会删除工作目录文件；删除项目只解绑会话并删元数据。</string>
+    <string name="projects_new">新建项目</string>
+    <string name="projects_list">项目列表</string>
+    <string name="projects_empty">暂无项目</string>
+    <string name="projects_name">项目名称</string>
+    <string name="projects_create">创建</string>
+    <string name="projects_archive">归档</string>
+    <string name="projects_delete">删除（解绑会话，保留文件）</string>
+    <string name="projects_members">成员会话</string>
+    <string name="projects_members_title">%1$s 的成员会话</string>
+    <string name="projects_no_sessions">暂无会话</string>
+    <string name="projects_bind">归入</string>
+    <string name="projects_unbind">移出</string>
+</resources>

@@ -108,6 +108,8 @@ fun SettingsScreen(
     onFreeLaneDirectoryClick: () -> Unit = {},
     /** [Ultra fusion] Translation tool settings. */
     onTranslationClick: () -> Unit = {},
+    /** [Fusion] Rikka-style project space. */
+    onProjectsClick: () -> Unit = {},
     /** [T-p2-agent-settings] Settings › Agents (delegation on/off), below Memory. */
     onAgentsClick: () -> Unit = {},
     onAgentToolsClick: () -> Unit = {},
@@ -282,6 +284,13 @@ fun SettingsScreen(
                     title = stringResource(R.string.client_compat_title),
                     subtitle = stringResource(R.string.client_compat_section),
                     onClick = onClientHeaderCompatClick,
+                )
+                SettingsItem(
+                    icon = Icons.Outlined.Folder,
+                    iconColor = Color(0xFF32ADE6),
+                    title = stringResource(R.string.projects_title),
+                    subtitle = stringResource(R.string.projects_footer),
+                    onClick = onProjectsClick,
                 )
                 SettingsItem(
                     icon = Icons.Outlined.Search,

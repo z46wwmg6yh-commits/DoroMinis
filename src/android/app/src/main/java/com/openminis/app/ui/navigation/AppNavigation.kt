@@ -177,6 +177,7 @@ object Routes {
     const val CLIENT_COMPAT = "client_compat"
     const val FREE_LANE_DIRECTORY = "free_lane_directory"
     const val TRANSLATION = "translation_settings"
+    const val PROJECTS = "projects"
     /** [P4/hub] Device hub (nanoMuse) settings. */
     const val HUB = "device_hub"
     /** [T-p2-agent-settings] Settings › Agents. */
@@ -689,6 +690,7 @@ fun AppNavigation(
                 onClientHeaderCompatClick = { navController.safeNavigate(Routes.CLIENT_COMPAT) },
                 onFreeLaneDirectoryClick = { navController.safeNavigate(Routes.FREE_LANE_DIRECTORY) },
                 onTranslationClick = { navController.safeNavigate(Routes.TRANSLATION) },
+                onProjectsClick = { navController.safeNavigate(Routes.PROJECTS) },
                 onHubClick = { navController.safeNavigate(Routes.HUB) },
                 onAgentsClick = { navController.safeNavigate(Routes.AGENTS) },
                 onAgentToolsClick = { navController.safeNavigate(Routes.AGENT_TOOLS) },
@@ -1462,6 +1464,12 @@ fun AppNavigation(
 
         composable(Routes.TRANSLATION) {
             com.openminis.app.ui.settings.TranslationSettingsScreen(
+                onBack = { navController.safePopBackStack() },
+            )
+        }
+
+        composable(Routes.PROJECTS) {
+            com.openminis.app.ui.settings.ProjectsScreen(
                 onBack = { navController.safePopBackStack() },
             )
         }

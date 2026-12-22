@@ -14,8 +14,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CompactMarkerEntity::class,
         WebAppShortcutEntity::class,
         FolderEntity::class,
+        ProjectEntity::class,
     ],
-    version = 14,
+    version = 15,
     // [T-android-downgrade-compat] Kept ON so MigrationTestHelper and CI can
     // validate every migration (and its downgrade counterpart) against the
     // committed schema json. Without it the upgrade/downgrade chain has no
@@ -25,6 +26,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 abstract class AppDatabase : RoomDatabase() {
     abstract fun chatDao(): ChatDao
     abstract fun webAppShortcutDao(): WebAppShortcutDao
+    abstract fun projectDao(): ProjectDao
 
     companion object {
         @Volatile
@@ -376,6 +378,27 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** [Fusion] Additive project space: sessions get a nullable project_id and
+         *  projects table is created. Old rows stay readable with project_id NULL. */
+        val MIGRATION_14_15 = object : Migration(14, 15) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS projects (id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL, description TEXT, workspace_subdir TEXT NOT NULL, default_model_binding TEXT, memory_enabled INTEGER NOT NULL DEFAULT 1, skills_allow_json TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, archived_at INTEGER)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_projects_archived_at ON projects(archived_at)")
+                db.execSQL("ALTER TABLE sessions ADD COLUMN project_id TEXT")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_sessions_project_id ON sessions(project_id)")
+            }
+        }
+
+        /** Downgrade keeps project_id (older builds tolerate extra columns and data
+         *  is preserved); only derived index/table are dropped. */
+        val MIGRATION_15_14 = object : Migration(15, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP INDEX IF EXISTS index_sessions_project_id")
+                db.execSQL("DROP INDEX IF EXISTS index_projects_archived_at")
+                db.execSQL("DROP TABLE IF EXISTS projects")
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -390,7 +413,7 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
                         MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11,
                         MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_12, MIGRATION_12_11,
-                        MIGRATION_13_14, MIGRATION_14_13,
+                        MIGRATION_13_14, MIGRATION_14_13, MIGRATION_14_15, MIGRATION_15_14,
                     )
                     .build()
                     .also { INSTANCE = it }

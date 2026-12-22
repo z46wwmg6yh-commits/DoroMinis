@@ -28,6 +28,7 @@ import androidx.room.PrimaryKey
     tableName = "sessions",
     indices = [
         androidx.room.Index(value = ["folder_id"], name = "index_sessions_folder_id"),
+        androidx.room.Index(value = ["project_id"], name = "index_sessions_project_id"),
         androidx.room.Index(value = ["updated_at"], name = "index_sessions_updated_at"),
     ],
 )
@@ -68,6 +69,8 @@ data class ChatSessionEntity(
      * in its old section.
      */
     @ColumnInfo(name = "folder_id") val folderId: String? = null,
+    /** [Fusion] Project membership; null = not in a project. Additive only. */
+    @ColumnInfo(name = "project_id") val projectId: String? = null,
     /**
      * [T-p1-delegate-task] Child-session ownership (design v4 §3.1). Non-null
      * ⇒ this is a hidden child of that session: it never appears in the home

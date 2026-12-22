@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="projects_title">Projects</string>
+    <string name="projects_footer">Projects group conversations with a shared folder and project prompt. Creating, archiving or deleting a project never deletes files; deleting a project only unbinds its conversations.</string>
+    <string name="projects_new">New project</string>
+    <string name="projects_list">Projects</string>
+    <string name="projects_empty">No projects yet</string>
+    <string name="projects_name">Project name</string>
+    <string name="projects_create">Create</string>
+    <string name="projects_archive">Archive</string>
+    <string name="projects_delete">Delete (unbind sessions, keep files)</string>
+    <string name="projects_members">Members</string>
+    <string name="projects_members_title">Sessions in %1$s</string>
+    <string name="projects_no_sessions">No conversations yet</string>
+    <string name="projects_bind">Add</string>
+    <string name="projects_unbind">Remove</string>
+</resources>
