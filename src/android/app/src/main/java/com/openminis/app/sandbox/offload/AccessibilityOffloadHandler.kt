@@ -317,12 +317,30 @@ First-run: enable "Minis" under Settings → Accessibility, then `service ping`.
         }
     }
 
+    /** Also suppress children of an explicitly sensitive field/container. */
+    private fun sensitiveNode(node: AccessibilityNodeInfo): Boolean {
+        var current: AccessibilityNodeInfo? = node
+        repeat(32) {
+            val n = current ?: return false
+            if (com.openminis.app.accessibility.ScreenPrivacy.isSensitive(
+                    n.isPassword, n.text?.toString(), n.contentDescription?.toString(),
+                    n.viewIdResourceName, n.hintText?.toString(),
+                )) return true
+            current = n.parent
+        }
+        return true // Unbounded/cyclic ancestry: fail closed.
+    }
+
+    private fun safeText(node: AccessibilityNodeInfo): String? =
+        com.openminis.app.accessibility.ScreenPrivacy.redact(node.text?.toString(), sensitiveNode(node))
+
     private fun nodeToJson(registry: NodeRegistry, n: AccessibilityNodeInfo, depth: Int, compact: Boolean): JSONObject {
         val id = registry.put(n)
         val rect = Rect(); n.getBoundsInScreen(rect)
-        val text = n.text?.toString()
-        val desc = n.contentDescription?.toString()
-        val obj = JSONObject().put("nodeId", id)
+        val sensitive = sensitiveNode(n)
+        val text = safeText(n)
+        val desc = com.openminis.app.accessibility.ScreenPrivacy.redact(n.contentDescription?.toString(), sensitive)
+        val obj = JSONObject().put("nodeId", id).put("sensitive", sensitive)
         if (compact) {
             if (!text.isNullOrEmpty()) obj.put("text", text)
             if (!desc.isNullOrEmpty()) obj.put("contentDesc", desc)
@@ -332,7 +350,7 @@ First-run: enable "Minis" under Settings → Accessibility, then `service ping`.
             obj.put("className", n.className?.toString() ?: "")
             obj.put("text", text ?: "")
             obj.put("contentDesc", desc ?: "")
-            obj.put("resourceId", n.viewIdResourceName ?: "")
+            obj.put("resourceId", com.openminis.app.accessibility.ScreenPrivacy.redact(n.viewIdResourceName, sensitive) ?: "")
             obj.put("packageName", n.packageName?.toString() ?: "")
             obj.put("bounds", JSONObject()
                 .put("left", rect.left).put("top", rect.top)
@@ -672,7 +690,7 @@ First-run: enable "Minis" under Settings → Accessibility, then `service ping`.
             else                   -> text
         }
         return if (svc.setNodeText(node, finalText))
-            ok(args, JSONObject().put("text", finalText).put("action", "setText"))
+            ok(args, JSONObject().put("action", "setText").put("inputOmitted", true))
         else err(args, "ACTION_FAILED", "ACTION_SET_TEXT failed (node may not be editable)")
     }
 
@@ -1053,7 +1071,7 @@ First-run: enable "Minis" under Settings → Accessibility, then `service ping`.
 
     private fun collectClickableTexts(node: AccessibilityNodeInfo?, maxDepth: Int, depth: Int, out: JSONArray, registry: NodeRegistry) {
         if (node == null || depth > maxDepth) return
-        val t = node.text?.toString()
+        val t = safeText(node)
         if (node.isClickable && !t.isNullOrEmpty()) {
             out.put(JSONObject().put("text", t).put("nodeId", registry.put(node)))
         }
@@ -1062,7 +1080,7 @@ First-run: enable "Minis" under Settings → Accessibility, then `service ping`.
 
     private fun collectText(node: AccessibilityNodeInfo?, maxDepth: Int, depth: Int, out: StringBuilder) {
         if (node == null || depth > maxDepth) return
-        node.text?.toString()?.takeIf { it.isNotBlank() }?.let { out.append(it).append(' ') }
+        safeText(node)?.takeIf { it.isNotBlank() }?.let { out.append(it).append(' ') }
         for (i in 0 until node.childCount) collectText(node.getChild(i), maxDepth, depth + 1, out)
     }
 
@@ -1125,7 +1143,7 @@ First-run: enable "Minis" under Settings → Accessibility, then `service ping`.
     private fun collectVisibleText(node: AccessibilityNodeInfo?, maxDepth: Int, depth: Int, arr: JSONArray, sb: StringBuilder, sep: String) {
         if (node == null || depth > maxDepth) return
         if (node.isVisibleToUser) {
-            val t = node.text?.toString()
+            val t = safeText(node)
             if (!t.isNullOrBlank()) {
                 val r = Rect(); node.getBoundsInScreen(r)
                 arr.put(JSONObject().put("text", t).put("bounds", JSONObject()
@@ -1184,8 +1202,10 @@ First-run: enable "Minis" under Settings → Accessibility, then `service ping`.
         if (node.isEditable || node.isCheckable) {
             val obj = JSONObject().put("nodeId", registry.put(node))
                 .put("type", node.className?.toString() ?: "")
-                .put("label", node.contentDescription?.toString() ?: node.hintText?.toString() ?: "")
-            if (node.isEditable) obj.put("value", node.text?.toString() ?: "")
+                .put("label", com.openminis.app.accessibility.ScreenPrivacy.redact(
+                    node.contentDescription?.toString() ?: node.hintText?.toString(), sensitiveNode(node),
+                ) ?: "")
+            if (node.isEditable) obj.put("value", safeText(node) ?: "")
             if (node.isCheckable) obj.put("checked", node.isChecked)
             arr.put(obj)
         }

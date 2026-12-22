@@ -12,7 +12,7 @@ import org.json.JSONObject
  *   tap / long_press → `android-a11y-cli tap xy x y [--long]`
  *   swipe            → `android-a11y-cli gesture swipe x1 y1 x2 y2`
  *   type             → `android-a11y-cli input text '<text>'`
- *   scroll           → `android-a11y-cli scroll xy 540 1200 --direction dir`
+ *   scroll           → `android-a11y-cli scroll xy x y --direction dir`
  *   back             → `android-a11y-cli input key BACK`
  *   open_url         → `android-open '<url>'`
  *
@@ -31,12 +31,14 @@ object UiActionTool {
             "accessibility service: tap / long_press coordinates, type text, swipe, scroll, " +
             "press back, or open an intent URL. Use with ui_read in a loop: read → act → " +
             "read again to verify. Requires Accessibility permission. Prefer structured device " +
-            "tools (app_launch / app_open_link) when available.",
+            "tools (app_launch / app_open_link) when available. " +
+            "Per-app policy is OFF by default; no built-in bank/payment blacklist. " +
+            "Safety rejections include a finite retry delay; do not busy-loop retries.",
         parameters = mapOf(
             "tool_title" to AgentToolParam("string", "A concise 5-10 word summary, e.g. 'Tap the send button'."),
             "action" to AgentToolParam("string", "One of: tap, long_press, type, swipe, scroll, back, open_url."),
-            "x" to AgentToolParam("integer", "X coordinate in screen pixels (tap, long_press, swipe start)."),
-            "y" to AgentToolParam("integer", "Y coordinate in screen pixels (tap, long_press, swipe start)."),
+            "x" to AgentToolParam("integer", "X coordinate in screen pixels (required for tap, long_press, swipe, scroll; integer 0..2147483647)."),
+            "y" to AgentToolParam("integer", "Y coordinate in screen pixels (required for tap, long_press, swipe, scroll; integer 0..2147483647)."),
             "x2" to AgentToolParam("integer", "Swipe end X."),
             "y2" to AgentToolParam("integer", "Swipe end Y."),
             "text" to AgentToolParam("string", "Text to type (for type)."),
@@ -50,21 +52,20 @@ object UiActionTool {
 
     private fun coordinate(obj: JSONObject, key: String): Int? {
         if (!obj.has(key) || obj.isNull(key)) return null
-        return when (val raw = obj.get(key)) {
-            is Number -> raw.toInt()
-            is String -> raw.trim().toIntOrNull()
-            else -> null
-        }
+        return UiCoordinates.parse(obj.get(key))
     }
 
     private val SCROLL_DIRECTIONS = setOf("up", "down", "left", "right")
 
-    fun execute(context: Context, argsJson: String, sessionId: String? = null): ToolExecutionResult {
+    fun execute(context: Context, argsJson: String, sessionId: String? = null): ToolExecutionResult =
+        UiSafetyExecution.run(NAME, sessionId, argsJson) { executeGuarded(context, argsJson, sessionId) }
+
+    private fun executeGuarded(context: Context, argsJson: String, sessionId: String?): ToolExecutionResult {
         val obj = runCatching { JSONObject(argsJson) }.getOrElse {
-            return ToolExecutionResult("Error: invalid args: ${it.message}", false)
+            return ToolExecutionResult("Error: invalid JSON arguments (details omitted).", false)
         }
         val action = obj.optString("action").lowercase()
-        val toolTitle = obj.optString("tool_title", "ui_action")
+        val toolTitle = "ui_action"
         when (val verdict = com.openminis.app.accessibility.A11yAppPolicy.verdictForForeground()) {
             is com.openminis.app.accessibility.A11yAppPolicy.Verdict.Blocked ->
                 return ToolExecutionResult(
@@ -81,7 +82,7 @@ object UiActionTool {
         }
 
         val invalidArgs = ToolExecutionResult(
-            "Error: bad arguments for action '$action' — coordinates must be plain integers, " +
+            "Error: bad action arguments — coordinates (including scroll x/y) must be JSON integers in 0..2147483647, " +
                 "direction must be one of ${SCROLL_DIRECTIONS.joinToString("/")}. " +
                 "(支持: tap/long_press/type/swipe/scroll/back/open_url)",
             false, toolTitle = toolTitle,
@@ -94,7 +95,8 @@ object UiActionTool {
             "scroll" -> {
                 val direction = obj.optString("direction", "down").lowercase()
                 if (direction !in SCROLL_DIRECTIONS) return invalidArgs
-                "android-a11y-cli scroll xy 540 1200 --direction $direction"
+                val position = coords("x", "y") ?: return invalidArgs
+                "android-a11y-cli scroll xy $position --direction $direction"
             }
             "back" -> "android-a11y-cli input key BACK"
             "open_url" -> "android-open " + shQuote(obj.optString("url"))
@@ -103,7 +105,7 @@ object UiActionTool {
                 false, toolTitle = toolTitle,
             )
             else -> return ToolExecutionResult(
-                "Error: unknown action '$action' (支持: tap/long_press/type/swipe/scroll/back/open_url)",
+                "Error: unknown action (支持: tap/long_press/type/swipe/scroll/back/open_url)",
                 false, toolTitle = toolTitle,
             )
         }
@@ -124,9 +126,14 @@ object UiActionTool {
                 )
             }
             val trimmed = result.output.trim().ifBlank { "(无输出)" }
-            ToolExecutionResult(trimmed, result.exitCode == 0, toolTitle = toolTitle)
+            // Host output/errors may echo the typed credential or URL. Never return it.
+            val body = if (action == "type" || action == "open_url") {
+                if (result.exitCode == 0) "UI action completed (input omitted)."
+                else "Error: UI action failed (input and host output omitted)."
+            } else trimmed
+            ToolExecutionResult(body, result.exitCode == 0, toolTitle = "ui_action: $action")
         }.getOrElse {
-            ToolExecutionResult("Error: ${it.message}", false, toolTitle = toolTitle)
+            ToolExecutionResult("Error: UI action execution failed (details omitted).", false, toolTitle = "ui_action")
         }
     }
 }

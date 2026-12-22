@@ -28,7 +28,9 @@ object UiReadTool {
             "device accessibility tree (labels, texts, clickable nodes, positions). " +
             "Use with ui_action: read screen → decide → tap/type → read again to verify. " +
             "Requires the Accessibility service; returns a hint when missing. " +
-            "Prefer the structured device tools (app_launch / app_open_link) when available.",
+            "Prefer the structured device tools (app_launch / app_open_link) when available. " +
+            "Per-app policy is OFF by default; no built-in bank/payment blacklist. " +
+            "Password/OTP fields are redacted on a best-effort basis, not general PII filtering.",
         parameters = mapOf(
             "tool_title" to AgentToolParam("string", "A concise 5-10 word summary, e.g. 'Read current screen'."),
             "max_chars" to AgentToolParam("integer", "Optional cap on returned characters (default 6000, max 12000)."),
@@ -36,12 +38,15 @@ object UiReadTool {
         required = listOf("tool_title"),
     )
 
-    fun execute(context: Context, argsJson: String, sessionId: String? = null): ToolExecutionResult {
+    fun execute(context: Context, argsJson: String, sessionId: String? = null): ToolExecutionResult =
+        UiSafetyExecution.run(NAME, sessionId, argsJson) { executeGuarded(context, argsJson, sessionId) }
+
+    private fun executeGuarded(context: Context, argsJson: String, sessionId: String?): ToolExecutionResult {
         val obj = runCatching { JSONObject(argsJson) }.getOrElse {
-            return ToolExecutionResult("Error: invalid args: ${it.message}", false)
+            return ToolExecutionResult("Error: invalid JSON arguments (details omitted).", false)
         }
         val cap = obj.optInt("max_chars", 6_000).coerceIn(1_000, MAX_CHARS)
-        val toolTitle = obj.optString("tool_title", "ui_read")
+        val toolTitle = "ui_read"
         when (val verdict = com.openminis.app.accessibility.A11yAppPolicy.verdictForForeground()) {
             is com.openminis.app.accessibility.A11yAppPolicy.Verdict.Blocked ->
                 return ToolExecutionResult(
@@ -67,7 +72,12 @@ object UiReadTool {
                 )
             }
             val exit = result.exitCode
-            var body = result.output.trim().take(cap)
+            val sanitized = if (exit == 0) UiScreenOutput.sanitize(result.output.trim()) else null
+            if (sanitized == null) return@runCatching ToolExecutionResult(
+                "Error: screen read failed or returned unrecognized output; raw output withheld for privacy.", false,
+                toolTitle = "ui_read",
+            )
+            var body = sanitized.take(cap)
             if (exit == 0) {
                 val injection = runCatching {
                     com.openminis.app.knowledge.AppKnowledgeStore.onScreenRead(context, sessionId)
@@ -77,7 +87,7 @@ object UiReadTool {
             if (body.isBlank()) body = "（屏幕为空或读屏失败——确认已授予无障碍权限：设置 → 权限）"
             ToolExecutionResult(body, exit == 0, toolTitle = toolTitle)
         }.getOrElse {
-            ToolExecutionResult("Error: ${it.message}", false, toolTitle = toolTitle)
+            ToolExecutionResult("Error: screen read execution failed (details omitted).", false, toolTitle = "ui_read")
         }
     }
 }

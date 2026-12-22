@@ -35,8 +35,10 @@ import org.json.JSONObject
  *    自己的界面，拦截它只会把功能弄坏）；
  *  - [Mode.OFF] 下不做任何前台查询，零额外开销。
  *
- * 这是工具层的“权限门”，与 [com.openminis.app.guard.ActionGuard] 的防循环 /
- * 节奏控制正交：两者都在派发前评估，互不替代。
+ * 这是工具层的按应用策略门，与 ui_read/ui_action 的 UiSafetyGuard 防循环 /
+ * 节奏控制正交，互不替代。保护边界：默认 OFF，不限制应用；当前 Android
+ * 没有可用的按应用清单设置入口，也没有预置银行/支付应用黑名单。
+ * Screen automation 开关及系统无障碍权限仍是当前可用的用户控制门。
  */
 object A11yAppPolicy {
 
@@ -221,6 +223,6 @@ object A11yAppPolicy {
     /** 给工具层用的错误文案：把判定结果转换成模型可读的拒绝原因。 */
     fun blockedMessage(verdict: Verdict.Blocked, toolName: String): String =
         "Error: $toolName blocked by the per-app accessibility policy. ${verdict.reason} " +
-            "Settings → Permissions → Accessibility app access 可调整清单；" +
-            "如需临时放开，设为 Off 或把该应用加入允许清单。"
+            "按应用清单默认 OFF（不限制），当前版本尚无清单设置界面。" +
+            "请在 Agent Tools 关闭 Screen automation，或关闭系统无障碍服务以停止自动化。"
 }
