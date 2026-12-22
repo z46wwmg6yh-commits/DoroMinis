@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="runtime_limits_title">运行控制</string>
+    <string name="runtime_limits_sessions">并发会话上限（1～16）</string>
+    <string name="runtime_limits_children">每个父会话子代理上限（1～6）</string>
+    <string name="runtime_limits_footer">保存后立即应用到运行队列，并持久化供以后启动使用。超出上限的任务继续排队；调低上限不会中断已经运行的会话。</string>
+    <string name="runtime_limits_invalid">请输入允许范围内的整数。</string>
+    <string name="runtime_limits_note">默认值：6 个会话、每个父会话 3 个子代理。保存这些设置不会调用模型或发起网络请求。</string>
+</resources>

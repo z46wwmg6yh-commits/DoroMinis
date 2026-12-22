@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="runtime_limits_title">Runtime limits</string>
+    <string name="runtime_limits_sessions">Concurrent sessions (1–16)</string>
+    <string name="runtime_limits_children">Child subagents per parent (1–6)</string>
+    <string name="runtime_limits_footer">Limits applied to running queues immediately and persisted for future app starts. Excess work waits in queue; lowering the cap does not interrupt already running sessions.</string>
+    <string name="runtime_limits_invalid">Enter integers within the allowed range.</string>
+    <string name="runtime_limits_note">Defaults: 6 sessions, 3 child agents per parent. No model or network request is made by saving these settings.</string>
+</resources>

@@ -196,6 +196,13 @@ object AgentJobRegistry {
      * default), 1..32; drains the queue. Name and RPC key (`childJobs`) kept for
      * the load-test scripts; since [T-new-limits] the number is per parent.
      */
+    /** [Fusion] User-facing persistent child cap (1..6). */
+    fun setUserMaxConcurrentChildJobs(n: Int): Int {
+        maxConcurrentChildJobsPerParent = n.coerceIn(1, 6)
+        drainIfStalled()
+        return maxConcurrentChildJobsPerParent
+    }
+
     fun debugSetMaxConcurrentChildJobs(n: Int?): Int {
         if (!com.openminis.app.BuildConfig.DEV_TOOLS) return maxConcurrentChildJobsPerParent
         maxConcurrentChildJobsPerParent = (n ?: MAX_CONCURRENT_CHILD_JOBS_PER_PARENT).coerceIn(1, 32)

@@ -37,6 +37,20 @@ object SessionConcurrencyManager {
      * clamped to 1..32. Raising it admits queued turns at once. Returns the
      * cap in effect.
      */
+    /** [Fusion] User-facing persistent limit (1..16). See RuntimeLimitsPrefs. */
+    fun setUserMaxConcurrent(n: Int): Int {
+        maxConcurrent = n.coerceIn(1, 16)
+        while (true) {
+            val next = synchronized(this) {
+                if (_runningSessions.value.size < maxConcurrent) waitQueue.pollFirst() else null
+            } ?: break
+            _suspendedSessions.value = _suspendedSessions.value - next.sessionId
+            _runningSessions.value = _runningSessions.value + next.sessionId
+            next.continuation.resume(Unit)
+        }
+        return maxConcurrent
+    }
+
     fun debugSetMaxConcurrent(n: Int?): Int {
         if (!com.openminis.app.BuildConfig.DEV_TOOLS) return maxConcurrent
         maxConcurrent = (n ?: MAX_CONCURRENT).coerceIn(1, 32)

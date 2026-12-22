@@ -110,6 +110,8 @@ fun SettingsScreen(
     onTranslationClick: () -> Unit = {},
     /** [Fusion] Rikka-style project space. */
     onProjectsClick: () -> Unit = {},
+    /** [Fusion] Persistent concurrency limits. */
+    onRuntimeLimitsClick: () -> Unit = {},
     /** [T-p2-agent-settings] Settings › Agents (delegation on/off), below Memory. */
     onAgentsClick: () -> Unit = {},
     onAgentToolsClick: () -> Unit = {},
@@ -284,6 +286,13 @@ fun SettingsScreen(
                     title = stringResource(R.string.client_compat_title),
                     subtitle = stringResource(R.string.client_compat_section),
                     onClick = onClientHeaderCompatClick,
+                )
+                SettingsItem(
+                    icon = Icons.Outlined.Dashboard,
+                    iconColor = Color(0xFF32ADE6),
+                    title = stringResource(R.string.runtime_limits_title),
+                    subtitle = stringResource(R.string.runtime_limits_sessions),
+                    onClick = onRuntimeLimitsClick,
                 )
                 SettingsItem(
                     icon = Icons.Outlined.Folder,
