@@ -32,6 +32,9 @@ fun AgentToolsSettingsScreen(onBack: () -> Unit) {
     var deviceEnabled by remember {
         mutableStateOf(AgentToolSwitch.DEVICE.isEnabled(context))
     }
+    var screenEnabled by remember {
+        mutableStateOf(AgentToolSwitch.SCREEN.isEnabled(context))
+    }
     var userAskEnabled by remember {
         mutableStateOf(com.openminis.app.agent.userask.UserAskSettings.isEnabled(context))
     }
@@ -62,6 +65,19 @@ fun AgentToolsSettingsScreen(onBack: () -> Unit) {
                 onCheckedChange = {
                     deviceEnabled = it
                     AgentToolSwitch.DEVICE.setEnabled(context, it)
+                },
+                showDivider = false,
+            )
+        }
+        // [P5/screen-automation] Experimental second entry: accessibility
+        // ui_read + ui_action. Off by default.
+        SettingsSection(footer = stringResource(R.string.agent_tools_screen_footer)) {
+            SettingsSwitchRow(
+                title = stringResource(R.string.agent_tools_screen),
+                checked = screenEnabled,
+                onCheckedChange = {
+                    screenEnabled = it
+                    AgentToolSwitch.SCREEN.setEnabled(context, it)
                 },
                 showDivider = false,
             )

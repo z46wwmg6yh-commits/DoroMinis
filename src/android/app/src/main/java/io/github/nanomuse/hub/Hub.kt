@@ -68,8 +68,20 @@ object Hub {
     fun token(context: Context): String? =
         secretPrefs(context).getString(KEY_TOKEN, null)?.trim()?.takeIf { it.isNotBlank() }
 
+    /** Token alphabet from the relay is [A-Za-z0-9._-]; IMEs may turn ASCII '-' into
+     *  full-width look-alikes, so normalise those back and drop anything else. */
+    private fun sanitizeToken(value: String): String = buildString {
+        for (raw in value.trim()) {
+            val c = when (raw) {
+                '\u2014', '\u2013', '\u2212', '\uFF0D', '\uFE63' -> '-'
+                else -> raw
+            }
+            if (c.isLetterOrDigit() || c == '_' || c == '-' || c == '.') append(c)
+        }
+    }
+
     fun setToken(context: Context, value: String) {
-        val v = value.trim()
+        val v = sanitizeToken(value)
         if (v.isEmpty()) secretPrefs(context).edit().remove(KEY_TOKEN).apply()
         else secretPrefs(context).edit().putString(KEY_TOKEN, v).apply()
     }
@@ -142,7 +154,17 @@ object Hub {
             onState = { on, detail -> _connected.value = on; _detail.value = detail },
         )
         client = c
-        c.start()
+        try {
+            c.start()
+        } catch (t: Throwable) {
+            // A malformed token or URL must never crash the settings screen.
+            runCatching { c.stop() }
+            client = null
+            _connected.value = false
+            _detail.value = "connect failed: ${t.message?.take(80)}"
+            AppLogger.warning(TAG, "hub start failed: ${t.javaClass.simpleName}: ${t.message}")
+            return
+        }
         HubService.start(app)
         AppLogger.info(TAG, "joining the hub at $url as ${deviceId(app)}")
     }

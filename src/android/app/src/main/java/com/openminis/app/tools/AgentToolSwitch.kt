@@ -28,6 +28,10 @@ enum class AgentToolSwitch(val key: String, val defaultValue: Boolean) {
     /** DoroMinis P1: Ultra device tool set (30 system/apps/comms/media tools). */
     DEVICE("agent.tools.device.enabled", true),
 
+    /** [P5/screen-automation] Experimental accessibility entry: ui_read + ui_action.
+     *  OFF by default — it can read the screen and inject gestures. */
+    SCREEN("agent.tools.screen.enabled", false),
+
     /** [T-port-user-ask] user_ask - on by default, as on iOS (UserAskSettings.defaultEnabled). */
     USER_ASK(com.openminis.app.agent.userask.UserAskSettingsSpec.ENABLED_KEY, com.openminis.app.agent.userask.UserAskSettingsSpec.DEFAULT_ENABLED),
     ;
@@ -53,6 +57,7 @@ enum class AgentToolSwitch(val key: String, val defaultValue: Boolean) {
             // replayed call from an older transcript.
             "subagent_task", "delegate_task", "agent_status" -> AGENTS
             com.openminis.app.agent.userask.UserAskPromptText.TOOL_NAME -> USER_ASK
+            "ui_read", "ui_action" -> SCREEN
             else -> if (com.openminis.app.device.DeviceTools.handles(toolName)) DEVICE else null
         }
 

@@ -621,6 +621,10 @@ class MinisApp : Application(), ImageLoaderFactory {
         // late, non-UI subsystem from permanently locking the user out
         // of an app whose UI dependencies are in fact ready.
         subsystemsInitialized = true
+        // [P5/screen-automation] Load the per-app accessibility allow/block
+        // policy before any ui_read/ui_action call can evaluate it.
+        runCatching { com.openminis.app.accessibility.A11yAppPolicy.prime(this) }
+            .onFailure { Log.w("MinisApp", "a11y app policy prime failed: ${it.message}") }
         // [P4/hub] Join the nanoMuse device hub if the user enabled it and
         // configured a token (default off; a no-op otherwise).
         runCatching { io.github.nanomuse.hub.Hub.autoStart(this) }

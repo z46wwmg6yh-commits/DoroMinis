@@ -2556,4 +2556,6 @@
     <string name="appearance_section_show_round">轮数显示</string>
     <string name="appearance_show_round_footer">在每条助手回复下方显示浅色小字「第 N 轮对话」。</string>
     <string name="appearance_show_round_title">在回复下方显示轮数</string>
+    <string name="agent_tools_screen">屏幕自动化（实验）</string>
+    <string name="agent_tools_screen_footer">允许 Agent 通过无障碍服务读屏并点击/输入/滑动（ui_read / ui_action）。默认关闭；结构化设备工具仍是首选。受「设置→权限」的按应用无障碍清单约束。</string>
 </resources>

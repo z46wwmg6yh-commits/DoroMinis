@@ -2525,6 +2525,7 @@ class ChatViewModel(
             // [P3/advanced-memory] When the layered store is enabled it owns
             // the memory_* tool names; otherwise legacy Markdown memory stays.
             advancedMemory = com.openminis.app.memory.AdvancedMemoryRuntime.isEnabled(context),
+            screenEnabled = com.openminis.app.tools.AgentToolSwitch.SCREEN.isEnabled(context),
         )
 
     /**
@@ -14322,6 +14323,16 @@ class ChatViewModel(
                         )
                     },
                 )
+            "ui_read" -> if (!com.openminis.app.tools.AgentToolSwitch.SCREEN.isEnabled(context)) {
+                toolDisabledResult(name)
+            } else {
+                com.openminis.app.tools.UiReadTool.execute(context, argsJson, activeSessionId)
+            }
+            "ui_action" -> if (!com.openminis.app.tools.AgentToolSwitch.SCREEN.isEnabled(context)) {
+                toolDisabledResult(name)
+            } else {
+                com.openminis.app.tools.UiActionTool.execute(context, argsJson, activeSessionId)
+            }
             else -> {
                 if (com.openminis.app.device.DeviceTools.handles(name)) {
                     if (!com.openminis.app.tools.AgentToolSwitch.DEVICE.isEnabled(context)) {

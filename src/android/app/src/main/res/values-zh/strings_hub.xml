@@ -14,6 +14,7 @@
     <string name="hub_section_status">连接状态</string>
     <string name="hub_status_connected">已连接</string>
     <string name="hub_status_connecting">连接中…</string>
+    <string name="hub_status_need_token">请先填写账号令牌</string>
     <string name="hub_status_off">未连接</string>
     <string name="hub_device_id">设备 ID：%1$s</string>
     <string name="hub_devices_title">其他设备</string>

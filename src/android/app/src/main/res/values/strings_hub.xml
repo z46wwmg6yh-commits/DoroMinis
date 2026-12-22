@@ -14,6 +14,7 @@
     <string name="hub_section_status">Connection</string>
     <string name="hub_status_connected">Connected</string>
     <string name="hub_status_connecting">Connecting…</string>
+    <string name="hub_status_need_token">Enter a token first</string>
     <string name="hub_status_off">Not connected</string>
     <string name="hub_device_id">Device ID: %1$s</string>
     <string name="hub_devices_title">Other devices</string>

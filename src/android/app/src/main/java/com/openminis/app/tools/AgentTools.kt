@@ -57,6 +57,9 @@ object AgentTools {
         // stay the fallback when it is off. Same tool names either way so
         // prompts/history keep working.
         advancedMemory: Boolean = false,
+        // [P5/screen-automation] Experimental accessibility-driven UI tools
+        // (off by default; see AgentToolSwitch.SCREEN).
+        screenEnabled: Boolean = false,
     ): List<AgentToolDefinition> = buildList {
         add(shellExecuteDefinition())
         add(FileReadTool.definition())
@@ -80,6 +83,10 @@ object AgentTools {
         if (userAskExposed && !isHelper) add(com.openminis.app.agent.userask.UserAskPromptText.definition())
         // [T-android-device-tools] Ultra device tool set (system settings, apps, notifications, comms, media, clipboard, location).
         if (deviceEnabled) com.openminis.app.device.DeviceTools.definitions().forEach { add(it) }
+        if (screenEnabled) {
+            add(UiReadTool.definition())
+            add(UiActionTool.definition())
+        }
     }
 
     /**

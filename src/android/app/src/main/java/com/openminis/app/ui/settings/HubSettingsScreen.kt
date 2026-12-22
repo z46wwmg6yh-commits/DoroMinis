@@ -40,7 +40,7 @@ fun HubSettingsScreen(onBack: () -> Unit) {
     var endpoint by rememberSaveable { mutableStateOf(Hub.endpoint(context)) }
     var token by rememberSaveable { mutableStateOf("") }
     var saved by remember { mutableStateOf(false) }
-    val hasToken = remember { Hub.token(context) != null }
+    var hasToken by remember { mutableStateOf(Hub.token(context) != null) }
     val connected by Hub.connected.collectAsState()
     val devices by Hub.devices.collectAsState()
     val detail by Hub.detail.collectAsState()
@@ -116,6 +116,7 @@ fun HubSettingsScreen(onBack: () -> Unit) {
                     Hub.setEndpoint(context, endpoint)
                     if (token.isNotBlank()) Hub.setToken(context, token)
                     token = ""
+                    hasToken = Hub.token(context) != null
                     if (enabled && (Hub.token(context)?.isNotBlank() == true)) Hub.restart(context)
                     saved = true
                 },
@@ -129,6 +130,7 @@ fun HubSettingsScreen(onBack: () -> Unit) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     val statusText = when {
                         connected -> stringResource(R.string.hub_status_connected)
+                        enabled && !hasToken && token.isBlank() -> stringResource(R.string.hub_status_need_token)
                         enabled -> stringResource(R.string.hub_status_connecting)
                         else -> stringResource(R.string.hub_status_off)
                     }
