@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="client_compat_title">Client compatibility</string>
+    <string name="client_compat_section">Global User-Agent profile</string>
+    <string name="client_compat_footer">Off by default. Only changes the User-Agent on normal API-key model requests with no provider-specific UA; OAuth and fixed protocol identities are untouched. Authorization, body, stream and model are never modified. Do not use identities you are not authorised to declare.</string>
+    <string name="client_compat_off">Off (keep existing behaviour)</string>
+    <string name="client_compat_doro">DoroMinis minimal User-Agent</string>
+    <string name="client_compat_custom">Custom own User-Agent</string>
+    <string name="client_compat_custom_label">User-Agent text</string>
+    <string name="client_compat_saved">Saved</string>
+    <string name="client_compat_save">Save</string>
+    <string name="client_compat_invalid">Invalid User-Agent: use 1-256 printable ASCII characters, no line breaks.</string>
+</resources>

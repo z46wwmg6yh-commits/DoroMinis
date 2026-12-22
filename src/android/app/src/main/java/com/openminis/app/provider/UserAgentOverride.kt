@@ -33,7 +33,13 @@ fun Request.Builder.applyUserAgentOverride(
     val ua = customUserAgent?.trim()
     when {
         !ua.isNullOrEmpty() -> header("User-Agent", ua)
-        defaultUserAgent != null -> header("User-Agent", defaultUserAgent)
+        // Global compatibility profile only replaces the generic default;
+        // defaultUserAgent == null marks OAuth/fixed-identity paths and is
+        // deliberately left untouched.
+        defaultUserAgent != null -> header(
+            "User-Agent",
+            com.openminis.app.provider.compat.ClientHeaderCompat.globalUserAgent() ?: defaultUserAgent,
+        )
         // else: leave whatever UA the builder already had (preserves
         // Codex / Claude CLI fingerprints on OAuth paths).
     }

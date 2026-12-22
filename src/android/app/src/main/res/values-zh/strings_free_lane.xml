@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="free_lane_title">第三方免费模型目录</string>
+    <string name="free_lane_intro">仅展示离线种子与本地缓存目录；不会创建提供商，不会更改默认模型或默认分组。</string>
+    <string name="free_lane_disclaimer">第三方服务；免费标记来自来源目录，不保证额度、可用性或持续免费。刷新只按当前默认网络路由发送一次 GET /models；请勿默认发送私人上下文。目录列出不代表模型可调用，模型健康状态未验证。</string>
+    <string name="free_lane_source">来源：%1$s · 目录状态：%2$s</string>
+    <string name="free_lane_health_unverified">模型健康：未验证（目录列出不代表可调用）</string>
+    <string name="free_lane_empty">本次目录未声明免费模型。</string>
+    <string name="free_lane_refresh">刷新目录（GET /models）</string>
+    <string name="free_lane_refreshing">刷新中…</string>
+    <string name="free_lane_confirm_title">刷新 %1$s 目录？</string>
+    <string name="free_lane_confirm_body">将通过当前默认网络路由向 %1$s 发送一次请求，不携带聊天、附件或密钥；免费额度与可用性不作保证。</string>
+    <string name="free_lane_confirm">确认刷新</string>
+    <string name="free_lane_cancel">取消</string>
+</resources>

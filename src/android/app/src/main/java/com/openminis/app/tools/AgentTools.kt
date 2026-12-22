@@ -60,6 +60,9 @@ object AgentTools {
         // [P5/screen-automation] Experimental accessibility-driven UI tools
         // (off by default; see AgentToolSwitch.SCREEN).
         screenEnabled: Boolean = false,
+        // [Ultra fusion] Dedicated multi-engine web_search tool. Default off; its
+        // own switch lives in Settings → Web search, and execute() re-checks it.
+        webSearchEnabled: Boolean = false,
     ): List<AgentToolDefinition> = buildList {
         add(shellExecuteDefinition())
         add(FileReadTool.definition())
@@ -87,6 +90,7 @@ object AgentTools {
             add(UiReadTool.definition())
             add(UiActionTool.definition())
         }
+        if (webSearchEnabled) add(WebSearchTool.definition())
     }
 
     /**

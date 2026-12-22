@@ -2526,6 +2526,7 @@ class ChatViewModel(
             // the memory_* tool names; otherwise legacy Markdown memory stays.
             advancedMemory = com.openminis.app.memory.AdvancedMemoryRuntime.isEnabled(context),
             screenEnabled = com.openminis.app.tools.AgentToolSwitch.SCREEN.isEnabled(context),
+            webSearchEnabled = com.openminis.app.tools.WebSearchSettings.toolEnabled(context),
         )
 
     /**
@@ -14323,6 +14324,11 @@ class ChatViewModel(
                         )
                     },
                 )
+            "web_search" -> if (!com.openminis.app.tools.WebSearchSettings.toolEnabled(context)) {
+                toolDisabledResult(name)
+            } else {
+                com.openminis.app.tools.WebSearchTool.execute(argsJson, context)
+            }
             "ui_read" -> if (!com.openminis.app.tools.AgentToolSwitch.SCREEN.isEnabled(context)) {
                 toolDisabledResult(name)
             } else {

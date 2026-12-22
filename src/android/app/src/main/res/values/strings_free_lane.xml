@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="free_lane_title">Third-party free model directory</string>
+    <string name="free_lane_intro">Offline seeds and cached catalogue only. No provider is created and no default model/group is changed.</string>
+    <string name="free_lane_disclaimer">Third-party services. Free markers come from source listings and are not guaranteed to be available, callable or permanently free. Refreshing sends only a GET /models request using the default network route; do not send private context by default. Model availability is unverified.</string>
+    <string name="free_lane_source">Source: %1$s · Directory status: %2$s</string>
+    <string name="free_lane_health_unverified">Model health: unverified (catalogue listing does not prove the model can answer)</string>
+    <string name="free_lane_empty">No free models declared by this directory result.</string>
+    <string name="free_lane_refresh">Refresh directory (GET /models)</string>
+    <string name="free_lane_refreshing">Refreshing…</string>
+    <string name="free_lane_confirm_title">Refresh %1$s directory?</string>
+    <string name="free_lane_confirm_body">This sends one request to %1$s using the default network route. No chat, attachments or keys are sent. Free availability is not guaranteed.</string>
+    <string name="free_lane_confirm">Confirm refresh</string>
+    <string name="free_lane_cancel">Cancel</string>
+</resources>

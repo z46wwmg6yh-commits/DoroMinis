@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.BatteryFull
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Devices
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Extension
@@ -99,6 +100,12 @@ fun SettingsScreen(
     onMemoryClick: () -> Unit = {},
     /** [P4/hub] Device hub (nanoMuse) settings page. */
     onHubClick: () -> Unit = {},
+    /** [Ultra fusion] Dedicated multi-engine web search (off by default). */
+    onWebSearchClick: () -> Unit = {},
+    /** [Ultra/Rikka fusion] Global User-Agent compatibility profile (default off). */
+    onClientHeaderCompatClick: () -> Unit = {},
+    /** [Ultra fusion] Read-only third-party free model directory. */
+    onFreeLaneDirectoryClick: () -> Unit = {},
     /** [T-p2-agent-settings] Settings › Agents (delegation on/off), below Memory. */
     onAgentsClick: () -> Unit = {},
     onAgentToolsClick: () -> Unit = {},
@@ -259,6 +266,27 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_memory),
                     subtitle = stringResource(R.string.settings_memory_subtitle),
                     onClick = onMemoryClick,
+                )
+                SettingsItem(
+                    icon = Icons.Outlined.Search,
+                    iconColor = Color(0xFF32ADE6),
+                    title = stringResource(R.string.settings_web_search),
+                    subtitle = stringResource(R.string.web_search_tool_enabled_sub),
+                    onClick = onWebSearchClick,
+                )
+                SettingsItem(
+                    icon = Icons.Outlined.Devices,
+                    iconColor = Color(0xFF5E5CE6),
+                    title = stringResource(R.string.client_compat_title),
+                    subtitle = stringResource(R.string.client_compat_section),
+                    onClick = onClientHeaderCompatClick,
+                )
+                SettingsItem(
+                    icon = Icons.Outlined.Search,
+                    iconColor = Color(0xFF32ADE6),
+                    title = stringResource(R.string.free_lane_title),
+                    subtitle = stringResource(R.string.free_lane_intro),
+                    onClick = onFreeLaneDirectoryClick,
                 )
                 // [P4/hub] Device hub (nanoMuse): off by default, safe first slice.
                 SettingsItem(

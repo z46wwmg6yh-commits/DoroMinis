@@ -1,0 +1,193 @@
+name: DoroMinis fusion preview compile check (manual)
+
+# Manual only. Never triggered by push. The commit that introduces this file
+# carries [skip ci] so the ordinary android-apk.yml workflow does not start.
+# Scope: compile githubDebug production Kotlin + githubDebug unit-test Kotlin
+# sources only. No assemble, no full APK, no APK upload, no device work,
+# no versionCode/versionName change.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-fusion-preview-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fusion-compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Install Android compile dependencies
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-36" "build-tools;34.0.0" "build-tools;35.0.0" "cmake;3.22.1" "ndk;28.0.12433566" >/dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.0.12433566" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+
+      - name: Build required rclone AAR
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          gomobile init
+          ./deps/build_rclone_android.sh
+          mkdir -p src/android/app/libs
+          cp deps/build/rclone/rclone.aar src/android/app/libs/
+
+      - name: Stub private inputs
+        run: cp src/android/app/provider-customization.properties.example src/android/app/provider-customization.properties
+
+      - name: Record fusion source evidence
+        run: |
+          set -o pipefail
+          {
+            echo "HEAD_SHA=$(git rev-parse HEAD)"
+            echo "HEAD_SUBJECT=$(git log -1 --pretty=%s)"
+            echo
+            echo "--- fusion source files present ---"
+            for f in \
+              src/android/app/src/main/java/com/openminis/app/tools/WebSearchTool.kt \
+              src/android/app/src/main/java/com/openminis/app/tools/WebSearchSettings.kt \
+              src/android/app/src/main/java/com/openminis/app/tools/WebSearchBackend.kt \
+              src/android/app/src/main/java/com/openminis/app/provider/compat/ClientHeaderCompat.kt \
+              src/android/app/src/main/java/com/openminis/app/provider/freelane/FreeLaneDirectory.kt \
+              src/android/app/src/main/java/com/openminis/app/ui/settings/WebSearchSettingsScreen.kt \
+              src/android/app/src/main/java/com/openminis/app/ui/settings/ClientHeaderCompatScreen.kt \
+              src/android/app/src/main/java/com/openminis/app/ui/settings/FreeLaneDirectoryScreen.kt \
+              src/android/app/src/main/res/values/strings_web_search.xml \
+              src/android/app/src/main/res/values-zh/strings_web_search.xml \
+              src/android/app/src/main/res/values/strings_client_compat.xml \
+              src/android/app/src/main/res/values/strings_free_lane.xml ; do
+              if [ -f "$f" ]; then
+                echo "PRESENT $(wc -c < "$f") bytes  $f"
+              else
+                echo "MISSING $f"
+              fi
+            done
+            echo
+            echo "--- version identity (must be unchanged) ---"
+            grep -nE 'versionCode|versionName|applicationId' src/android/app/build.gradle.kts || true
+            echo "EXPECTED_VERSION: versionCode=54 versionName=1.15-doro.17 (must be unchanged)"
+            echo
+            echo "--- wired-in call sites ---"
+            grep -rnE 'WebSearchTool|ClientHeaderCompat|FreeLaneDirectory|webSearchEnabled' src/android/app/src/main/java --include='*.kt' \
+              | grep -vE '^src/android/app/src/main/java/com/openminis/app/(tools/WebSearch|provider/compat/ClientHeaderCompat|provider/freelane/FreeLaneDirectory)' \
+              | head -60 || true
+          } | tee /tmp/fusion-source-evidence.txt
+
+      - name: Show fusion compile task names
+        if: ${{ !cancelled() }}
+        working-directory: src/android
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:tasks --all --no-daemon --console=plain \
+            | grep -E '^compileGithubDebug(Kotlin|UnitTestKotlin)' | sort \
+            | tee /tmp/fusion-variant-tasks.txt
+          test -s /tmp/fusion-variant-tasks.txt
+
+      - name: Compile githubDebug production Kotlin
+        id: kcompile
+        if: ${{ !cancelled() }}
+        working-directory: src/android
+        run: |
+          set -o pipefail
+          ./gradlew :app:compileGithubDebugKotlin \
+            --no-daemon --no-build-cache --console=plain --stacktrace \
+            2>&1 | tee /tmp/fusion-compile-debug.log
+
+      - name: Compile githubDebug unit test Kotlin sources
+        id: utcompile
+        if: ${{ !cancelled() }}
+        working-directory: src/android
+        run: |
+          set -o pipefail
+          ./gradlew :app:compileGithubDebugUnitTestKotlin \
+            --no-daemon --no-build-cache --console=plain --stacktrace \
+            2>&1 | tee /tmp/fusion-compile-unittest.log
+
+      - name: Parse fusion compile evidence
+        if: ${{ !cancelled() }}
+        run: |
+          python3 - > /tmp/fusion-compile-evidence.txt <<'PY'
+          import os, re, sys
+
+          STEPS = [
+              ("production", "/tmp/fusion-compile-debug.log", ":app:compileGithubDebugKotlin"),
+              ("unit_test", "/tmp/fusion-compile-unittest.log", ":app:compileGithubDebugUnitTestKotlin"),
+          ]
+          SKIP_MARKS = ("UP-TO-DATE", "FROM-CACHE", "SKIPPED", "NO-SOURCE")
+          bad = []
+          for label, path, task in STEPS:
+              print("=" * 70)
+              print("STEP", label, "log", path, "task", task)
+              if not os.path.exists(path):
+                  print("  LOG_MISSING")
+                  bad.append(label + ":log_missing")
+                  continue
+              txt = open(path, "r", errors="replace").read()
+              lines = txt.splitlines()
+              res = [l for l in lines if re.search(r"BUILD (SUCCESSFUL|FAILED)", l)]
+              # a task line looks like: "> Task :app:compileGithubDebugKotlin" (executed)
+              # or "> Task :app:compileGithubDebugKotlin UP-TO-DATE"
+              task_lines = [l for l in lines
+                            if re.match(r"^>\s*Task\s+" + re.escape(task) + r"(\s+.*)?$", l.strip())]
+              print("  BUILD_RESULT:", res[-1] if res else "NOT_FOUND")
+              print("  TASK_LINES:", task_lines[:5] or "NONE")
+              executed = any(l.strip() == "> Task " + task or
+                             not any(m in l for m in SKIP_MARKS) and l.strip().startswith("> Task " + task)
+                             for l in task_lines)
+              print("  TASK_EXECUTED_NOT_UP_TO_DATE:", executed)
+              errs = [l for l in lines if re.search(r"^e: |^error: |FAILURE:|> Task .*FAILED", l)]
+              warns = [l for l in lines if re.match(r"^w: ", l)]
+              print("  ERROR_LINES:", len(errs))
+              for l in errs[:60]:
+                  print("    ERR", l[:400])
+              print("  WARNING_LINES:", len(warns))
+              for l in warns[:60]:
+                  print("    WARN", l[:400])
+              ok = bool(res) and res[-1].strip() == "BUILD SUCCESSFUL" and executed
+              print("  STEP_OK:", ok)
+              if not ok:
+                  bad.append(label)
+          print("=" * 70)
+          print("FAILED_STEPS:", bad)
+          if bad:
+              raise SystemExit(1)
+          PY
+          RC=$?
+          cat /tmp/fusion-compile-evidence.txt
+          exit $RC
+
+      - name: Upload fusion compile logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fusion-preview-compile-logs
+          path: |
+            /tmp/fusion-source-evidence.txt
+            /tmp/fusion-variant-tasks.txt
+            /tmp/fusion-compile-debug.log
+            /tmp/fusion-compile-unittest.log
+            /tmp/fusion-compile-evidence.txt
+          if-no-files-found: warn
+          retention-days: 14

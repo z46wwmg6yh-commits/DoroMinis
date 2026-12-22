@@ -173,6 +173,9 @@ object Routes {
     const val AGENT_TRANSCRIPT = "agent_transcript/{sessionId}"
     fun agentTranscript(sessionId: String) = "agent_transcript/$sessionId"
     const val MEMORY = "memory"
+    const val WEB_SEARCH = "web_search"
+    const val CLIENT_COMPAT = "client_compat"
+    const val FREE_LANE_DIRECTORY = "free_lane_directory"
     /** [P4/hub] Device hub (nanoMuse) settings. */
     const val HUB = "device_hub"
     /** [T-p2-agent-settings] Settings › Agents. */
@@ -681,6 +684,9 @@ fun AppNavigation(
                 onSkillsClick = { navController.safeNavigate(Routes.SKILLS) },
                 onTerminalClick = { navController.safeNavigate(Routes.terminal()) },
                 onMemoryClick = { navController.safeNavigate(Routes.MEMORY) },
+                onWebSearchClick = { navController.safeNavigate(Routes.WEB_SEARCH) },
+                onClientHeaderCompatClick = { navController.safeNavigate(Routes.CLIENT_COMPAT) },
+                onFreeLaneDirectoryClick = { navController.safeNavigate(Routes.FREE_LANE_DIRECTORY) },
                 onHubClick = { navController.safeNavigate(Routes.HUB) },
                 onAgentsClick = { navController.safeNavigate(Routes.AGENTS) },
                 onAgentToolsClick = { navController.safeNavigate(Routes.AGENT_TOOLS) },
@@ -1431,6 +1437,24 @@ fun AppNavigation(
                 onBack = { navController.safePopBackStack() },
                 initCommand = initCommand,
                 sessionId = sessionId,
+            )
+        }
+
+        composable(Routes.WEB_SEARCH) {
+            com.openminis.app.ui.settings.WebSearchSettingsScreen(
+                onBack = { navController.safePopBackStack() },
+            )
+        }
+
+        composable(Routes.CLIENT_COMPAT) {
+            com.openminis.app.ui.settings.ClientHeaderCompatScreen(
+                onBack = { navController.safePopBackStack() },
+            )
+        }
+
+        composable(Routes.FREE_LANE_DIRECTORY) {
+            com.openminis.app.ui.settings.FreeLaneDirectoryScreen(
+                onBack = { navController.safePopBackStack() },
             )
         }
 
