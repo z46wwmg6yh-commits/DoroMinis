@@ -173,6 +173,8 @@ object Routes {
     const val AGENT_TRANSCRIPT = "agent_transcript/{sessionId}"
     fun agentTranscript(sessionId: String) = "agent_transcript/$sessionId"
     const val MEMORY = "memory"
+    /** [P4/hub] Device hub (nanoMuse) settings. */
+    const val HUB = "device_hub"
     /** [T-p2-agent-settings] Settings › Agents. */
     const val AGENTS = "agents"
     // [T-sub-agents-v1] The roster the main model delegates to by name.
@@ -679,6 +681,7 @@ fun AppNavigation(
                 onSkillsClick = { navController.safeNavigate(Routes.SKILLS) },
                 onTerminalClick = { navController.safeNavigate(Routes.terminal()) },
                 onMemoryClick = { navController.safeNavigate(Routes.MEMORY) },
+                onHubClick = { navController.safeNavigate(Routes.HUB) },
                 onAgentsClick = { navController.safeNavigate(Routes.AGENTS) },
                 onAgentToolsClick = { navController.safeNavigate(Routes.AGENT_TOOLS) },
                 onMcpClick = { navController.safeNavigate(Routes.MCP) },
@@ -1428,6 +1431,12 @@ fun AppNavigation(
                 onBack = { navController.safePopBackStack() },
                 initCommand = initCommand,
                 sessionId = sessionId,
+            )
+        }
+
+        composable(Routes.HUB) {
+            com.openminis.app.ui.settings.HubSettingsScreen(
+                onBack = { navController.safePopBackStack() },
             )
         }
 

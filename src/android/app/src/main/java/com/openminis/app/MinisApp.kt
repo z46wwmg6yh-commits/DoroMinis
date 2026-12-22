@@ -621,6 +621,10 @@ class MinisApp : Application(), ImageLoaderFactory {
         // late, non-UI subsystem from permanently locking the user out
         // of an app whose UI dependencies are in fact ready.
         subsystemsInitialized = true
+        // [P4/hub] Join the nanoMuse device hub if the user enabled it and
+        // configured a token (default off; a no-op otherwise).
+        runCatching { io.github.nanomuse.hub.Hub.autoStart(this) }
+            .onFailure { Log.w("MinisApp", "hub autoStart failed: ${it.message}") }
         // [P3/advanced-memory] Aura-style layered memory (core + episodic,
         // lexical + optional embedding retrieval). Initialized off the main
         // thread; a failure leaves standard chat fully usable. Default is

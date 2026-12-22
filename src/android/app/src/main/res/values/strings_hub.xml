@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_hub">Device hub (nanoMuse)</string>
+    <string name="settings_hub_subtitle">Connect this phone to a nanoMuse hub for remote tasks (off by default)</string>
+    <string name="hub_title">Device hub (nanoMuse)</string>
+    <string name="hub_enabled_title">Join the device hub</string>
+    <string name="hub_enabled_subtitle">One outbound WebSocket. Off by default; needs a relay endpoint and token.</string>
+    <string name="hub_remote_title">Allow remote tasks</string>
+    <string name="hub_remote_subtitle">Other devices may send task/stop. Shell, files, screen, approve are refused in this build.</string>
+    <string name="hub_endpoint_label">Hub endpoint</string>
+    <string name="hub_token_label">Account token (nm_…)</string>
+    <string name="hub_token_keep_hint">Leave blank to keep the saved token</string>
+    <string name="hub_save">Save &amp; reconnect</string>
+    <string name="hub_section_status">Connection</string>
+    <string name="hub_status_connected">Connected</string>
+    <string name="hub_status_connecting">Connecting…</string>
+    <string name="hub_status_off">Not connected</string>
+    <string name="hub_device_id">Device ID: %1$s</string>
+    <string name="hub_devices_title">Other devices</string>
+    <string name="hub_devices_empty">No other devices online.</string>
+    <string name="hub_device_online">online</string>
+    <string name="hub_device_offline">offline</string>
+    <string name="hub_note">Third-party relay: tasks you send here and their replies travel through the hub. This build only accepts info/task/task.status/stop; the approval gate for shell/files/screen is not ported yet, so those actions are refused.</string>
+    <string name="hub_service_channel">Device hub connection</string>
+    <string name="hub_service_title">Device hub</string>
+    <string name="hub_service_connecting">Connecting…</string>
+    <string name="hub_service_alone">Connected · no other devices</string>
+    <string name="hub_service_devices">Connected · %1$d other device(s) online</string>
+    <string name="hub_service_stop">Stop</string>
+    <string name="hub_task_prefix">Another device (%1$s) asked you to do this task. Answer in plain language for that device.</string>
+    <string name="hub_task_from">Hub task from %1$s</string>
+    <string name="hub_session_title">Hub task from %1$s</string>
+</resources>

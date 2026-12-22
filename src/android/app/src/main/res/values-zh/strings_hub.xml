@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_hub">设备互联（nanoMuse）</string>
+    <string name="settings_hub_subtitle">把手机连到 nanoMuse hub，接收远程任务（默认关闭）</string>
+    <string name="hub_title">设备互联（nanoMuse）</string>
+    <string name="hub_enabled_title">加入设备互联</string>
+    <string name="hub_enabled_subtitle">一条出站 WebSocket。默认关闭，需要填写中继地址与令牌。</string>
+    <string name="hub_remote_title">允许远程任务</string>
+    <string name="hub_remote_subtitle">其他设备可发送 task/stop；本版一律拒绝 shell、文件、截屏、审批。</string>
+    <string name="hub_endpoint_label">Hub 地址</string>
+    <string name="hub_token_label">账号令牌（nm_…）</string>
+    <string name="hub_token_keep_hint">留空则保留已保存令牌</string>
+    <string name="hub_save">保存并重连</string>
+    <string name="hub_section_status">连接状态</string>
+    <string name="hub_status_connected">已连接</string>
+    <string name="hub_status_connecting">连接中…</string>
+    <string name="hub_status_off">未连接</string>
+    <string name="hub_device_id">设备 ID：%1$s</string>
+    <string name="hub_devices_title">其他设备</string>
+    <string name="hub_devices_empty">暂无其他在线设备。</string>
+    <string name="hub_device_online">在线</string>
+    <string name="hub_device_offline">离线</string>
+    <string name="hub_note">第三方中继：你发来的任务与回复会经过 hub。本版只接受 info、task、task.status、stop；shell、文件、截屏的审批闸门尚未移植，一律拒绝。</string>
+    <string name="hub_service_channel">设备互联连接</string>
+    <string name="hub_service_title">设备互联</string>
+    <string name="hub_service_connecting">连接中…</string>
+    <string name="hub_service_alone">已连接 · 暂无其他设备</string>
+    <string name="hub_service_devices">已连接 · %1$d 台其他设备在线</string>
+    <string name="hub_service_stop">停止</string>
+    <string name="hub_task_prefix">另一台设备（%1$s）请你完成这个任务，请用简洁的语言回复给那台设备。</string>
+    <string name="hub_task_from">来自 %1$s 的互联任务</string>
+    <string name="hub_session_title">来自 %1$s 的互联任务</string>
+</resources>

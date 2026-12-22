@@ -1,0 +1,183 @@
+package com.openminis.app.ui.settings
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import com.openminis.app.R
+import io.github.nanomuse.hub.Hub
+
+/**
+ * [P4/hub] Minimal settings screen for the device hub. Off by default; the
+ * endpoint and the account token are entered by hand and the token is kept in
+ * EncryptedSharedPreferences (Hub.setToken). No sign-in flow is ported.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HubSettingsScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    var enabled by remember { mutableStateOf(Hub.enabled(context)) }
+    var remote by remember { mutableStateOf(Hub.remoteControl(context)) }
+    var endpoint by rememberSaveable { mutableStateOf(Hub.endpoint(context)) }
+    var token by rememberSaveable { mutableStateOf("") }
+    var saved by remember { mutableStateOf(false) }
+    val hasToken = remember { Hub.token(context) != null }
+    val connected by Hub.connected.collectAsState()
+    val devices by Hub.devices.collectAsState()
+    val detail by Hub.detail.collectAsState()
+    val others = devices.filter { it.id != Hub.deviceId(context) && it.kind != "web" }
+
+    LaunchedEffect(saved) {
+        if (saved) {
+            kotlinx.coroutines.delay(1200)
+            saved = false
+        }
+    }
+
+    SettingsScaffold(title = stringResource(R.string.hub_title), onBack = onBack) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            SettingsSection(header = null) {
+                SettingsSwitchRow(
+                    title = stringResource(R.string.hub_enabled_title),
+                    subtitle = stringResource(R.string.hub_enabled_subtitle),
+                    checked = enabled,
+                    onCheckedChange = { value ->
+                        enabled = value
+                        Hub.setEnabled(context, value)
+                    },
+                    showDivider = true,
+                )
+                SettingsSwitchRow(
+                    title = stringResource(R.string.hub_remote_title),
+                    subtitle = stringResource(R.string.hub_remote_subtitle),
+                    checked = remote,
+                    onCheckedChange = { value ->
+                        remote = value
+                        Hub.setRemoteControl(context, value)
+                    },
+                    showDivider = false,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.hub_endpoint_label),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            OutlinedTextField(
+                value = endpoint,
+                onValueChange = { endpoint = it.take(200) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(
+                text = stringResource(R.string.hub_token_label),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            OutlinedTextField(
+                value = token,
+                onValueChange = { token = it.take(200) },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                placeholder = {
+                    Text(stringResource(if (hasToken) R.string.hub_token_keep_hint else R.string.hub_token_label))
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+            Button(
+                onClick = {
+                    Hub.setEndpoint(context, endpoint)
+                    if (token.isNotBlank()) Hub.setToken(context, token)
+                    token = ""
+                    if (enabled && (Hub.token(context)?.isNotBlank() == true)) Hub.restart(context)
+                    saved = true
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.hub_save))
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+            SettingsSection(header = stringResource(R.string.hub_section_status)) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    val statusText = when {
+                        connected -> stringResource(R.string.hub_status_connected)
+                        enabled -> stringResource(R.string.hub_status_connecting)
+                        else -> stringResource(R.string.hub_status_off)
+                    }
+                    Text(text = statusText, style = MaterialTheme.typography.bodyMedium)
+                    if (detail.isNotBlank()) {
+                        Text(
+                            text = detail,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.hub_device_id, Hub.deviceId(context)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+            SettingsSection(header = stringResource(R.string.hub_devices_title)) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    if (others.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.hub_devices_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        for (d in others) {
+                            Text(
+                                text = "${d.name} · ${d.kind} · " +
+                                    stringResource(if (d.online) R.string.hub_device_online else R.string.hub_device_offline),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(
+                text = stringResource(R.string.hub_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+            Spacer(modifier = Modifier.height(28.dp))
+        }
+    }
+}
