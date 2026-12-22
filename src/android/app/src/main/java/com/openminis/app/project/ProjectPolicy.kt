@@ -92,8 +92,21 @@ object ProjectPolicy {
     fun resolveProjectRoot(filesDir: File, projectId: String): File? {
         val base = File(filesDir, GLOBAL_PROJECTS_SUBDIR)
         val subdir = workspaceSubdir(projectId) ?: return null
-        return com.openminis.app.artifacts.ArtifactPathPolicy
-            .resolveDirectoryWithin(base, subdir)
+        // Local path-policy check: base must be a real directory, the single
+        // subdir segment must not be a symlink, and the canonical result must
+        // stay strictly inside the canonical base directory.
+        return try {
+            val baseCanonical = base.canonicalFile
+            if (!baseCanonical.isDirectory) return null
+            val next = File(baseCanonical, subdir)
+            if (java.nio.file.Files.isSymbolicLink(next.toPath())) return null
+            if (!next.isDirectory) return null
+            val resolved = next.canonicalFile
+            val prefix = baseCanonical.path + File.separator
+            if (!resolved.path.startsWith(prefix)) null else resolved
+        } catch (e: java.io.IOException) {
+            null
+        }
     }
 
     /**
