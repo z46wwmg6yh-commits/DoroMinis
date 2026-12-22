@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mcp_local_title">DoroMinis read-only local MCP server</string>
+    <string name="mcp_local_footer">Loopback only (127.0.0.1:18790/mcp), POST + Bearer token, runs while the app is in memory. Off by default. Tools: health, workspace_summary, workspace_read. No shell, no file writes, no UI control, no credentials, no network. The token is stored in encrypted preferences, masked here and never logged.</string>
+    <string name="mcp_local_enabled_title">Enable local read-only MCP server</string>
+    <string name="mcp_local_enabled_subtitle">Lets an MCP client on this device query the shared workspace over 127.0.0.1:18790</string>
+    <string name="mcp_local_status_off">Not running</string>
+    <string name="mcp_local_status_running">Running on 127.0.0.1:18790 (POST /mcp, Bearer required)</string>
+    <string name="mcp_local_status_error">Stopped: %1$s</string>
+    <string name="mcp_local_endpoint">Endpoint: %1$s</string>
+    <string name="mcp_local_root">Workspace folder: %1$s (inside Minis’ shared files, read-only here)</string>
+    <string name="mcp_local_token">Token (masked): %1$s</string>
+    <string name="mcp_local_copy_token">Copy token</string>
+    <string name="mcp_local_copy_config">Copy client config</string>
+    <string name="mcp_local_copied_token">Token copied to the clipboard</string>
+    <string name="mcp_local_copied_config">Client config copied to the clipboard</string>
+    <string name="mcp_local_rotate">New token</string>
+    <string name="mcp_local_rotate_title">Replace the token?</string>
+    <string name="mcp_local_rotate_message">The current token stops working immediately and any client using it must be updated.</string>
+    <string name="mcp_local_rotate_confirm">Replace</string>
+    <string name="mcp_local_rotated">New token generated</string>
+    <string name="mcp_local_template_label">Client template (masked)</string>
+</resources>

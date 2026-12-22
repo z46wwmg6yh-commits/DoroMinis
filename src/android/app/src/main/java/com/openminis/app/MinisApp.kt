@@ -629,6 +629,11 @@ class MinisApp : Application(), ImageLoaderFactory {
         // configured a token (default off; a no-op otherwise).
         runCatching { io.github.nanomuse.hub.Hub.autoStart(this) }
             .onFailure { Log.w("MinisApp", "hub autoStart failed: ${it.message}") }
+        // [P6/local-mcp-server] Loopback read-only MCP server (health /
+        // workspace_summary / workspace_read). Foreground-process only, off by
+        // default: a no-op unless the user enabled it in Settings → MCP.
+        runCatching { com.openminis.app.mcp.server.LocalMcpServer.autoStart(this) }
+            .onFailure { Log.w("MinisApp", "local MCP server autoStart failed: ${it.javaClass.simpleName}") }
         // [P3/advanced-memory] Aura-style layered memory (core + episodic,
         // lexical + optional embedding retrieval). Initialized off the main
         // thread; a failure leaves standard chat fully usable. Default is

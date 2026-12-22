@@ -161,6 +161,10 @@ fun MCPIntegrationsScreen(
                 }
             }
         }
+        // [P6/local-mcp-server] Read-only local MCP server for other apps on
+        // this device (127.0.0.1:18790, bearer token, default off). Nothing
+        // binds unless the user turned it on in Settings → MCP.
+        LocalMcpServerSection()
         Spacer(Modifier.height(24.dp))
     }
 

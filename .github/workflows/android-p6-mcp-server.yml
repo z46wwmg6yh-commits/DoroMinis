@@ -1,0 +1,200 @@
+name: DoroMinis P6 read-only MCP server cloud acceptance
+
+# Manual only. Never triggered by push. Commit messages must carry [skip ci]
+# so the ordinary APK workflow does not start for the same push.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mcp-server-unit-and-builds:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Install Android compile dependencies
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-36" "build-tools;34.0.0" "build-tools;35.0.0" "cmake;3.22.1" "ndk;28.0.12433566" >/dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.0.12433566" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+
+      - name: Build required rclone AAR
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          gomobile init
+          ./deps/build_rclone_android.sh
+          mkdir -p src/android/app/libs
+          cp deps/build/rclone/rclone.aar src/android/app/libs/
+
+      - name: Stub private inputs
+        run: cp src/android/app/provider-customization.properties.example src/android/app/provider-customization.properties
+
+      - name: Show real github variant task names
+        continue-on-error: true
+        working-directory: src/android
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:tasks --all --no-daemon --console=plain \
+            | grep -E '^assembleGithub|^testGithub|^compileGithub' | sort \
+            | tee /tmp/p6-variant-tasks.txt
+          test -s /tmp/p6-variant-tasks.txt
+
+      - name: Run P6 unit tests (LocalMcpServerLogicTest only)
+        id: unit
+        working-directory: src/android
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          ./gradlew :app:testGithubDebugUnitTest \
+            --tests '*LocalMcpServerLogicTest' \
+            --no-daemon --console=plain --stacktrace 2>&1 | tee /tmp/p6-unit-test.log
+
+      - name: Parse JUnit results
+        if: ${{ !cancelled() }}
+        run: |
+          python3 - > /tmp/p6-junit-summary.txt <<'PY'
+          import glob, json, os, xml.etree.ElementTree as ET
+          required = {"com.openminis.app.mcp.server.LocalMcpServerLogicTest"}
+          xml_dir = "src/android/app/build/test-results/testGithubDebugUnitTest"
+          rows, total, parse_errors = [], [0, 0, 0, 0], []
+          files = sorted(glob.glob(xml_dir + "/*.xml"))
+          for f in files:
+              try:
+                  r = ET.parse(f).getroot()
+              except Exception as e:
+                  parse_errors.append([f, repr(e)])
+                  continue
+              n = [int(r.get(k) or 0) for k in ("tests", "failures", "errors", "skipped")]
+              cases = sorted(tc.get("name") for tc in r.iter("testcase"))
+              failed = sorted(tc.get("name") for tc in r.iter("testcase")
+                              if tc.find("failure") is not None or tc.find("error") is not None)
+              rows.append({"class": r.get("name"), "tests": n[0], "failures": n[1],
+                           "errors": n[2], "skipped": n[3], "cases": cases, "failed_cases": failed})
+              total = [a + b for a, b in zip(total, n)]
+          print("XML_FILES:", files)
+          print(json.dumps({"classes": rows, "total": dict(zip(
+              ("tests", "failures", "errors", "skipped"), total)),
+              "parse_errors": parse_errors}, ensure_ascii=False, indent=2))
+          print("TEST_SOURCE_FILE:", os.path.exists(
+              "src/android/app/src/test/java/com/openminis/app/mcp/server/LocalMcpServerLogicTest.kt"))
+          missing = required - {r["class"] for r in rows}
+          print("MISSING_REQUIRED_CLASSES:", sorted(missing))
+          executed = [r for r in rows if r["class"] in required and r["tests"] > 0]
+          print("REQUIRED_CLASS_EXECUTED:", bool(executed))
+          if missing or total[1] or total[2] or not executed:
+              raise SystemExit(1)
+          PY
+          RC=$?
+          cat /tmp/p6-junit-summary.txt
+          exit $RC
+
+      - name: Assemble githubDebug
+        if: ${{ !cancelled() }}
+        working-directory: src/android
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleGithubDebug --console=plain --stacktrace 2>&1 | tee /tmp/p6-assemble-githubDebug.log
+
+      - name: Assemble githubRelease
+        if: ${{ !cancelled() }}
+        working-directory: src/android
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleGithubRelease --console=plain --stacktrace 2>&1 | tee /tmp/p6-assemble-githubRelease.log
+
+      - name: Assemble githubPerf
+        if: ${{ !cancelled() }}
+        working-directory: src/android
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleGithubPerf --console=plain --stacktrace 2>&1 | tee /tmp/p6-assemble-githubPerf.log
+
+      - name: Collect build artifacts evidence
+        if: ${{ !cancelled() }}
+        run: |
+          python3 - > /tmp/p6-build-evidence.txt <<'PY'
+          import glob, hashlib, os, re
+          print("APK_OUTPUTS:")
+          for p in sorted(glob.glob("src/android/app/build/outputs/apk/**/*.apk", recursive=True)):
+              h = hashlib.sha256()
+              with open(p, "rb") as fh:
+                  for chunk in iter(lambda: fh.read(1 << 20), b""):
+                      h.update(chunk)
+              print(" ", p, os.path.getsize(p), h.hexdigest())
+          print("\nGRADLE_LOG_SUMMARY:")
+          for p in sorted(glob.glob("/tmp/p6-*.log")) + ["/tmp/p6-unit-test.log"]:
+              if not os.path.exists(p):
+                  print(" ", p, "MISSING")
+                  continue
+              txt = open(p, "r", errors="replace").read()
+              res = [l for l in txt.splitlines() if re.search(r"BUILD (SUCCESSFUL|FAILED)", l)]
+              errs = [l for l in txt.splitlines() if re.search(r"^e: |error: |FAILURE:|> Task .*FAILED", l)]
+              print(" ", p, "bytes=", len(txt), "result=", res[-3:], "error_lines=", len(errs))
+              for l in errs[:40]:
+                  print("    ERR", l[:300])
+          bad = []
+          print("\nPER_STEP_RESULT:")
+          for p in ["/tmp/p6-unit-test.log",
+                    "/tmp/p6-assemble-githubDebug.log",
+                    "/tmp/p6-assemble-githubRelease.log",
+                    "/tmp/p6-assemble-githubPerf.log"]:
+              if not os.path.exists(p):
+                  print(" ", p, "MISSING")
+                  bad.append(p)
+                  continue
+              txt = open(p, "r", errors="replace").read()
+              ok = ("BUILD SUCCESSFUL" in txt) and ("BUILD FAILED" not in txt)
+              print(" ", p, "ok=", ok)
+              if not ok:
+                  bad.append(p)
+          print("FAILED_STEPS:", bad)
+          if bad:
+              raise SystemExit(1)
+          PY
+          RC=$?
+          cat /tmp/p6-build-evidence.txt
+          exit $RC
+
+      - name: Upload reports and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p6-mcp-server-cloud-evidence
+          path: |
+            src/android/app/build/test-results/testGithubDebugUnitTest/
+            src/android/app/build/reports/tests/testGithubDebugUnitTest/
+            src/android/app/build/outputs/apk/github/debug/*.apk
+            src/android/app/build/outputs/apk/github/release/*.apk
+            src/android/app/build/outputs/apk/github/perf/*.apk
+            /tmp/p6-variant-tasks.txt
+            /tmp/p6-unit-test.log
+            /tmp/p6-assemble-githubDebug.log
+            /tmp/p6-assemble-githubRelease.log
+            /tmp/p6-assemble-githubPerf.log
+            /tmp/p6-junit-summary.txt
+            /tmp/p6-build-evidence.txt
+          if-no-files-found: warn
+          retention-days: 14
