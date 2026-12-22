@@ -303,7 +303,7 @@ object LocalMcpServer {
         val body: ByteArray,
     )
 
-    private class BadRequest(val status: Int, val message: String) : Exception(message)
+    private class BadRequest(val status: Int, override val message: String) : Exception(message)
 
     private fun serve(client: Socket) {
         try {

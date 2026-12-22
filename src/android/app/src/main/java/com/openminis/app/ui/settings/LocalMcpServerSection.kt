@@ -51,16 +51,7 @@ fun LocalMcpServerSection() {
     var confirmRotate by remember { mutableStateOf(false) }
 
     val endpoint = LocalMcpServer.endpointUrl()
-    val template = """
-        {
-          "mcpServers": {
-            "dorominis-local": {
-              "url": "$endpoint",
-              "headers": { "Authorization": "Bearer $masked" }
-            }
-          }
-        }
-    """.trimIndent()
+    val template = localMcpClientConfigTemplate(endpoint, masked)
 
     SettingsSection(
         header = stringResource(R.string.mcp_local_title),
@@ -121,7 +112,7 @@ fun LocalMcpServerSection() {
             }) { Text(stringResource(R.string.mcp_local_copy_token)) }
             MinisTextButton(onClick = {
                 val real = LocalMcpServer.token(context)
-                clipboard.setText(AnnotatedString(configTemplate(real)))
+                clipboard.setText(AnnotatedString(localMcpClientConfigTemplate(endpoint, real)))
                 note = context.getString(R.string.mcp_local_copied_config)
             }) { Text(stringResource(R.string.mcp_local_copy_config)) }
             MinisTextButton(onClick = { confirmRotate = true }) {
@@ -173,6 +164,21 @@ fun LocalMcpServerSection() {
         )
     }
 }
+
+/**
+ * Client config snippet. [secret] is either the masked display form or, only on
+ * an explicit copy tap, the real token; it is never logged.
+ */
+private fun localMcpClientConfigTemplate(endpoint: String, secret: String): String = """
+    {
+      "mcpServers": {
+        "dorominis-local": {
+          "url": "$endpoint",
+          "headers": { "Authorization": "Bearer $secret" }
+        }
+      }
+    }
+""".trimIndent()
 
 /** Settings-facing convenience: the next launch hint shown next to the switch. */
 @Composable
