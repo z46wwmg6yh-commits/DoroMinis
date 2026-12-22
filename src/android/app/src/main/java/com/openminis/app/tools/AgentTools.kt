@@ -52,6 +52,11 @@ object AgentTools {
         // not a sub agent, an interactive run). Not in the list = does not
         // exist: no schema, no prompt line, no retries on it. Last, as on iOS.
         userAskExposed: Boolean = false,
+        // [P3/advanced-memory] Aura-style layered memory store owns the
+        // memory_* tools while enabled; legacy Markdown memory_write/get
+        // stay the fallback when it is off. Same tool names either way so
+        // prompts/history keep working.
+        advancedMemory: Boolean = false,
     ): List<AgentToolDefinition> = buildList {
         add(shellExecuteDefinition())
         add(FileReadTool.definition())
@@ -62,8 +67,12 @@ object AgentTools {
         }
         if (browserEnabled) add(browserUseDefinition())
         if (memoryEnabled) {
-            if (!isHelper) add(memoryWriteDefinition())
-            add(memoryGetDefinition())
+            if (advancedMemory) {
+                addAll(com.openminis.app.memory.AdvancedMemoryTools.definitions(readOnly = isHelper))
+            } else {
+                if (!isHelper) add(memoryWriteDefinition())
+                add(memoryGetDefinition())
+            }
         }
         if (!isHelper && delegateEnabled) {
             add(subAgentTaskDefinition(rosterNames))
