@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -28,11 +30,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -64,9 +69,11 @@ fun SessionHistoryDrawer(
     onNewChat: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    projects: List<Pair<String, String>> = emptyList(),
 ) {
     BackHandler(enabled = isOpen, onBack = onClose)
-    val visibleSessions = filterSessionDrawerItems(sessions, query)
+    var selectedProjectId by androidx.compose.runtime.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    val visibleSessions = filterSessionDrawerItems(sessions, query, selectedProjectId)
     val newChatLabel = stringResource(R.string.new_chat)
 
     ModalDrawerSheet(modifier = modifier) {
@@ -97,6 +104,27 @@ fun SessionHistoryDrawer(
                 label = { Text(stringResource(R.string.search_chats_placeholder)) },
                 singleLine = true,
             )
+            if (projects.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 12.dp),
+                ) {
+                    FilterChip(
+                        selected = selectedProjectId == null,
+                        onClick = { selectedProjectId = null },
+                        label = { Text(stringResource(R.string.projects_filter_all)) },
+                        modifier = Modifier.padding(end = 6.dp),
+                    )
+                    projects.forEach { (id, name) ->
+                        FilterChip(
+                            selected = selectedProjectId == id,
+                            onClick = { selectedProjectId = id },
+                            label = { Text(name.take(12), maxLines = 1) },
+                            modifier = Modifier.padding(end = 6.dp),
+                        )
+                    }
+                }
+            }
             HorizontalDivider()
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),

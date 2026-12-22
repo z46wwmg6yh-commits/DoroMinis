@@ -14,4 +14,5 @@
     <string name="projects_no_sessions">暂无会话</string>
     <string name="projects_bind">归入</string>
     <string name="projects_unbind">移出</string>
+    <string name="projects_filter_all">全部</string>
 </resources>

@@ -17,16 +17,20 @@ data class SessionDrawerItem(
     val id: String,
     val title: String? = null,
     val preview: String? = null,
+    /** [Fusion] Optional project membership for the drawer project filter. */
+    val projectId: String? = null,
 )
 
 /** Local title/preview search only; does not perform full-transcript search. */
 internal fun filterSessionDrawerItems(
     sessions: List<SessionDrawerItem>,
     query: String,
+    projectId: String? = null,
 ): List<SessionDrawerItem> {
+    val scoped = if (projectId == null) sessions else sessions.filter { it.projectId == projectId }
     val needle = query.trim()
-    if (needle.isEmpty()) return sessions
-    return sessions.filter { item ->
+    if (needle.isEmpty()) return scoped
+    return scoped.filter { item ->
         item.title.orEmpty().contains(needle, ignoreCase = true) ||
             item.preview.orEmpty().contains(needle, ignoreCase = true)
     }

@@ -983,6 +983,20 @@ fun ChatSplitScaffoldRoute(
             val drawerState = androidx.compose.material3.rememberDrawerState(
                 androidx.compose.material3.DrawerValue.Closed,
             )
+            val drawerAppContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+            val drawerProjects by androidx.compose.runtime.produceState(
+                initialValue = emptyList<Pair<String, String>>(),
+                chatRepository, drawerState.isOpen, drawerAppContext,
+            ) {
+                value = emptyList()
+                if (!drawerState.isOpen) return@produceState
+                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching {
+                        com.openminis.app.data.db.AppDatabase.getInstance(drawerAppContext)
+                            .projectDao().listActive().map { it.id to it.name }
+                    }.getOrDefault(emptyList())
+                }
+            }
             val drawerScope = rememberCoroutineScope()
             val drawerKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
             val closeDrawer: () -> Unit = {
@@ -1017,7 +1031,7 @@ fun ChatSplitScaffoldRoute(
                     value = com.openminis.app.ui.sessions.orderSessionHistory(
                         com.openminis.app.ui.sessions.visibleTopLevelSessions(rows),
                     ).map { row ->
-                        com.openminis.app.ui.chat.SessionDrawerItem(row.id, row.title, row.lastMessage)
+                        com.openminis.app.ui.chat.SessionDrawerItem(row.id, row.title, row.lastMessage, row.projectId)
                     }
                 }
             }
@@ -1104,6 +1118,7 @@ fun ChatSplitScaffoldRoute(
                             onSessionClick = onMoveToInPane,
                             onNewChat = onNewChatInPane,
                             onClose = closeDrawer,
+                            projects = drawerProjects,
                         )
                     },
                     content = chatContent,
