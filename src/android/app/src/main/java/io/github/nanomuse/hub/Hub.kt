@@ -65,18 +65,43 @@ object Hub {
         prefs(context).edit().putString(KEY_ENDPOINT, value.trim().take(200)).apply()
     }
 
-    fun token(context: Context): String? =
-        secretPrefs(context).getString(KEY_TOKEN, null)?.trim()?.takeIf { it.isNotBlank() }
+    fun token(context: Context): String? {
+        secretPrefs(context).getString(KEY_TOKEN, null)?.trim()?.takeIf { it.isNotBlank() }?.let { return it }
+        // Debug builds only: an adb/automation helper can drop files/hub_token_import
+        // (one line, already-sanitised token) to avoid IME corruption while typing
+        // a 43-char secret. It is consumed immediately and deleted.
+        if (BuildConfig.DEBUG) {
+            val f = java.io.File(context.applicationContext.filesDir, "hub_token_import")
+            if (f.isFile) {
+                val v = runCatching { sanitizeToken(f.readText()) }.getOrNull().orEmpty()
+                runCatching { f.delete() }
+                if (v.isNotBlank()) {
+                    secretPrefs(context).edit().putString(KEY_TOKEN, v).apply()
+                    return v
+                }
+            }
+        }
+        return null
+    }
 
     /** Token alphabet from the relay is [A-Za-z0-9._-]; IMEs may turn ASCII '-' into
      *  full-width look-alikes, so normalise those back and drop anything else. */
-    private fun sanitizeToken(value: String): String = buildString {
-        for (raw in value.trim()) {
-            val c = when (raw) {
-                '\u2014', '\u2013', '\u2212', '\uFF0D', '\uFE63' -> '-'
+    private fun sanitizeToken(value: String): String {
+        // NFKC folds full-width letters/digits/underscore/hyphen that CJK IMEs
+        // produce back to ASCII; keep only the relay's token alphabet.
+        val normalized = runCatching {
+            java.text.Normalizer.normalize(value.trim(), java.text.Normalizer.Form.NFKC)
+        }.getOrDefault(value.trim())
+        val folded = normalized.map { raw ->
+            when (raw) {
+                '\u2014', '\u2013', '\u2212' -> '-'
                 else -> raw
             }
-            if (c.isLetterOrDigit() || c == '_' || c == '-' || c == '.') append(c)
+        }.joinToString("")
+        return buildString {
+            for (c in folded) {
+                if ((c in 'a'..'z') || (c in 'A'..'Z') || (c in '0'..'9') || c == '_' || c == '-' || c == '.') append(c)
+            }
         }
     }
 
