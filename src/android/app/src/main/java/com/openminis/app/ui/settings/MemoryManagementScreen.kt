@@ -82,6 +82,26 @@ fun MemoryManagementScreen(
     SettingsScaffold(title = stringResource(R.string.memory_title), onBack = onBack) {
         AdvancedMemorySettings()
         Spacer(modifier = Modifier.height(16.dp))
+        // [P3/project-memory] Third memory layer: per-workspace AGENTS.md.
+        // Independent switch, off by default, capped in ProjectAgentsMemory.
+        var projectMemoryOn by remember {
+            mutableStateOf(com.openminis.app.memory.ProjectMemoryPrefs.isEnabled(context))
+        }
+        SettingsSection(
+            header = stringResource(R.string.settings_project_memory_header),
+        ) {
+            SettingsSwitchRow(
+                title = stringResource(R.string.settings_project_memory_title),
+                subtitle = stringResource(R.string.settings_project_memory_subtitle),
+                checked = projectMemoryOn,
+                onCheckedChange = { newValue ->
+                    projectMemoryOn = newValue
+                    com.openminis.app.memory.ProjectMemoryPrefs.setEnabled(context, newValue)
+                },
+                showDivider = false,
+            )
+        }
+        Spacer(modifier = Modifier.height(16.dp))
         // Always-visible global toggle — sits above the file list so the
         // user finds it whether or not any memory files exist yet.
         SettingsSection(

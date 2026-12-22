@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_project_memory_header">Project memory (AGENTS.md)</string>
+    <string name="settings_project_memory_title">Enable project memory</string>
+    <string name="settings_project_memory_subtitle">Inject AGENTS.md and .operit/coding-memory.md from the current session workspace (off by default, max 4000 chars)</string>
+</resources>

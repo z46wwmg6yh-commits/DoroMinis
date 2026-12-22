@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_project_memory_header">项目记忆（AGENTS.md）</string>
+    <string name="settings_project_memory_title">启用项目记忆</string>
+    <string name="settings_project_memory_subtitle">读取当前会话工作区的 AGENTS.md 与 .operit/coding-memory.md（默认关闭，最多 4000 字）</string>
+</resources>

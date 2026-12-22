@@ -1098,6 +1098,8 @@ class ChatRepository(internal val dao: ChatDao) {
                     else cap(cleanPreview("browser_use $action"))
                 }
                 "memory_write" -> str("content")?.let { return cap(cleanPreview("memory_write: $it")) }
+                "memory_update" -> str("content")?.let { return cap(cleanPreview("memory_update: $it")) }
+                "memory_delete" -> str("id")?.let { return cap(cleanPreview("memory_delete: $it")) }
                 "memory_get" -> {
                     val arr = input.optJSONArray("keywords")
                     if (arr != null && arr.length() > 0) {

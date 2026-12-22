@@ -808,7 +808,7 @@ private fun ToolPreviewThumbnail(
                 }
             }
 
-            "memory_write", "memory_get" -> {
+            "memory_write", "memory_get", "memory_update", "memory_delete" -> {
                 // iOS ToolPreviewThumbnail: header = action name, body = last
                 // lines of memory content. memory_write takes content from
                 // toolArgs (the text being saved); memory_get takes it from
@@ -816,12 +816,12 @@ private fun ToolPreviewThumbnail(
                 // queried keywords. Mirrors ToolDetailSheet's resolution
                 // (ChatScreen.kt:4581) so the thumbnail isn't an empty pink
                 // icon while the rest of the UI shows real text.
-                val memContent = if (block.toolName == "memory_write") {
+                val memContent = if (block.toolName == "memory_write" || block.toolName == "memory_update") {
                     args.optString("content", "")
                         .ifEmpty { extractPartialJsonString("content", block.toolArgs) ?: "" }
-                        .ifEmpty { block.content }
+                        .ifEmpty { com.openminis.app.memory.AdvancedMemoryUiText.prettyToolResult(block.toolName, block.content) }
                 } else {
-                    block.content
+                    com.openminis.app.memory.AdvancedMemoryUiText.prettyToolResult(block.toolName, block.content)
                 }
                 val keywords = args.optString("keywords", "")
                     .ifEmpty { extractPartialJsonString("keywords", block.toolArgs) ?: "" }

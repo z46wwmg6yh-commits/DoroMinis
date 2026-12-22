@@ -3163,6 +3163,14 @@ class ChatViewModel(
      * op-log row are mutated.
      */
     fun revokeMemoryRecord(record: MemoryToolRecord): com.openminis.app.data.repository.MemoryRepository.EntryMutationResult {
+        // [P3/advanced-memory] The structured store cannot be located by
+        // writtenContent in Markdown files; manage those records from
+        // Settings → Memory instead of silently no-op'ing here.
+        if (com.openminis.app.memory.AdvancedMemoryRuntime.isEnabled(context)) {
+            return com.openminis.app.data.repository.MemoryRepository.EntryMutationResult.IOError(
+                "高级记忆已开启：请在 设置 → 记忆 中管理记忆记录",
+            )
+        }
         val repo = memoryRepository
             ?: return com.openminis.app.data.repository.MemoryRepository.EntryMutationResult.IOError("Memory not available")
         val written = record.writtenContent
@@ -3227,6 +3235,11 @@ class ChatViewModel(
         record: MemoryToolRecord,
         newContent: String,
     ): com.openminis.app.data.repository.MemoryRepository.EntryMutationResult {
+        if (com.openminis.app.memory.AdvancedMemoryRuntime.isEnabled(context)) {
+            return com.openminis.app.data.repository.MemoryRepository.EntryMutationResult.IOError(
+                "高级记忆已开启：请在 设置 → 记忆 中管理记忆记录",
+            )
+        }
         val repo = memoryRepository
             ?: return com.openminis.app.data.repository.MemoryRepository.EntryMutationResult.IOError("Memory not available")
         val old = record.writtenContent
@@ -16553,6 +16566,11 @@ ${browserPromptBullet}${userAskPromptLine}${toolListMemoryBullets}"""
         // Markdown GLOBAL/daily injection (no duplicate long-term memory).
         val globalMemoryFragment = if (memoryOn && !advancedMemoryOn) memoryRepository?.loadGlobalMemoryFragment() else null
         val dailyMemoryFragment = if (memoryOn && !advancedMemoryOn) memoryRepository?.loadRecentDailyMemoryFragment() else null
+        // [P3/project-memory] Independent, off-by-default, 4000-char-capped
+        // project conventions from the current session workspace.
+        val projectMemoryFragment = if (memoryOn) {
+            com.openminis.app.memory.ProjectAgentsMemory.fragmentFor(context, activeSessionId)
+        } else null
         // [XSessionDiag] Hypothesis 3: ties the memory-injection sizes to a
         // SESSION id. MemoryRepository itself has no session context, so its own
         // `memory/daily-inject` line (which names the source files) cannot say who
@@ -16583,6 +16601,9 @@ ${browserPromptBullet}${userAskPromptLine}${toolListMemoryBullets}"""
             if (dailyMemoryFragment != null) {
                 append("\n\n")
                 append(dailyMemoryFragment)
+            }
+            if (projectMemoryFragment != null) {
+                append(projectMemoryFragment)
             }
             // Runtime context goes last so the prefix above stays byte-stable
             // across requests within the same day. Keep ordering deterministic

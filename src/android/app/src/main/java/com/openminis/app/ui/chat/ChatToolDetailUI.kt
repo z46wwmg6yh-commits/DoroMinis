@@ -1032,15 +1032,15 @@ internal fun ToolDetailSheet(
                     }
 
                     // ── Memory: pink editor card (iOS: memoryEditorContent) ──
-                    "memory_write", "memory_get" -> {
+                    "memory_write", "memory_get", "memory_update", "memory_delete" -> {
                         // memory_write: content comes from tool args.
                         // memory_get: content comes from the tool's result text.
-                        val memContent = if (block.toolName == "memory_write") {
+                        val memContent = if (block.toolName == "memory_write" || block.toolName == "memory_update") {
                             toolArgsObj.optString("content", "")
                                 .ifEmpty { extractPartialJsonString("content", block.toolArgs) ?: "" }
-                                .ifEmpty { block.content }
+                                .ifEmpty { com.openminis.app.memory.AdvancedMemoryUiText.prettyToolResult(block.toolName, block.content) }
                         } else {
-                            block.content
+                            com.openminis.app.memory.AdvancedMemoryUiText.prettyToolResult(block.toolName, block.content)
                         }
                         val keywords = toolArgsObj.optString("keywords", "")
                             .ifEmpty { extractPartialJsonString("keywords", block.toolArgs) ?: "" }
