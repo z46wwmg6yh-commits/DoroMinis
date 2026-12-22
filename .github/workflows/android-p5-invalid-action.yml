@@ -1,0 +1,211 @@
+name: DoroMinis P5 invalid-action fixture cloud acceptance
+
+# Manual only. Never triggered by push. Commit messages must carry [skip ci]
+# so the ordinary APK workflow does not start for the same push.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fixture-unit-and-builds:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Install Android compile dependencies
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-36" "build-tools;34.0.0" "build-tools;35.0.0" "cmake;3.22.1" "ndk;28.0.12433566" >/dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.0.12433566" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+
+      - name: Build required rclone AAR
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          gomobile init
+          ./deps/build_rclone_android.sh
+          mkdir -p src/android/app/libs
+          cp deps/build/rclone/rclone.aar src/android/app/libs/
+
+      - name: Stub private inputs
+        run: cp src/android/app/provider-customization.properties.example src/android/app/provider-customization.properties
+
+      - name: Show real github variant task names
+        continue-on-error: true
+        working-directory: src/android
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:tasks --all --no-daemon --console=plain \
+            | grep -E '^assembleGithub|^testGithub|^compileGithub' | sort \
+            | tee /tmp/p5-variant-tasks.txt
+          test -s /tmp/p5-variant-tasks.txt
+
+      - name: Run P5 unit tests (guard + privacy + argument policy + fixture policy)
+        working-directory: src/android
+        run: |
+          ./gradlew :app:testGithubDebugUnitTest \
+            --tests '*UiSafetyGuardTest' \
+            --tests '*UiScreenPrivacyTest' \
+            --tests '*UiActionArgumentsTest' \
+            --tests '*InvalidActionFixturePolicyTest' \
+            --no-daemon --console=plain --stacktrace
+
+      - name: Parse JUnit results
+        if: ${{ !cancelled() }}
+        run: |
+          python3 - > /tmp/p5-junit-summary.txt <<'PY'
+          import glob, json, xml.etree.ElementTree as ET
+          required = {
+              "com.openminis.app.tools.UiSafetyGuardTest",
+              "com.openminis.app.tools.UiScreenPrivacyTest",
+              "com.openminis.app.tools.UiActionArgumentsTest",
+              "com.openminis.app.tools.InvalidActionFixturePolicyTest",
+          }
+          rows, total = [], [0, 0, 0, 0]
+          for f in sorted(glob.glob("src/android/app/build/test-results/testGithubDebugUnitTest/*.xml")):
+              r = ET.parse(f).getroot()
+              n = [int(r.get(k) or 0) for k in ("tests", "failures", "errors", "skipped")]
+              cases = sorted(tc.get("name") for tc in r.iter("testcase"))
+              rows.append({"class": r.get("name"), "tests": n[0], "failures": n[1],
+                           "errors": n[2], "skipped": n[3], "cases": cases})
+              total = [a + b for a, b in zip(total, n)]
+          print("WORKSPACE:", "[skip ci] fixture run")
+          print("XML_DIRS:", sorted(glob.glob("src/android/app/build/test-results/testGithubDebugUnitTest/*.xml")))
+          print(json.dumps({"classes": rows, "total": dict(zip(
+              ("tests", "failures", "errors", "skipped"), total))}, ensure_ascii=False, indent=2))
+          missing = required - {r["class"] for r in rows}
+          print("MISSING_REQUIRED_CLASSES:", sorted(missing))
+          print("TEST_DEBUG_SOURCE_SET_FILE:", __import__("os").path.exists(
+              "src/android/app/src/testDebug/java/com/openminis/app/tools/InvalidActionFixturePolicyTest.kt"))
+          if missing or total[1] or total[2]:
+              raise SystemExit(1)
+          PY
+          RC=$?
+          cat /tmp/p5-junit-summary.txt
+          exit $RC
+
+      - name: Assemble githubDebug
+        if: ${{ !cancelled() }}
+        working-directory: src/android
+        run: ./gradlew :app:assembleGithubDebug --console=plain --stacktrace
+
+      - name: Assemble githubRelease
+        if: ${{ !cancelled() }}
+        working-directory: src/android
+        run: ./gradlew :app:assembleGithubRelease --console=plain --stacktrace
+
+      - name: Assemble githubPerf
+        if: ${{ !cancelled() }}
+        working-directory: src/android
+        run: ./gradlew :app:assembleGithubPerf --console=plain --stacktrace
+
+      - name: Static isolation evidence for release/perf artifacts
+        if: ${{ !cancelled() }}
+        run: |
+          python3 - > /tmp/p5-isolation-evidence.txt <<'PY'
+          import glob, hashlib, os, re, zipfile
+
+          MARKERS = {
+              "InvalidActionFixture": "InvalidActionFixture".encode(),
+              "p5-invalid-session": b"p5-invalid-",
+              "fixture_ui_header": "P5 非法动作验收".encode("utf-8"),
+              "fixture_notrun_text": "未运行；只验收非法参数".encode("utf-8"),
+              "fixture_interval_const_name": b"INTERVAL_MS",
+              "fixture_class_descriptor": b"Lcom/openminis/app/tools/InvalidActionFixturePolicy;",
+              "fixture_entry_descriptor": b"Lcom/openminis/app/ui/settings/InvalidActionFixtureEntryKt;",
+          }
+
+          print("ARTIFACTS:")
+          for p in sorted(glob.glob("src/android/app/build/outputs/apk/**/*.apk", recursive=True)):
+              h = hashlib.sha256()
+              with open(p, "rb") as fh:
+                  for chunk in iter(lambda: fh.read(1 << 20), b""):
+                      h.update(chunk)
+              print(" ", p, os.path.getsize(p), h.hexdigest())
+
+          for variant, apk in (
+              ("githubDebug", "src/android/app/build/outputs/apk/github/debug/app-github-debug.apk"),
+              ("githubRelease", "src/android/app/build/outputs/apk/github/release/app-github-release.apk"),
+              ("githubPerf", "src/android/app/build/outputs/apk/github/perf/app-github-perf.apk"),
+          ):
+              print("\n=== APK", variant, apk, "exists=", os.path.exists(apk))
+              if not os.path.exists(apk):
+                  print("  MISSING")
+                  continue
+              blob = b""
+              dex_names = []
+              with zipfile.ZipFile(apk) as z:
+                  for name in sorted(z.namelist()):
+                      if name.endswith(".dex"):
+                          dex_names.append(name)
+                          blob += z.read(name)
+              print("  dex_files:", dex_names, "dex_bytes:", len(blob))
+              for label, needle in MARKERS.items():
+                  print("  marker %-32s count=%d" % (label, blob.count(needle)))
+              rel = sorted(set(re.findall(rb"Lcom/openminis/app/[A-Za-z0-9/$_]*InvalidActionFixture[A-Za-z0-9/$_]*;", blob)))
+              print("  InvalidActionFixture_descriptors:", [d.decode() for d in rel])
+
+          print("\n=== release R8 mapping / usage grep")
+          for f in ("src/android/app/build/outputs/mapping/githubRelease/mapping.txt",
+                    "src/android/app/build/outputs/mapping/githubRelease/usage.txt",
+                    "src/android/app/build/outputs/mapping/githubRelease/configuration.txt"):
+              if os.path.exists(f):
+                  txt = open(f, "r", errors="replace").read()
+                  hits = [l for l in txt.splitlines() if "InvalidActionFixture" in l]
+                  print(" ", f, "size=", len(txt), "hits=", len(hits))
+                  for l in hits[:20]:
+                      print("    ", l)
+              else:
+                  print(" ", f, "MISSING")
+
+          print("\n=== negative-control: debug APK must contain the fixture")
+          dbg = "src/android/app/build/outputs/apk/github/debug/app-github-debug.apk"
+          if os.path.exists(dbg):
+              b = b""
+              with zipfile.ZipFile(dbg) as z:
+                  for name in z.namelist():
+                      if name.endswith(".dex"):
+                          b += z.read(name)
+              ok = (b"InvalidActionFixturePolicy" in b) and ("P5 非法动作验收".encode() in b)
+              print("  debug_contains_fixture:", ok)
+              if not ok:
+                  raise SystemExit("debug positive control missing")
+          PY
+          RC=$?
+          cat /tmp/p5-isolation-evidence.txt
+          exit $RC
+
+      - name: Upload reports and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p5-invalid-action-cloud-evidence
+          path: |
+            src/android/app/build/test-results/testGithubDebugUnitTest/
+            src/android/app/build/reports/tests/testGithubDebugUnitTest/
+            src/android/app/build/outputs/mapping/githubRelease/mapping.txt
+            src/android/app/build/outputs/mapping/githubRelease/usage.txt
+            /tmp/p5-variant-tasks.txt
+            /tmp/p5-junit-summary.txt
+            /tmp/p5-isolation-evidence.txt
+          if-no-files-found: warn
+          retention-days: 14

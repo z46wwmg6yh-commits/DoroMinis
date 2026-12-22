@@ -48,66 +48,43 @@ object UiActionTool {
         required = listOf("tool_title", "action"),
     )
 
-    private fun shQuote(value: String): String = "'" + value.replace("'", "'\\''") + "'"
-
-    private fun coordinate(obj: JSONObject, key: String): Int? {
-        if (!obj.has(key) || obj.isNull(key)) return null
-        return UiCoordinates.parse(obj.get(key))
+    // SCREEN is checked before the safety guard. Never auto-enable it here.
+    fun execute(context: Context, argsJson: String, sessionId: String? = null): ToolExecutionResult {
+        if (!AgentToolSwitch.SCREEN.isEnabled(context)) {
+            return ToolExecutionResult("UI action unavailable: SCREEN is disabled.", false)
+        }
+        return UiSafetyExecution.run(NAME, sessionId, argsJson) { executeGuarded(argsJson, sessionId) }
     }
 
-    private val SCROLL_DIRECTIONS = setOf("up", "down", "left", "right")
-
-    fun execute(context: Context, argsJson: String, sessionId: String? = null): ToolExecutionResult =
-        UiSafetyExecution.run(NAME, sessionId, argsJson) { executeGuarded(context, argsJson, sessionId) }
-
-    private fun executeGuarded(context: Context, argsJson: String, sessionId: String?): ToolExecutionResult {
+    private fun executeGuarded(argsJson: String, sessionId: String?): ToolExecutionResult {
         val obj = runCatching { JSONObject(argsJson) }.getOrElse {
             return ToolExecutionResult("Error: invalid JSON arguments (details omitted).", false)
         }
         val action = obj.optString("action").lowercase()
-        val toolTitle = "ui_action"
+        val plan = UiActionArguments.prepare(
+            action,
+            raw = { key -> if (!obj.has(key) || obj.isNull(key)) null else obj.get(key) },
+            text = { key, default -> obj.optString(key, default) },
+        )
+        return UiActionArguments.dispatch(plan, rejected = { error ->
+            val message = when (error) {
+                UiActionArguments.Error.INVALID -> "Error: bad action arguments — coordinates (including scroll x/y) must be JSON integers in 0..2147483647, direction must be one of up/down/left/right. (支持: tap/long_press/type/swipe/scroll/back/open_url)"
+                UiActionArguments.Error.UNSUPPORTED -> "Error: open_app is not supported by ui_action; use the structured app_launch device tool."
+                UiActionArguments.Error.UNKNOWN -> "Error: unknown action (支持: tap/long_press/type/swipe/scroll/back/open_url)"
+            }
+            ToolExecutionResult(message, false, toolTitle = NAME)
+        }, host = { command -> executePrepared(action, command, sessionId) })
+    }
+
+    /** Only pure, validated commands reach normal policy and host permission gates. */
+    private fun executePrepared(action: String, cmd: String, sessionId: String?): ToolExecutionResult {
         when (val verdict = com.openminis.app.accessibility.A11yAppPolicy.verdictForForeground()) {
             is com.openminis.app.accessibility.A11yAppPolicy.Verdict.Blocked ->
                 return ToolExecutionResult(
                     com.openminis.app.accessibility.A11yAppPolicy.blockedMessage(verdict, NAME),
-                    false, toolTitle = toolTitle,
+                    false, toolTitle = NAME,
                 )
             else -> Unit
-        }
-
-        fun coords(vararg keys: String): String? {
-            val out = ArrayList<Int>(keys.size)
-            for (key in keys) out.add(coordinate(obj, key) ?: return null)
-            return out.joinToString(" ")
-        }
-
-        val invalidArgs = ToolExecutionResult(
-            "Error: bad action arguments — coordinates (including scroll x/y) must be JSON integers in 0..2147483647, " +
-                "direction must be one of ${SCROLL_DIRECTIONS.joinToString("/")}. " +
-                "(支持: tap/long_press/type/swipe/scroll/back/open_url)",
-            false, toolTitle = toolTitle,
-        )
-        val cmd: String = when (action) {
-            "tap" -> coords("x", "y")?.let { "android-a11y-cli tap xy $it" } ?: return invalidArgs
-            "long_press" -> coords("x", "y")?.let { "android-a11y-cli tap xy $it --long" } ?: return invalidArgs
-            "swipe" -> coords("x", "y", "x2", "y2")?.let { "android-a11y-cli gesture swipe $it" } ?: return invalidArgs
-            "type" -> "android-a11y-cli input text " + shQuote(obj.optString("text"))
-            "scroll" -> {
-                val direction = obj.optString("direction", "down").lowercase()
-                if (direction !in SCROLL_DIRECTIONS) return invalidArgs
-                val position = coords("x", "y") ?: return invalidArgs
-                "android-a11y-cli scroll xy $position --direction $direction"
-            }
-            "back" -> "android-a11y-cli input key BACK"
-            "open_url" -> "android-open " + shQuote(obj.optString("url"))
-            "open_app" -> return ToolExecutionResult(
-                "Error: open_app is not supported by ui_action; use the structured app_launch device tool.",
-                false, toolTitle = toolTitle,
-            )
-            else -> return ToolExecutionResult(
-                "Error: unknown action (支持: tap/long_press/type/swipe/scroll/back/open_url)",
-                false, toolTitle = toolTitle,
-            )
         }
         val script = """
             if [ -x /usr/local/bin/android-a11y-cli ]; then

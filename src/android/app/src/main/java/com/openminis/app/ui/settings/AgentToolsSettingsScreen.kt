@@ -82,6 +82,7 @@ fun AgentToolsSettingsScreen(onBack: () -> Unit) {
                 showDivider = false,
             )
         }
+        P5InvalidActionEntryBridge()
         // [T-port-user-ask] user_ask: on/off plus how long a question waits
         // (iOS ToolsSettingsView.userAskSections), and whether a question asked
         // while the app is away is posted as a notification.
