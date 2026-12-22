@@ -61,8 +61,8 @@ jobs:
 
       - name: Run P6 unit tests (LocalMcpServerLogicTest only)
         id: unit
+        if: ${{ !cancelled() }}
         working-directory: src/android
-        continue-on-error: true
         run: |
           set -o pipefail
           ./gradlew :app:testGithubDebugUnitTest \
@@ -111,7 +111,6 @@ jobs:
       - name: Assemble githubDebug
         if: ${{ !cancelled() }}
         working-directory: src/android
-        continue-on-error: true
         run: |
           set -o pipefail
           ./gradlew :app:assembleGithubDebug --console=plain --stacktrace 2>&1 | tee /tmp/p6-assemble-githubDebug.log
@@ -119,7 +118,6 @@ jobs:
       - name: Assemble githubRelease
         if: ${{ !cancelled() }}
         working-directory: src/android
-        continue-on-error: true
         run: |
           set -o pipefail
           ./gradlew :app:assembleGithubRelease --console=plain --stacktrace 2>&1 | tee /tmp/p6-assemble-githubRelease.log
@@ -127,7 +125,6 @@ jobs:
       - name: Assemble githubPerf
         if: ${{ !cancelled() }}
         working-directory: src/android
-        continue-on-error: true
         run: |
           set -o pipefail
           ./gradlew :app:assembleGithubPerf --console=plain --stacktrace 2>&1 | tee /tmp/p6-assemble-githubPerf.log
