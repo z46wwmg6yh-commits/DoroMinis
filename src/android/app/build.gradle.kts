@@ -22,6 +22,11 @@ val appCustomization = Properties().apply {
 fun customizationValue(key: String): String =
     (appCustomization.getProperty(key) ?: "").replace("\"", "\\\"")
 
+// Local-only opt-in. Absent, false or any value other than literal true leaves
+// ordinary variants, androidTest sources/dependencies and runner unchanged.
+val floorFixtureEnabled = providers.gradleProperty("floorFixture")
+    .map { it == "true" }.getOrElse(false)
+
 android {
     namespace = "com.openminis.app"
     // [T-android-dynamic-island] Bumped 35→36 so the Android 16 (Baklava)
@@ -51,7 +56,15 @@ android {
         versionCode = 44
         versionName = "1.15-doro.7"
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = if (floorFixtureEnabled) {
+            "com.openminis.app.ui.chat.LocalFloorFixtureRunner"
+        } else {
+            "androidx.test.runner.AndroidJUnitRunner"
+        }
+        if (floorFixtureEnabled) {
+            testInstrumentationRunnerArguments["class"] =
+                "com.openminis.app.ui.chat.LocalFloorFixtureTest"
+        }
 
         // DEV_TOOLS gates the on-device developer tooling (127.0.0.1:5321
         // debug server, LLM request log, StreamJitterProbe markers). It is
@@ -100,6 +113,10 @@ android {
     buildTypes {
         getByName("debug") {
             buildConfigField("boolean", "DEV_TOOLS", "true")
+            if (floorFixtureEnabled) {
+                // Instrumentation target installs alongside the daily app.
+                applicationIdSuffix = ".floorfixture"
+            }
         }
         // `perf`: the debug variant minus android:debuggable. ART refuses to
         // AOT-compile a debuggable app (`cmd package compile -m speed`
@@ -201,6 +218,9 @@ android {
     sourceSets {
         getByName("androidTest") {
             assets.srcDirs("$projectDir/schemas")
+            if (floorFixtureEnabled) {
+                java.srcDir("src/floorFixture/java")
+            }
         }
         // perf shares the debug-only assets (debug-server skill bundle).
         getByName("perf") {
@@ -380,6 +400,12 @@ dependencies {
     // Compose BOM
     val composeBom = platform("androidx.compose:compose-bom:2025.09.00")
     implementation(composeBom)
+    if (floorFixtureEnabled) {
+        // No test artifacts or host Activity enter a normal debug build.
+        androidTestImplementation(composeBom)
+        androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+        debugImplementation("androidx.compose.ui:ui-test-manifest")
+    }
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
 

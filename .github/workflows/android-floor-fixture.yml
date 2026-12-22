@@ -1,0 +1,60 @@
+name: DoroMinis isolated floor fixture APKs
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - name: Install Android compile dependencies
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-36" "build-tools;34.0.0" "build-tools;35.0.0" "cmake;3.22.1" "ndk;28.0.12433566" >/dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.0.12433566" >> "$GITHUB_ENV"
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+      - name: Build required rclone AAR
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          gomobile init
+          ./deps/build_rclone_android.sh
+          mkdir -p src/android/app/libs
+          cp deps/build/rclone/rclone.aar src/android/app/libs/
+      - name: Stub private inputs
+        run: cp src/android/app/provider-customization.properties.example src/android/app/provider-customization.properties
+      - name: Build isolated fixture target and instrumentation APKs
+        working-directory: src/android
+        run: |
+          chmod +x gradlew
+          ./gradlew -PfloorFixture=true :app:assembleGithubDebug :app:assembleGithubDebugAndroidTest --no-daemon --stacktrace
+      - name: Upload fixture packages and manifest evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: isolated-floor-fixture-apks
+          path: |
+            src/android/app/build/outputs/apk/github/debug/*.apk
+            src/android/app/build/outputs/apk/androidTest/github/debug/*.apk
+            src/android/app/build/outputs/logs/manifest-merger-*-report.txt
+            src/android/app/build/intermediates/merged_manifests/githubDebug/**/AndroidManifest.xml
+            src/android/app/build/intermediates/merged_manifests/githubDebugAndroidTest/**/AndroidManifest.xml
+          if-no-files-found: error
+          retention-days: 14
