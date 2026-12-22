@@ -6318,6 +6318,20 @@ fun ChatScreen(
                         isAntiAlias = true
                     }
                 }
+                // [P2/composer-appearance] Hairline edge for the floating
+                // card (mirrors rikka's glass-card 0.5dp inputBorder). Drawn
+                // as a stroke pass inside the same drawBehind so no clip is
+                // added: clipping here would cut the shadow halo at the
+                // corners. Uses ChatColors.inputBorder, which the theme
+                // already defines for light/dark.
+                val inputBorderArgb = ChatColors.inputBorder.toArgb()
+                val borderPaint = remember(inputBorderArgb) {
+                    android.graphics.Paint().apply {
+                        color = inputBorderArgb
+                        isAntiAlias = true
+                        style = android.graphics.Paint.Style.STROKE
+                    }
+                }
                 // T185: Move-to-session capsule mirrors iOS
                 // AIChatView.swift:1816 (.overlay(alignment: .topTrailing))
                 // on the input card. We render it as the first child of the
@@ -6342,6 +6356,13 @@ fun ChatScreen(
                 // coordinate space without disturbing the bar's own layout.
                 Box(modifier = Modifier
                     .fillMaxWidth()
+                    // [P2/composer-appearance] RikkaHub-style floating card:
+                    // 16dp horizontal inset so the composer reads as a pill
+                    // lifted off the screen edge (mirrors rikka
+                    // ChatInputArea's ComposerCardHorizontalInset). Applied
+                    // here so the swipe-to-send gesture and the hand-drawn
+                    // shadow both share the card's real bounds.
+                    .padding(horizontal = 16.dp)
                     .pointerInput(Unit) {
                         val slop = viewConfiguration.touchSlop
                         awaitEachGesture {
@@ -6471,6 +6492,17 @@ fun ChatScreen(
                                 0f, 0f, size.width, size.height,
                                 radiusPx, radiusPx,
                                 shadowPaint,
+                            )
+                            // [P2/composer-appearance] 0.5dp hairline on top
+                            // of the fill, inset by half the stroke so it
+                            // sits fully inside the card bounds.
+                            val strokePx = 0.5.dp.toPx()
+                            borderPaint.strokeWidth = strokePx
+                            val half = strokePx / 2f
+                            canvas.drawRoundRect(
+                                half, half, size.width - half, size.height - half,
+                                radiusPx - half, radiusPx - half,
+                                borderPaint,
                             )
                         }
                         // [T-android-context-usage-hint] Ambient inner glow
