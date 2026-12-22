@@ -15,8 +15,14 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         WebAppShortcutEntity::class,
         FolderEntity::class,
         ProjectEntity::class,
+        WorkflowTemplateEntity::class,
+        WorkflowTemplateVersionEntity::class,
+        WorkflowRunEntity::class,
+        WorkflowStepAttemptEntity::class,
+        AcceptanceCheckEntity::class,
+        AcceptanceResultEntity::class,
     ],
-    version = 15,
+    version = 16,
     // [T-android-downgrade-compat] Kept ON so MigrationTestHelper and CI can
     // validate every migration (and its downgrade counterpart) against the
     // committed schema json. Without it the upgrade/downgrade chain has no
@@ -27,6 +33,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun chatDao(): ChatDao
     abstract fun webAppShortcutDao(): WebAppShortcutDao
     abstract fun projectDao(): ProjectDao
+    abstract fun workflowDao(): WorkflowDao
 
     companion object {
         @Volatile
@@ -391,6 +398,29 @@ abstract class AppDatabase : RoomDatabase() {
 
         /** Downgrade keeps project_id (older builds tolerate extra columns and data
          *  is preserved); only derived index/table are dropped. */
+        /** [Fusion] Additive workflow tables; old sessions/projects untouched. */
+        val MIGRATION_15_16 = object : Migration(15, 16) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                for (sql in com.openminis.app.workflow.WorkflowSchema.statements) db.execSQL(sql)
+            }
+        }
+
+        val MIGRATION_16_15 = object : Migration(16, 15) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP INDEX IF EXISTS index_acceptance_results_run_id")
+                db.execSQL("DROP INDEX IF EXISTS index_acceptance_checks_template_version")
+                db.execSQL("DROP INDEX IF EXISTS index_workflow_step_attempts_run_step_attempt")
+                db.execSQL("DROP INDEX IF EXISTS index_workflow_runs_owner_session_id")
+                db.execSQL("DROP INDEX IF EXISTS index_workflow_template_versions_template_id_version")
+                db.execSQL("DROP TABLE IF EXISTS acceptance_results")
+                db.execSQL("DROP TABLE IF EXISTS acceptance_checks")
+                db.execSQL("DROP TABLE IF EXISTS workflow_step_attempts")
+                db.execSQL("DROP TABLE IF EXISTS workflow_runs")
+                db.execSQL("DROP TABLE IF EXISTS workflow_template_versions")
+                db.execSQL("DROP TABLE IF EXISTS workflow_templates")
+            }
+        }
+
         val MIGRATION_15_14 = object : Migration(15, 14) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("DROP INDEX IF EXISTS index_sessions_project_id")
@@ -413,7 +443,7 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
                         MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11,
                         MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_12, MIGRATION_12_11,
-                        MIGRATION_13_14, MIGRATION_14_13, MIGRATION_14_15, MIGRATION_15_14,
+                        MIGRATION_13_14, MIGRATION_14_13, MIGRATION_14_15, MIGRATION_15_14, MIGRATION_15_16, MIGRATION_16_15,
                     )
                     .build()
                     .also { INSTANCE = it }
