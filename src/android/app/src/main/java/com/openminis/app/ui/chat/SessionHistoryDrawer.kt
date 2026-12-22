@@ -72,7 +72,7 @@ fun SessionHistoryDrawer(
     projects: List<Pair<String, String>> = emptyList(),
 ) {
     BackHandler(enabled = isOpen, onBack = onClose)
-    var selectedProjectId by androidx.compose.runtime.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    var selectedProjectId by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     val visibleSessions = filterSessionDrawerItems(sessions, query, selectedProjectId)
     val newChatLabel = stringResource(R.string.new_chat)
 
