@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Ultra conditional automation] Simulation preview only: nothing runs. -->
+<resources>
+    <string name="automation_sim_section">Simulate an event</string>
+    <string name="automation_sim_footer">This preview is calculated in memory when you tap the button. No background service, alarm, notification listener or foreground app monitor is registered, no permission is requested, no network call is made, and a match only tells you which saved rule would apply. It does not run the rule, does not open a session and does not send anything to a model. The simulated event is not saved.</string>
+    <string name="automation_sim_trigger">Event kind</string>
+    <string name="automation_sim_check">Check against saved rules</string>
+    <string name="automation_sim_no_rules">No rules saved yet, so there is nothing to compare against.</string>
+    <string name="automation_sim_result">Would match: %1$d of %2$d saved rules</string>
+    <string name="automation_sim_no_action">These matches are informational. Nothing was executed and nothing was changed.</string>
+    <string name="automation_sim_reason_match">matches this event</string>
+    <string name="automation_sim_reason_trigger">watches a different event kind</string>
+    <string name="automation_sim_reason_value">same event kind, different value</string>
+    <string name="automation_sim_reason_off">rule is switched off</string>
+    <string name="automation_sim_reason_invalid">saved rule no longer passes validation</string>
+</resources>

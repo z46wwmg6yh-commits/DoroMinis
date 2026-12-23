@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Rikka SSH workspace] Read-only host metadata: no connection, no secrets. -->
+<resources>
+    <string name="ssh_hosts_section">SSH hosts (read-only list)</string>
+    <string name="ssh_hosts_footer">This list only keeps host names, addresses, ports and user names that you typed. No connection is opened, no ssh command or library is called, no host key fingerprint is fetched, and no background service is used. Nothing is authenticated and no command is run. Passwords, passphrases and private keys are deliberately not stored here: template lines that look like a secret are refused, and real credentials will go to the system secure storage with an explicit confirmation in a later build.</string>
+    <string name="ssh_hosts_empty">No hosts saved yet. Import a template to add a few entries.</string>
+    <string name="ssh_hosts_remove">Remove</string>
+    <string name="ssh_hosts_clear">Clear the whole host list</string>
+    <string name="ssh_hosts_import">Import from template</string>
+    <string name="ssh_hosts_import_confirm">Import</string>
+    <string name="ssh_hosts_dialog_title">Import SSH hosts</string>
+    <string name="ssh_hosts_dialog_instruction">One host per line, separated by spaces: alias, address, optional port, optional user name. Blank lines and lines starting with a hash sign are skipped. Lines mentioning a password, passphrase, key or token are refused and are never stored.</string>
+    <string name="ssh_hosts_dialog_example">home-nas 192.168.1.20 22 doro\ngit-box git.example.org git</string>
+    <string name="ssh_hosts_dialog_hint">alias host [port] [user]</string>
+    <string name="ssh_hosts_result_added">Added: %1$d</string>
+    <string name="ssh_hosts_result_duplicates">Already listed: %1$d</string>
+    <string name="ssh_hosts_result_over_limit">Over the 30 host limit: %1$d</string>
+    <string name="ssh_hosts_result_rejected">Refused lines: %1$d</string>
+    <string name="ssh_hosts_rejected_header">Refused lines (%1$d), nothing from them was stored:</string>
+    <string name="ssh_hosts_rejected_line">Line %1$d: %2$s</string>
+    <string name="ssh_hosts_err_too_large">The pasted text is longer than 4000 characters. Split it into smaller batches.</string>
+    <string name="ssh_hosts_err_alias_blank">line has no alias</string>
+    <string name="ssh_hosts_err_alias_long">alias is longer than 32 characters</string>
+    <string name="ssh_hosts_err_alias_invalid">alias may only use letters, digits, dot, dash and underscore</string>
+    <string name="ssh_hosts_err_host_blank">line has no address</string>
+    <string name="ssh_hosts_err_host_long">address is longer than 253 characters</string>
+    <string name="ssh_hosts_err_host_invalid">address is not a plain host name or IPv4 address</string>
+    <string name="ssh_hosts_err_port">port must be a whole number from 1 to 65535</string>
+    <string name="ssh_hosts_err_user">user name may only use letters, digits, dot, dash and underscore, 32 characters at most</string>
+    <string name="ssh_hosts_err_note">note is longer than 120 characters</string>
+    <string name="ssh_hosts_err_limit">at most 30 hosts can be saved</string>
+    <string name="ssh_hosts_err_duplicate">alias already used</string>
+    <string name="ssh_hosts_err_line_long">line is longer than 200 characters</string>
+    <string name="ssh_hosts_err_credential">line looks like it contains a password, key or token, so it was refused</string>
+    <string name="ssh_hosts_err_fields">expected alias and address, then an optional port and user name</string>
+</resources>

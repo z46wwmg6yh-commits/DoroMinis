@@ -121,5 +121,10 @@ fun GitPanelScreen(onBack: () -> Unit) {
                 output?.let { Text(it, modifier = Modifier.padding(top = 8.dp)) }
             }
         }
+
+        // [Doro fusion / Rikka SSH workspace] Read-only host metadata list and
+        // template import. Appended here so no new route or settings row is
+        // needed; it opens no connection and stores no credential.
+        SshHostsSection()
     }
 }

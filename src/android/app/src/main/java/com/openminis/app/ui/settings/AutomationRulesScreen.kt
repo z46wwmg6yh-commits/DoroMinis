@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.openminis.app.R
+import com.openminis.app.automation.AutomationEventSimulator
 import com.openminis.app.automation.AutomationRule
 import com.openminis.app.automation.AutomationRulePolicy
 import com.openminis.app.automation.AutomationRuleStore
@@ -45,6 +46,12 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
     var saved by remember { mutableStateOf(false) }
     var editingId by remember { mutableStateOf<String?>(null) }
     var pendingDelete by remember { mutableStateOf<String?>(null) }
+    // [Doro fusion / Ultra conditional automation] simulation preview state.
+    // Nothing here is persisted; it lives only as long as this screen.
+    var simTrigger by remember { mutableStateOf(AutomationTrigger.TIME) }
+    var simValue by remember { mutableStateOf("") }
+    var simError by remember { mutableStateOf<String?>(null) }
+    var simRequested by remember { mutableStateOf(false) }
 
     fun errorText(e: AutomationRulePolicy.Error): String = when (e) {
         AutomationRulePolicy.Error.NAME_BLANK -> context.getString(R.string.automation_rules_err_name_blank)
@@ -92,6 +99,17 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
         actionNote = ""
         editingId = null
     }
+
+    // [Doro fusion / Ultra conditional automation] label for a simulation verdict.
+    fun simReasonLabel(r: AutomationEventSimulator.Reason): String = context.getString(
+        when (r) {
+            AutomationEventSimulator.Reason.MATCH -> R.string.automation_sim_reason_match
+            AutomationEventSimulator.Reason.TRIGGER_DIFFERS -> R.string.automation_sim_reason_trigger
+            AutomationEventSimulator.Reason.VALUE_DIFFERS -> R.string.automation_sim_reason_value
+            AutomationEventSimulator.Reason.RULE_DISABLED -> R.string.automation_sim_reason_off
+            AutomationEventSimulator.Reason.RULE_INVALID -> R.string.automation_sim_reason_invalid
+        },
+    )
 
     SettingsScaffold(title = stringResource(R.string.automation_rules_title), onBack = onBack) {
         SettingsSection(
@@ -229,6 +247,94 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
                     ) { Text(stringResource(R.string.automation_rules_cancel_edit)) }
                 }
                 Text(stringResource(R.string.automation_rules_note), modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+
+        // [Doro fusion / Ultra conditional automation] Local simulation PREVIEW.
+        // Purely computed in memory from the already-saved rule list on an
+        // explicit button tap. No listener, no scheduler, no execution, no
+        // persistence, and the simulated event is discarded when the page closes.
+        SettingsSection(
+            header = stringResource(R.string.automation_sim_section),
+            footer = stringResource(R.string.automation_sim_footer),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                Text(
+                    stringResource(R.string.automation_sim_trigger) + ": " + triggerLabel(simTrigger),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(Modifier.padding(top = 4.dp)) {
+                    for (t in AutomationTrigger.entries) {
+                        OutlinedButton(
+                            modifier = Modifier.padding(end = 6.dp, top = 4.dp),
+                            onClick = {
+                                simTrigger = t
+                                simValue = ""
+                                simError = null
+                                simRequested = false
+                            },
+                        ) { Text(if (t == simTrigger) "● " + triggerLabel(t) else triggerLabel(t)) }
+                    }
+                }
+                OutlinedTextField(
+                    value = simValue,
+                    onValueChange = { simValue = it; simError = null; simRequested = false },
+                    singleLine = true,
+                    label = { Text(paramLabel(simTrigger)) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+                Button(
+                    modifier = Modifier.padding(top = 8.dp),
+                    onClick = {
+                        val candidate = AutomationEventSimulator.SimulatedEvent(simTrigger, simValue)
+                        val bad = AutomationEventSimulator.validateEvent(candidate)
+                        if (bad != null) {
+                            simError = errorText(bad)
+                            simRequested = false
+                        } else {
+                            simError = null
+                            simRequested = true
+                        }
+                    },
+                ) { Text(stringResource(R.string.automation_sim_check)) }
+
+                if (simError != null) {
+                    Text(simError!!, modifier = Modifier.padding(top = 8.dp))
+                }
+                if (simRequested) {
+                    if (rules.isEmpty()) {
+                        Text(
+                            stringResource(R.string.automation_sim_no_rules),
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    } else {
+                        // Recomputed from the CURRENT rule list, so editing or
+                        // switching a rule off is reflected without re-tapping.
+                        val preview = AutomationEventSimulator.preview(
+                            rules,
+                            AutomationEventSimulator.SimulatedEvent(simTrigger, simValue),
+                        )
+                        Text(
+                            stringResource(
+                                R.string.automation_sim_result,
+                                preview.matched.size,
+                                rules.size,
+                            ),
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                        for (row in preview.rows) {
+                            Text(
+                                (if (row.matched) "✓ " else "✗ ") + row.rule.name +
+                                    " — " + simReasonLabel(row.reason),
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
+                        Text(
+                            stringResource(R.string.automation_sim_no_action),
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                }
             }
         }
     }
