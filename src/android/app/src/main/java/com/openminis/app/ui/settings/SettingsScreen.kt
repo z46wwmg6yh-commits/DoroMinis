@@ -47,6 +47,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Handyman
@@ -150,6 +151,10 @@ fun SettingsScreen(
     onAgentTraceClick: () -> Unit = {},
     /** [Doro fusion / Rikka] Read-only artifacts snapshot center. */
     onArtifactsCenterClick: () -> Unit = {},
+    /** [Doro fusion / Ultra] Multi-agent settings (real dispatch fields). */
+    onMultiAgentClick: () -> Unit = {},
+    /** [Doro fusion / Ultra] Saved automation rules (no service, nothing runs). */
+    onAutomationRulesClick: () -> Unit = {},
     onAppearanceClick: () -> Unit = {},
     onLogsClick: () -> Unit = {},
     // T219-2: Mount External Folders entry. Default no-op for any caller
@@ -263,6 +268,22 @@ fun SettingsScreen(
                     title = stringResource(R.string.artifact_center_settings_title),
                     subtitle = stringResource(R.string.artifact_center_settings_subtitle),
                     onClick = onArtifactsCenterClick,
+                )
+                // [Doro fusion / Ultra] 多代理：并发/轮数/默认模型档/派发确认，全部接到真实派发路径。
+                SettingsItem(
+                    icon = Icons.Outlined.Groups,
+                    iconColor = Color(0xFF007AFF),
+                    title = stringResource(R.string.multi_agent_settings_title),
+                    subtitle = stringResource(R.string.multi_agent_settings_subtitle),
+                    onClick = onMultiAgentClick,
+                )
+                // [Doro fusion / Ultra] 条件自动化规则：只保存与校验，不注册服务、不自动执行。
+                SettingsItem(
+                    icon = Icons.Outlined.Schedule,
+                    iconColor = Color(0xFF007AFF),
+                    title = stringResource(R.string.automation_rules_settings_title),
+                    subtitle = stringResource(R.string.automation_rules_settings_subtitle),
+                    onClick = onAutomationRulesClick,
                     showDivider = false,
                 )
             }

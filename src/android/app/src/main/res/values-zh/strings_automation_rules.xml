@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Ultra 条件自动化] 只保存规则，不执行。 -->
+<resources>
+    <string name="automation_rules_settings_title">条件自动化规则</string>
+    <string name="automation_rules_settings_subtitle">带校验的触发器规则列表（不注册后台服务，不自动执行）</string>
+    <string name="automation_rules_title">条件自动化规则</string>
+    <string name="automation_rules_section_list">已保存的规则</string>
+    <string name="automation_rules_section_edit">新建或编辑规则</string>
+    <string name="automation_rules_footer">本页只保存规则。不注册后台服务、定时闹钟、通知监听或前台应用监听，不申请任何权限，也不会执行任何规则。规则目前只是你自己留存的一条笔记，等后续批次接入真实事件源再说。</string>
+    <string name="automation_rules_note">保存只写文本。新建或编辑后的规则一律先处于关闭状态，打开开关前会重新校验一遍。</string>
+    <string name="automation_rules_count">已启用：%1$s</string>
+    <string name="automation_rules_empty">还没有保存任何规则。</string>
+    <string name="automation_rules_edit">编辑</string>
+    <string name="automation_rules_delete">删除</string>
+    <string name="automation_rules_delete_confirm">再点一次确认删除</string>
+    <string name="automation_rules_name">规则名称</string>
+    <string name="automation_rules_trigger">触发条件</string>
+    <string name="automation_rules_action">要做的事（只是备注，不会被执行）</string>
+    <string name="automation_rules_add">添加规则</string>
+    <string name="automation_rules_save">保存修改</string>
+    <string name="automation_rules_cancel_edit">取消编辑</string>
+    <string name="automation_rules_saved">已保存</string>
+    <string name="automation_rules_trigger_time">每天固定时间</string>
+    <string name="automation_rules_trigger_wifi">连接 Wi-Fi</string>
+    <string name="automation_rules_trigger_charging">开始充电</string>
+    <string name="automation_rules_trigger_battery">电量水平</string>
+    <string name="automation_rules_trigger_screen">屏幕亮灭</string>
+    <string name="automation_rules_trigger_app">应用进入前台</string>
+    <string name="automation_rules_trigger_notification">收到通知</string>
+    <string name="automation_rules_param_time">时间，24 小时制 HH:MM</string>
+    <string name="automation_rules_param_wifi">Wi-Fi 名称（SSID）</string>
+    <string name="automation_rules_param_none">无需填写</string>
+    <string name="automation_rules_param_battery">电量百分比，1 到 100</string>
+    <string name="automation_rules_param_screen">on 或 off</string>
+    <string name="automation_rules_param_package">包名，例如 com.example.app</string>
+    <string name="automation_rules_param_notification">包名或关键词</string>
+    <string name="automation_rules_err_name_blank">请给规则起个名字。</string>
+    <string name="automation_rules_err_name_long">名字太长了，最多 40 个字符。</string>
+    <string name="automation_rules_err_param_required">这个触发条件需要填写取值。</string>
+    <string name="automation_rules_err_param_unexpected">这个触发条件不需要取值，请清空该栏。</string>
+    <string name="automation_rules_err_param_time">请用 24 小时制 HH:MM，例如 07:30。</string>
+    <string name="automation_rules_err_param_battery">请填 1 到 100 的整数。</string>
+    <string name="automation_rules_err_param_screen">请填 on 或 off。</string>
+    <string name="automation_rules_err_param_package">这看起来不像一个包名。</string>
+    <string name="automation_rules_err_action_long">备注太长了，最多 300 个字符。</string>
+    <string name="automation_rules_err_limit">最多只能保存 50 条规则。</string>
+    <string name="automation_rules_err_duplicate">已经有一条同名规则了。</string>
+    <string name="automation_rules_err_not_found">这条规则已经不在了。</string>
+    <string name="automation_rules_err_generic">这条规则不合法，没有保存。</string>
+</resources>

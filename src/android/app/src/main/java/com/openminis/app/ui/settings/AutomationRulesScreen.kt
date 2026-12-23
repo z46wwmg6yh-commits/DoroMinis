@@ -1,0 +1,235 @@
+package com.openminis.app.ui.settings
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.openminis.app.R
+import com.openminis.app.automation.AutomationRule
+import com.openminis.app.automation.AutomationRulePolicy
+import com.openminis.app.automation.AutomationRuleStore
+import com.openminis.app.automation.AutomationTrigger
+
+/**
+ * [Doro fusion / Ultra conditional automation] Single-page rule editor.
+ *
+ * This page stores rules and nothing else. It does NOT register a service or a
+ * listener, needs no permission, and does not run anything: a rule is a saved
+ * note until a future batch wires a real event source. The footer states that
+ * in the app itself rather than only in the code.
+ */
+@Composable
+fun AutomationRulesScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    var rules by remember { mutableStateOf(AutomationRuleStore.load(context)) }
+    var name by remember { mutableStateOf("") }
+    var trigger by remember { mutableStateOf(AutomationTrigger.TIME) }
+    var param by remember { mutableStateOf("") }
+    var actionNote by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var saved by remember { mutableStateOf(false) }
+    var editingId by remember { mutableStateOf<String?>(null) }
+    var pendingDelete by remember { mutableStateOf<String?>(null) }
+
+    fun errorText(e: AutomationRulePolicy.Error): String = when (e) {
+        AutomationRulePolicy.Error.NAME_BLANK -> context.getString(R.string.automation_rules_err_name_blank)
+        AutomationRulePolicy.Error.NAME_TOO_LONG -> context.getString(R.string.automation_rules_err_name_long)
+        AutomationRulePolicy.Error.PARAM_REQUIRED -> context.getString(R.string.automation_rules_err_param_required)
+        AutomationRulePolicy.Error.PARAM_UNEXPECTED -> context.getString(R.string.automation_rules_err_param_unexpected)
+        AutomationRulePolicy.Error.PARAM_INVALID_TIME -> context.getString(R.string.automation_rules_err_param_time)
+        AutomationRulePolicy.Error.PARAM_INVALID_BATTERY -> context.getString(R.string.automation_rules_err_param_battery)
+        AutomationRulePolicy.Error.PARAM_INVALID_SCREEN -> context.getString(R.string.automation_rules_err_param_screen)
+        AutomationRulePolicy.Error.PARAM_INVALID_PACKAGE -> context.getString(R.string.automation_rules_err_param_package)
+        AutomationRulePolicy.Error.ACTION_TOO_LONG -> context.getString(R.string.automation_rules_err_action_long)
+        AutomationRulePolicy.Error.LIMIT_REACHED -> context.getString(R.string.automation_rules_err_limit)
+        AutomationRulePolicy.Error.DUPLICATE_NAME -> context.getString(R.string.automation_rules_err_duplicate)
+        AutomationRulePolicy.Error.NOT_FOUND -> context.getString(R.string.automation_rules_err_not_found)
+        else -> context.getString(R.string.automation_rules_err_generic)
+    }
+
+    fun triggerLabel(t: AutomationTrigger): String = context.getString(
+        when (t) {
+            AutomationTrigger.TIME -> R.string.automation_rules_trigger_time
+            AutomationTrigger.WIFI -> R.string.automation_rules_trigger_wifi
+            AutomationTrigger.CHARGING -> R.string.automation_rules_trigger_charging
+            AutomationTrigger.BATTERY_LEVEL -> R.string.automation_rules_trigger_battery
+            AutomationTrigger.SCREEN -> R.string.automation_rules_trigger_screen
+            AutomationTrigger.FOREGROUND_APP -> R.string.automation_rules_trigger_app
+            AutomationTrigger.NOTIFICATION -> R.string.automation_rules_trigger_notification
+        },
+    )
+
+    fun paramLabel(t: AutomationTrigger): String = context.getString(
+        when (t) {
+            AutomationTrigger.TIME -> R.string.automation_rules_param_time
+            AutomationTrigger.WIFI -> R.string.automation_rules_param_wifi
+            AutomationTrigger.CHARGING -> R.string.automation_rules_param_none
+            AutomationTrigger.BATTERY_LEVEL -> R.string.automation_rules_param_battery
+            AutomationTrigger.SCREEN -> R.string.automation_rules_param_screen
+            AutomationTrigger.FOREGROUND_APP -> R.string.automation_rules_param_package
+            AutomationTrigger.NOTIFICATION -> R.string.automation_rules_param_notification
+        },
+    )
+
+    fun clearForm() {
+        name = ""
+        param = ""
+        actionNote = ""
+        editingId = null
+    }
+
+    SettingsScaffold(title = stringResource(R.string.automation_rules_title), onBack = onBack) {
+        SettingsSection(
+            header = stringResource(R.string.automation_rules_section_list),
+            footer = stringResource(R.string.automation_rules_footer),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                Text(stringResource(R.string.automation_rules_count, AutomationRulePolicy.summary(rules)))
+                if (rules.isEmpty()) {
+                    Text(stringResource(R.string.automation_rules_empty), modifier = Modifier.padding(top = 8.dp))
+                }
+                for (rule in rules) {
+                    Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(rule.name)
+                                Text(
+                                    triggerLabel(rule.trigger) +
+                                        (if (rule.param.isBlank()) "" else " · " + rule.param),
+                                )
+                                if (rule.actionNote.isNotBlank()) Text(rule.actionNote)
+                            }
+                            Switch(
+                                checked = rule.enabled,
+                                onCheckedChange = { want ->
+                                    val out = AutomationRuleStore.setEnabled(context, rule.id, want)
+                                    if (out.ok) {
+                                        rules = out.rules
+                                        error = null
+                                    } else {
+                                        error = out.error?.let { errorText(it) }
+                                    }
+                                },
+                            )
+                        }
+                        Row(Modifier.padding(top = 4.dp)) {
+                            OutlinedButton(
+                                onClick = {
+                                    editingId = rule.id
+                                    name = rule.name
+                                    trigger = rule.trigger
+                                    param = rule.param
+                                    actionNote = rule.actionNote
+                                    saved = false
+                                    error = null
+                                },
+                            ) { Text(stringResource(R.string.automation_rules_edit)) }
+                            if (pendingDelete == rule.id) {
+                                Button(
+                                    modifier = Modifier.padding(start = 8.dp),
+                                    onClick = {
+                                        val out = AutomationRuleStore.remove(context, rule.id)
+                                        rules = out.rules
+                                        pendingDelete = null
+                                        error = if (out.ok) null else out.error?.let { errorText(it) }
+                                        if (editingId == rule.id) clearForm()
+                                    },
+                                ) { Text(stringResource(R.string.automation_rules_delete_confirm)) }
+                            } else {
+                                OutlinedButton(
+                                    modifier = Modifier.padding(start = 8.dp),
+                                    onClick = { pendingDelete = rule.id },
+                                ) { Text(stringResource(R.string.automation_rules_delete)) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        SettingsSection(header = stringResource(R.string.automation_rules_section_edit)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it; saved = false; error = null },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.automation_rules_name)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    stringResource(R.string.automation_rules_trigger) + ": " + triggerLabel(trigger),
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                Row(Modifier.padding(top = 4.dp)) {
+                    for (t in AutomationTrigger.entries) {
+                        OutlinedButton(
+                            modifier = Modifier.padding(end = 6.dp, top = 4.dp),
+                            onClick = { trigger = t; param = ""; saved = false; error = null },
+                        ) { Text(if (t == trigger) "● " + triggerLabel(t) else triggerLabel(t)) }
+                    }
+                }
+                OutlinedTextField(
+                    value = param,
+                    onValueChange = { param = it; saved = false; error = null },
+                    singleLine = true,
+                    label = { Text(paramLabel(trigger)) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+                OutlinedTextField(
+                    value = actionNote,
+                    onValueChange = { actionNote = it; saved = false; error = null },
+                    label = { Text(stringResource(R.string.automation_rules_action)) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+                if (error != null) Text(error!!, modifier = Modifier.padding(top = 8.dp))
+                if (saved) Text(stringResource(R.string.automation_rules_saved), modifier = Modifier.padding(top = 8.dp))
+                Button(
+                    modifier = Modifier.padding(top = 8.dp),
+                    onClick = {
+                        val id = editingId
+                        val out = if (id == null) {
+                            AutomationRuleStore.add(context, name, trigger, param, actionNote)
+                        } else {
+                            AutomationRuleStore.update(context, id, name, trigger, param, actionNote)
+                        }
+                        if (out.ok) {
+                            rules = out.rules
+                            clearForm()
+                            error = null
+                            saved = true
+                        } else {
+                            error = out.error?.let { errorText(it) }
+                        }
+                    },
+                ) {
+                    Text(
+                        if (editingId == null) stringResource(R.string.automation_rules_add)
+                        else stringResource(R.string.automation_rules_save),
+                    )
+                }
+                if (editingId != null) {
+                    OutlinedButton(
+                        modifier = Modifier.padding(top = 8.dp),
+                        onClick = { clearForm(); error = null; saved = false },
+                    ) { Text(stringResource(R.string.automation_rules_cancel_edit)) }
+                }
+                Text(stringResource(R.string.automation_rules_note), modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+    }
+}

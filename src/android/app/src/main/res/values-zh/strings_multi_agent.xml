@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Ultra 多代理] 真实生效的子代理派发字段设置。 -->
+<resources>
+    <string name="multi_agent_settings_title">多代理</string>
+    <string name="multi_agent_settings_subtitle">子代理并发上限、轮数上限、默认模型档与派发确认</string>
+    <string name="multi_agent_title">多代理</string>
+    <string name="multi_agent_section_limits">限制</string>
+    <string name="multi_agent_section_model">默认模型档</string>
+    <string name="multi_agent_section_confirm">派发确认</string>
+    <string name="multi_agent_child_jobs">每个会话的并发子代理数</string>
+    <string name="multi_agent_child_jobs_hint">1 到 6 的整数。与「运行限制」页共用同一个配置，超出的派发会排队而不是直接开始。</string>
+    <string name="multi_agent_turns">单个子代理的工具轮数上限</string>
+    <string name="multi_agent_turns_hint">3 到 500 的整数。对之后新开始的子代理生效，并且会写进它收到的任务说明。</string>
+    <string name="multi_agent_choice">自动档子代理用哪个模型</string>
+    <string name="multi_agent_choice_auto">自动（由模型自己决定）</string>
+    <string name="multi_agent_choice_same">跟随本会话</string>
+    <string name="multi_agent_choice_default">默认模型组</string>
+    <string name="multi_agent_choice_sub">轻量模型组</string>
+    <string name="multi_agent_choice_hint">只对没有固定模型组的子代理生效，固定了模型组的仍然以它为准。选自动就是原有行为：每次由主模型按任务挑。</string>
+    <string name="multi_agent_confirm_switch">派发子代理前先问我</string>
+    <string name="multi_agent_confirm_hint">复用提问工具那张确认卡。只有用户明确点允许才会真正派发；拒绝、超时、关闭或按停止都算未批准，不会启动。已批准并排队的派发不会重复询问。默认关闭。</string>
+    <string name="multi_agent_footer">这些设置在真实派发路径上生效。本页不新增数据库表、不注册后台服务，也不会自己调用任何模型。</string>
+    <string name="multi_agent_invalid">并发数需为 1 到 6，轮数上限需为 3 到 500。</string>
+    <string name="multi_agent_spawn_confirm_question">要启动子代理 %1$s，任务：%2$s</string>
+    <string name="multi_agent_spawn_confirm_impact">子代理会立刻开始自己的模型调用与工具循环：会花掉一次完整模型运行，并且可能读写文件、浏览网页或执行命令（取决于已开启的工具）。</string>
+</resources>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Ultra conditional automation] Saved rules only: nothing runs. -->
+<resources>
+    <string name="automation_rules_settings_title">Automation rules</string>
+    <string name="automation_rules_settings_subtitle">Saved trigger rules with validation (no service, nothing runs automatically)</string>
+    <string name="automation_rules_title">Automation rules</string>
+    <string name="automation_rules_section_list">Saved rules</string>
+    <string name="automation_rules_section_edit">New or edited rule</string>
+    <string name="automation_rules_footer">This page only saves rules. No background service, alarm, notification listener or foreground app monitor is registered, no permission is requested, and no rule is executed. A rule is a note you keep until a later build wires a real event source.</string>
+    <string name="automation_rules_note">Saving stores text only. A new or edited rule always starts switched off; turning it on checks the rule again first.</string>
+    <string name="automation_rules_count">Enabled: %1$s</string>
+    <string name="automation_rules_empty">No rules saved yet.</string>
+    <string name="automation_rules_edit">Edit</string>
+    <string name="automation_rules_delete">Delete</string>
+    <string name="automation_rules_delete_confirm">Tap again to delete</string>
+    <string name="automation_rules_name">Rule name</string>
+    <string name="automation_rules_trigger">Trigger</string>
+    <string name="automation_rules_action">What should happen (your note, never executed)</string>
+    <string name="automation_rules_add">Add rule</string>
+    <string name="automation_rules_save">Save changes</string>
+    <string name="automation_rules_cancel_edit">Cancel edit</string>
+    <string name="automation_rules_saved">Saved</string>
+    <string name="automation_rules_trigger_time">Time of day</string>
+    <string name="automation_rules_trigger_wifi">Wi-Fi network</string>
+    <string name="automation_rules_trigger_charging">Charging started</string>
+    <string name="automation_rules_trigger_battery">Battery level</string>
+    <string name="automation_rules_trigger_screen">Screen on or off</string>
+    <string name="automation_rules_trigger_app">App in foreground</string>
+    <string name="automation_rules_trigger_notification">Notification</string>
+    <string name="automation_rules_param_time">Time, 24 hour HH:MM</string>
+    <string name="automation_rules_param_wifi">Wi-Fi name (SSID)</string>
+    <string name="automation_rules_param_none">No value needed</string>
+    <string name="automation_rules_param_battery">Battery percent, 1 to 100</string>
+    <string name="automation_rules_param_screen">on or off</string>
+    <string name="automation_rules_param_package">Package name, e.g. com.example.app</string>
+    <string name="automation_rules_param_notification">Package name or keyword</string>
+    <string name="automation_rules_err_name_blank">Give the rule a name.</string>
+    <string name="automation_rules_err_name_long">The name is too long, 40 characters at most.</string>
+    <string name="automation_rules_err_param_required">This trigger needs a value.</string>
+    <string name="automation_rules_err_param_unexpected">This trigger takes no value. Clear the field.</string>
+    <string name="automation_rules_err_param_time">Use 24 hour HH:MM, for example 07:30.</string>
+    <string name="automation_rules_err_param_battery">Use a whole number from 1 to 100.</string>
+    <string name="automation_rules_err_param_screen">Write on or off.</string>
+    <string name="automation_rules_err_param_package">That does not look like a package name.</string>
+    <string name="automation_rules_err_action_long">The note is too long, 300 characters at most.</string>
+    <string name="automation_rules_err_limit">At most 50 rules can be saved.</string>
+    <string name="automation_rules_err_duplicate">Another rule already uses that name.</string>
+    <string name="automation_rules_err_not_found">That rule no longer exists.</string>
+    <string name="automation_rules_err_generic">This rule is not valid and was not saved.</string>
+</resources>

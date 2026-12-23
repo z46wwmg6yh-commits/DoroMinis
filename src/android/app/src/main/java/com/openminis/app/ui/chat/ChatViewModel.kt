@@ -2853,7 +2853,8 @@ class ChatViewModel(
             try {
                 val childVm = withContext(Dispatchers.Main) {
                     createChildViewModel(
-                        childId, parentSid, toolId, job.id, subAgent, hr.MAX_TURNS, title,
+                        childId, parentSid, toolId, job.id, subAgent,
+                        com.openminis.app.data.MultiAgentPrefs.maxTurns(context), title,
                     )
                 }
                 registry.markRunning(job.id, childId) {
@@ -14602,6 +14603,29 @@ class ChatViewModel(
             }
         val overTurnAllowance = !fromQueue && priorDelegates >= hr.MAX_PER_ASSISTANT_TURN
 
+        // [Doro fusion / Ultra multi-agent] 派发确认：默认关闭；开启后每次真实派发前弹宿主确认卡，
+        // 只有用户点允许才继续；超时/关闭/停止/拒绝都按未批准处理。队列重入不再重复询问。
+        if (com.openminis.app.agent.MultiAgentPolicy.confirmRequired(
+                com.openminis.app.data.MultiAgentPrefs.spawnConfirm(context),
+                fromQueue,
+            )
+        ) {
+            val approved = com.openminis.app.agent.jobs.MultiAgentDispatch.confirmSpawn(
+                context = context,
+                parentSessionId = parentSid,
+                toolId = toolId,
+                agentName = subAgent.name,
+                task = args.task,
+            )
+            if (!approved) {
+                return reject(
+                    "user_denied",
+                    "The user did not approve starting this sub agent. Do not retry this delegation; " +
+                        "continue without it or ask in plain text first.",
+                )
+            }
+        }
+
         // [T-sub-agents-queue] Over either limit the call is QUEUED, not
         // refused, and it returns AT ONCE.
         //
@@ -14742,7 +14766,7 @@ class ChatViewModel(
             ).also {
                 it.helperConfig = com.openminis.app.agent.jobs.HelperConfig(
                     parentSessionId = parentSid, parentToolUseId = toolId, jobId = job.id,
-                    maxTurns = hr.MAX_TURNS, title = title, tierUsed = resolution.tierUsed,
+                    maxTurns = com.openminis.app.data.MultiAgentPrefs.maxTurns(context), title = title, tierUsed = resolution.tierUsed,
                     // [T-sub-agents-v1] Identity + the user's own instructions
                     // for this definition; the built-in carries none.
                     agentName = subAgent.name.takeIf { !subAgent.isBuiltIn },

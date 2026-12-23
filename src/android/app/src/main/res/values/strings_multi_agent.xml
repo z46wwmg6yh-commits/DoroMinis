@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Ultra multi-agent] Settings for real sub agent dispatch fields. -->
+<resources>
+    <string name="multi_agent_settings_title">Multi-agent</string>
+    <string name="multi_agent_settings_subtitle">Concurrency, round cap, default model tier and dispatch confirmation for sub agents</string>
+    <string name="multi_agent_title">Multi-agent</string>
+    <string name="multi_agent_section_limits">Limits</string>
+    <string name="multi_agent_section_model">Default model tier</string>
+    <string name="multi_agent_section_confirm">Dispatch confirmation</string>
+    <string name="multi_agent_child_jobs">Concurrent sub agents per conversation</string>
+    <string name="multi_agent_child_jobs_hint">Whole number from 1 to 6. Shared with the Runtime limits page; extra delegations queue instead of starting.</string>
+    <string name="multi_agent_turns">Tool round cap per sub agent</string>
+    <string name="multi_agent_turns_hint">Whole number from 3 to 500. Applied to the next sub agent run that starts, and quoted in its brief.</string>
+    <string name="multi_agent_choice">Which model an Auto sub agent runs on</string>
+    <string name="multi_agent_choice_auto">Auto (the model decides)</string>
+    <string name="multi_agent_choice_same">Same as this chat</string>
+    <string name="multi_agent_choice_default">Default model group</string>
+    <string name="multi_agent_choice_sub">Light model group</string>
+    <string name="multi_agent_choice_hint">Only used for a sub agent that pins no Model Group: a pinned group still wins. Auto keeps the existing behaviour, where the delegating model picks per task.</string>
+    <string name="multi_agent_confirm_switch">Ask me before a sub agent starts</string>
+    <string name="multi_agent_confirm_hint">Uses the same confirmation card as the ask tool. Only an explicit allow starts the sub agent; deny, timeout, dismiss or Stop means it is not started. A queued delegation that was already allowed is not asked again. Off by default.</string>
+    <string name="multi_agent_footer">These settings are read on the real delegation path. Nothing here adds a new database table or a background service, and nothing calls a model by itself.</string>
+    <string name="multi_agent_invalid">Sub agents must be 1 to 6 and the round cap must be 3 to 500.</string>
+    <string name="multi_agent_spawn_confirm_question">Start a sub agent %1$s with this task: %2$s</string>
+    <string name="multi_agent_spawn_confirm_impact">The sub agent runs its own model calls and tool loop right away. It costs a full model run and may read files, browse or run commands depending on the tools enabled.</string>
+</resources>

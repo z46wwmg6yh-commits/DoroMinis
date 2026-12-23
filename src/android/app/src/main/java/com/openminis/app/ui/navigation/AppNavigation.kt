@@ -191,6 +191,10 @@ object Routes {
     const val AGENT_TRACE = "agent_trace"
     /** [Doro fusion / Rikka] Read-only artifacts snapshot center. */
     const val ARTIFACTS_CENTER = "artifacts_center"
+    /** [Doro fusion / Ultra] Multi-agent settings (real dispatch fields). */
+    const val MULTI_AGENT = "multi_agent"
+    /** [Doro fusion / Ultra] Saved automation rules (no service, nothing runs). */
+    const val AUTOMATION_RULES = "automation_rules"
     const val WORKFLOWS = "workflows"
     /** [P4/hub] Device hub (nanoMuse) settings. */
     const val HUB = "device_hub"
@@ -725,6 +729,8 @@ fun AppNavigation(
                 onPluginCatalogClick = { navController.safeNavigate(Routes.PLUGIN_CATALOG) },
                 onAgentTraceClick = { navController.safeNavigate(Routes.AGENT_TRACE) },
                 onArtifactsCenterClick = { navController.safeNavigate(Routes.ARTIFACTS_CENTER) },
+                onMultiAgentClick = { navController.safeNavigate(Routes.MULTI_AGENT) },
+                onAutomationRulesClick = { navController.safeNavigate(Routes.AUTOMATION_RULES) },
                 onAppearanceClick = { navController.safeNavigate(Routes.APPEARANCE) },
                 onBackgroundClick = { navController.safeNavigate(Routes.BACKGROUND) },
                 onLogsClick = { navController.safeNavigate(Routes.LOGS) },
@@ -1534,6 +1540,18 @@ fun AppNavigation(
 
         composable(Routes.ARTIFACTS_CENTER) {
             com.openminis.app.ui.settings.ArtifactsScreen(
+                onBack = { navController.safePopBackStack() },
+            )
+        }
+
+        composable(Routes.MULTI_AGENT) {
+            com.openminis.app.ui.settings.MultiAgentSettingsScreen(
+                onBack = { navController.safePopBackStack() },
+            )
+        }
+
+        composable(Routes.AUTOMATION_RULES) {
+            com.openminis.app.ui.settings.AutomationRulesScreen(
                 onBack = { navController.safePopBackStack() },
             )
         }
