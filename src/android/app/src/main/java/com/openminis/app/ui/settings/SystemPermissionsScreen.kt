@@ -6,7 +6,9 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -141,6 +143,147 @@ fun SystemPermissionsScreen(onBack: () -> Unit) {
                     onClick = { openAccessibilitySettings(context) },
                     showDivider = false,
                 )
+            }
+
+            // [Doro fusion / Ultra skill recording] Policy-only foundation:
+            // default off plus a per-app allowlist. Nothing in this section
+            // captures a screen or replays a step; the check row only reads the
+            // current foreground package name from the accessibility service.
+            var recordingPolicy by remember {
+                mutableStateOf(SkillRecordingPrefs.load(context))
+            }
+            var recordingPkgInput by remember { mutableStateOf("") }
+            var recordingMsg by remember { mutableStateOf<String?>(null) }
+            var recordingCheck by remember { mutableStateOf<String?>(null) }
+            SettingsSection(
+                header = stringResource(R.string.skill_record_section),
+                footer = stringResource(R.string.skill_record_footer),
+            ) {
+                SettingsSwitchRow(
+                    icon = Icons.Outlined.RecordVoiceOver,
+                    title = stringResource(R.string.skill_record_toggle),
+                    subtitle = stringResource(R.string.skill_record_toggle_sub),
+                    checked = recordingPolicy.enabled,
+                    onCheckedChange = { on ->
+                        val next = recordingPolicy.copy(enabled = on)
+                        recordingPolicy = next
+                        val ok = SkillRecordingPrefs.save(context, next)
+                        recordingMsg = context.getString(
+                            if (ok) R.string.skill_record_saved
+                            else R.string.skill_record_save_failed,
+                        )
+                        recordingCheck = null
+                    },
+                    showDivider = false,
+                )
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Text(stringResource(R.string.skill_record_allowlist_title))
+                    if (recordingPolicy.packages.isEmpty()) {
+                        Text(
+                            stringResource(R.string.skill_record_allowlist_empty),
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    } else {
+                        for (pkg in recordingPolicy.packages.sorted()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(pkg, modifier = Modifier.weight(1f))
+                                OutlinedButton(
+                                    onClick = {
+                                        val next = recordingPolicy.copy(
+                                            packages = recordingPolicy.packages - pkg,
+                                        )
+                                        recordingPolicy = next
+                                        val ok = SkillRecordingPrefs.save(context, next)
+                                        recordingMsg = context.getString(
+                                            if (ok) R.string.skill_record_saved
+                                            else R.string.skill_record_save_failed,
+                                        )
+                                        recordingCheck = null
+                                    },
+                                ) { Text(stringResource(R.string.skill_record_package_remove)) }
+                            }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = recordingPkgInput,
+                        onValueChange = {
+                            recordingPkgInput = it
+                            recordingMsg = null
+                            recordingCheck = null
+                        },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.skill_record_package_input)) },
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    )
+                    Text(
+                        stringResource(R.string.skill_record_package_hint),
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                    Row(Modifier.padding(top = 8.dp)) {
+                        Button(
+                            onClick = {
+                                if (!SkillRecordingPolicy.isAllowedPackage(recordingPkgInput)) {
+                                    recordingMsg = context.getString(
+                                        R.string.skill_record_package_invalid,
+                                    )
+                                    return@Button
+                                }
+                                val next = recordingPolicy.copy(
+                                    packages = SkillRecordingPolicy.sanitizePackages(
+                                        recordingPolicy.packages + recordingPkgInput,
+                                    ),
+                                )
+                                recordingPolicy = next
+                                val ok = SkillRecordingPrefs.save(context, next)
+                                recordingMsg = context.getString(
+                                    if (ok) R.string.skill_record_saved
+                                    else R.string.skill_record_save_failed,
+                                )
+                                recordingPkgInput = ""
+                                recordingCheck = null
+                            },
+                        ) { Text(stringResource(R.string.skill_record_package_add)) }
+                    }
+                    Row(Modifier.padding(top = 8.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                val service = runCatching {
+                                    MinisAccessibilityService.getInstance()
+                                }.getOrNull()
+                                val pkg = runCatching {
+                                    service?.foregroundPackage()?.first
+                                }.getOrNull()
+                                val decision = SkillRecordingPolicy.canRecord(
+                                    recordingPolicy,
+                                    pkg,
+                                )
+                                recordingCheck = if (decision.allowed) {
+                                    context.getString(
+                                        R.string.skill_record_check_allowed,
+                                        decision.foregroundPackage.orEmpty(),
+                                    )
+                                } else {
+                                    context.getString(
+                                        R.string.skill_record_check_blocked,
+                                        decision.blockers.joinToString("; ") {
+                                            context.getString(skillRecordBlockerLabel(it))
+                                        },
+                                    )
+                                }
+                                recordingMsg = null
+                            },
+                        ) { Text(stringResource(R.string.skill_record_check)) }
+                    }
+                    if (recordingMsg != null) {
+                        Text(recordingMsg!!, modifier = Modifier.padding(top = 8.dp))
+                    }
+                    if (recordingCheck != null) {
+                        Text(recordingCheck!!, modifier = Modifier.padding(top = 8.dp))
+                    }
+                }
             }
 
             // [T-assist-screenshot] 助理唤起时是否附带当前屏幕截图。
@@ -415,4 +558,15 @@ private fun openAccessibilitySettings(context: Context) {
             )
         } catch (_: Throwable) {}
     }
+}
+
+/** [Doro fusion / Ultra skill recording] Blocker code -> string resource. */
+private fun skillRecordBlockerLabel(b: SkillRecordingPolicy.Blocker): Int = when (b) {
+    SkillRecordingPolicy.Blocker.DISABLED -> R.string.skill_record_blocker_disabled
+    SkillRecordingPolicy.Blocker.EMPTY_ALLOWLIST -> R.string.skill_record_blocker_empty_allowlist
+    SkillRecordingPolicy.Blocker.NO_FOREGROUND_PACKAGE -> R.string.skill_record_blocker_no_foreground
+    SkillRecordingPolicy.Blocker.PACKAGE_NOT_ALLOWED ->
+        R.string.skill_record_blocker_package_not_allowed
+    SkillRecordingPolicy.Blocker.NO_STEPS -> R.string.skill_record_blocker_no_steps
+    SkillRecordingPolicy.Blocker.STEP_LIMIT -> R.string.skill_record_blocker_step_limit
 }

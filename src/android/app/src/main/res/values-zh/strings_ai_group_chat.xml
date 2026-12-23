@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro 融合 / Ultra AI 群聊] 仅本地设置切片：成员名单、轮次顺序与发起门，不含执行。 -->
+<resources>
+    <string name="group_chat_section">AI 群聊（本地设置，未接入执行）</string>
+    <string name="group_chat_footer">这里只是本地配置与预览：本页不会创建会话、不会给任何成员发送提示词、不会调用模型、不会消耗 token。群聊目前还不可用——保存只把设置记录写进应用私有存储，下面的发起条件校验也只读取这条记录和本机的子代理名单。</string>
+    <string name="group_chat_enable">启用 AI 群聊设置</string>
+    <string name="group_chat_enable_hint">默认关闭。打开只是允许保存成员名单、轮次顺序和做发起条件校验，它自己不会启动任何东西。</string>
+    <string name="group_chat_members">成员（取自真实子代理名单）</string>
+    <string name="group_chat_members_hint">从上面的名单里选 %1$d 到 %2$d 个子代理。少于 %1$d 个会被发起门拦住。</string>
+    <string name="group_chat_member_add">加入</string>
+    <string name="group_chat_member_remove">移除</string>
+    <string name="group_chat_too_many">最多只能选 %1$d 个成员。</string>
+    <string name="group_chat_strategy">轮次顺序</string>
+    <string name="group_chat_strategy_hint">只决定本地预览里谁先谁后。只是顺序：不会启动任何成员，也不会发送任何一轮。</string>
+    <string name="group_chat_strategy_sequential">顺序</string>
+    <string name="group_chat_strategy_rotate">轮换起始</string>
+    <string name="group_chat_strategy_random">每轮随机</string>
+    <string name="group_chat_rounds">轮数</string>
+    <string name="group_chat_rounds_hint">%1$d 到 %2$d 的整数。</string>
+    <string name="group_chat_seed">随机种子</string>
+    <string name="group_chat_seed_hint">0 到 9999999999 的整数。只有「每轮随机」会用到它，同一个种子会得到完全相同的顺序。</string>
+    <string name="group_chat_invalid">轮数必须是 1 到 12，种子必须是 0 到 9999999999。</string>
+    <string name="group_chat_saved">群聊设置已保存在本机。</string>
+    <string name="group_chat_save_failed">群聊设置保存失败。</string>
+    <string name="group_chat_check">校验发起条件（不会发送任何内容）</string>
+    <string name="group_chat_gate_ok">本次本地校验通过，发起门为开。没有启动任何东西。</string>
+    <string name="group_chat_gate_blocked">发起门未通过：</string>
+    <string name="group_chat_plan_summary">本地预览：%1$d 个成员，共 %2$d 个发言位。</string>
+    <string name="group_chat_turn_line">第 %1$d 轮 · 第 %2$d 位 · %3$s</string>
+    <string name="group_chat_plan_truncated">只显示前 36 个发言位，共 %1$d 个。</string>
+    <string name="group_chat_blocker_disabled">AI 群聊设置开关是关闭的。</string>
+    <string name="group_chat_blocker_too_few">选中的真实成员少于 2 个。</string>
+    <string name="group_chat_blocker_too_many">配置的成员超过 6 个。</string>
+    <string name="group_chat_blocker_unknown">至少有一个选中的成员已经不在子代理名单里。</string>
+    <string name="group_chat_blocker_bad_rounds">轮数不在 1 到 12 之间。</string>
+</resources>

@@ -39,6 +39,15 @@ import com.openminis.app.data.MultiAgentPrefs
  *
  * Defaults are the host defaults (concurrency 3, 500 turns, AUTO, confirmation
  * off), so opening this page and saving nothing changes nothing.
+ *
+ * [Doro fusion / Ultra AI group chat] A fifth, SEPARATE section stores the AI
+ * group chat settings (off by default): real members picked from the sub agent
+ * roster above, a turn order, a round cap and a shuffle seed. It also runs an
+ * explicit initiation gate and renders the local speaker preview. It is local
+ * settings only: **execution is not wired** - no session is created, no prompt
+ * is sent, no model is called, so the group chat is not available yet. The
+ * group chat section shares nothing with the four dispatch fields above and
+ * cannot change them.
  */
 @Composable
 fun MultiAgentSettingsScreen(onBack: () -> Unit) {
@@ -51,6 +60,55 @@ fun MultiAgentSettingsScreen(onBack: () -> Unit) {
     var confirm by remember { mutableStateOf(MultiAgentPrefs.spawnConfirm(context)) }
     var error by remember { mutableStateOf<String?>(null) }
     var saved by remember { mutableStateOf(false) }
+
+    // ---- [Doro fusion / Ultra AI group chat] local settings state ----
+    // The member list is the REAL sub agent roster, read from the same
+    // repository the Sub Agents page edits. Nothing here mutates it.
+    val agentRepo = remember { (context.applicationContext as MinisApp).providerRepository }
+    val roster = agentRepo.subAgents
+    val storedGroupChat = remember { GroupChatPrefs.load(context) }
+    var gcEnabled by remember { mutableStateOf(storedGroupChat.enabled) }
+    var gcMembers by remember { mutableStateOf(storedGroupChat.memberIds) }
+    var gcStrategy by remember { mutableStateOf(storedGroupChat.strategy) }
+    var gcRounds by remember { mutableStateOf(storedGroupChat.rounds.toString()) }
+    var gcSeed by remember { mutableStateOf(storedGroupChat.seed.toString()) }
+    var gcGate by remember { mutableStateOf<GroupChatPolicy.Gate?>(null) }
+    var gcPlan by remember { mutableStateOf<List<GroupChatPolicy.SpeakerTurn>>(emptyList()) }
+    var gcMessage by remember { mutableStateOf<String?>(null) }
+
+    fun gcStrategyLabel(s: GroupChatPolicy.TurnStrategy): Int = when (s) {
+        GroupChatPolicy.TurnStrategy.SEQUENTIAL -> R.string.group_chat_strategy_sequential
+        GroupChatPolicy.TurnStrategy.ROTATE -> R.string.group_chat_strategy_rotate
+        GroupChatPolicy.TurnStrategy.RANDOM_ORDER -> R.string.group_chat_strategy_random
+    }
+
+    fun gcBlockerLabel(b: GroupChatPolicy.Blocker): Int = when (b) {
+        GroupChatPolicy.Blocker.DISABLED -> R.string.group_chat_blocker_disabled
+        GroupChatPolicy.Blocker.TOO_FEW_MEMBERS -> R.string.group_chat_blocker_too_few
+        GroupChatPolicy.Blocker.TOO_MANY_MEMBERS -> R.string.group_chat_blocker_too_many
+        GroupChatPolicy.Blocker.UNKNOWN_MEMBER -> R.string.group_chat_blocker_unknown
+        GroupChatPolicy.Blocker.BAD_ROUNDS -> R.string.group_chat_blocker_bad_rounds
+    }
+
+    /** Current form values as a config, or null when rounds / seed do not parse. */
+    fun gcConfig(): GroupChatPolicy.Config? {
+        val r = GroupChatPolicy.parseRounds(gcRounds) ?: return null
+        val s = GroupChatPolicy.parseSeed(gcSeed) ?: return null
+        return GroupChatPolicy.Config(
+            enabled = gcEnabled,
+            memberIds = gcMembers,
+            strategy = gcStrategy,
+            rounds = r,
+            seed = s,
+        )
+    }
+
+    /** Drop a stale gate / preview whenever an input changes. */
+    fun gcClearPreview() {
+        gcGate = null
+        gcPlan = emptyList()
+        gcMessage = null
+    }
 
     fun choiceLabel(c: SubAgentModelChoice?): String = context.getString(
         when (c) {
@@ -153,6 +211,216 @@ fun MultiAgentSettingsScreen(onBack: () -> Unit) {
                         saved = true
                     },
                 ) { Text(stringResource(R.string.client_compat_save)) }
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // [Doro fusion / Ultra AI group chat] Local settings + start gate.
+        // No execution: nothing below creates a session, sends a prompt or
+        // calls a model. The gate and the plan are local read-only checks.
+        // ------------------------------------------------------------------
+        SettingsSection(
+            header = stringResource(R.string.group_chat_section),
+            footer = stringResource(R.string.group_chat_footer),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.group_chat_enable), modifier = Modifier.weight(1f))
+                    Switch(
+                        checked = gcEnabled,
+                        onCheckedChange = { gcEnabled = it; gcClearPreview() },
+                    )
+                }
+                Text(
+                    stringResource(R.string.group_chat_enable_hint),
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+
+                Text(
+                    stringResource(R.string.group_chat_members),
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+                Text(
+                    stringResource(
+                        R.string.group_chat_members_hint,
+                        GroupChatPolicy.MIN_MEMBERS,
+                        GroupChatPolicy.MAX_MEMBERS,
+                    ),
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                for (def in roster) {
+                    val picked = def.id in gcMembers
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            (if (picked) "● " else "") + def.displayName(context),
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlinedButton(
+                            onClick = {
+                                if (picked) {
+                                    gcMembers = gcMembers.filter { it != def.id }
+                                    gcClearPreview()
+                                } else if (gcMembers.size >= GroupChatPolicy.MAX_MEMBERS) {
+                                    gcGate = null
+                                    gcPlan = emptyList()
+                                    gcMessage = context.getString(
+                                        R.string.group_chat_too_many,
+                                        GroupChatPolicy.MAX_MEMBERS,
+                                    )
+                                } else {
+                                    gcMembers = gcMembers + def.id
+                                    gcClearPreview()
+                                }
+                            },
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (picked) R.string.group_chat_member_remove
+                                    else R.string.group_chat_member_add,
+                                ),
+                            )
+                        }
+                    }
+                }
+
+                Text(
+                    stringResource(R.string.group_chat_strategy),
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+                Row(Modifier.padding(top = 4.dp)) {
+                    val strategies = listOf(
+                        GroupChatPolicy.TurnStrategy.SEQUENTIAL,
+                        GroupChatPolicy.TurnStrategy.ROTATE,
+                        GroupChatPolicy.TurnStrategy.RANDOM_ORDER,
+                    )
+                    for (s in strategies) {
+                        OutlinedButton(
+                            modifier = Modifier.padding(end = 6.dp, top = 4.dp),
+                            onClick = { gcStrategy = s; gcClearPreview() },
+                        ) {
+                            Text(
+                                (if (s == gcStrategy) "● " else "") +
+                                    context.getString(gcStrategyLabel(s)),
+                            )
+                        }
+                    }
+                }
+                Text(
+                    stringResource(R.string.group_chat_strategy_hint),
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+
+                OutlinedTextField(
+                    value = gcRounds,
+                    onValueChange = { gcRounds = it; gcClearPreview() },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.group_chat_rounds)) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+                Text(
+                    stringResource(
+                        R.string.group_chat_rounds_hint,
+                        GroupChatPolicy.MIN_ROUNDS,
+                        GroupChatPolicy.MAX_ROUNDS,
+                    ),
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                OutlinedTextField(
+                    value = gcSeed,
+                    onValueChange = { gcSeed = it; gcClearPreview() },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.group_chat_seed)) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+                Text(
+                    stringResource(R.string.group_chat_seed_hint),
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+
+                if (gcMessage != null) {
+                    Text(gcMessage!!, modifier = Modifier.padding(top = 8.dp))
+                }
+                Row(Modifier.padding(top = 8.dp)) {
+                    Button(
+                        onClick = {
+                            val cfg = gcConfig()
+                            if (cfg == null) {
+                                gcMessage = context.getString(R.string.group_chat_invalid)
+                                return@Button
+                            }
+                            val ok = GroupChatPrefs.save(context, cfg)
+                            gcMembers = GroupChatPolicy.sanitizeMembers(cfg.memberIds)
+                            gcGate = null
+                            gcPlan = emptyList()
+                            gcMessage = context.getString(
+                                if (ok) R.string.group_chat_saved else R.string.group_chat_save_failed,
+                            )
+                        },
+                    ) { Text(stringResource(R.string.client_compat_save)) }
+                    OutlinedButton(
+                        modifier = Modifier.padding(start = 8.dp),
+                        onClick = {
+                            val cfg = gcConfig()
+                            if (cfg == null) {
+                                gcMessage = context.getString(R.string.group_chat_invalid)
+                                return@OutlinedButton
+                            }
+                            val known = roster.map { it.id }
+                            val gate = GroupChatPolicy.gate(cfg, known)
+                            gcGate = gate
+                            gcPlan = if (gate.ok) GroupChatPolicy.plan(cfg, known) else emptyList()
+                            gcMessage = null
+                        },
+                    ) { Text(stringResource(R.string.group_chat_check)) }
+                }
+
+                val gate = gcGate
+                if (gate != null) {
+                    Text(
+                        stringResource(
+                            if (gate.ok) R.string.group_chat_gate_ok
+                            else R.string.group_chat_gate_blocked,
+                        ),
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    for (b in gate.blockers) {
+                        Text(
+                            "• " + context.getString(gcBlockerLabel(b)),
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                    if (gate.ok) {
+                        Text(
+                            stringResource(
+                                R.string.group_chat_plan_summary,
+                                gate.members.size,
+                                gcPlan.size,
+                            ),
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                        val nameById = roster.associate { it.id to it.displayName(context) }
+                        for (t in gcPlan.take(36)) {
+                            Text(
+                                stringResource(
+                                    R.string.group_chat_turn_line,
+                                    t.round,
+                                    t.position,
+                                    nameById[t.memberId] ?: t.memberId,
+                                ),
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                        }
+                        if (gcPlan.size > 36) {
+                            Text(
+                                stringResource(R.string.group_chat_plan_truncated, gcPlan.size),
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                        }
+                    }
+                }
             }
         }
     }

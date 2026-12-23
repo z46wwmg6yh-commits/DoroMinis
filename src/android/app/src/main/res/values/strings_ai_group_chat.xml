@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Ultra AI group chat] Local settings slice only: member list, turn order and a start gate. No execution. -->
+<resources>
+    <string name="group_chat_section">AI group chat (local settings, not wired)</string>
+    <string name="group_chat_footer">Local configuration and preview only. This page never creates a chat session, never sends a prompt to a member, never calls a model and never spends tokens. Group chat is not available as a feature yet: saving here only stores the settings record in app private storage, and the start check below reads that record and the local sub agent roster only.</string>
+    <string name="group_chat_enable">Enable group chat settings</string>
+    <string name="group_chat_enable_hint">Off by default. Turning it on only unlocks saving the member list, the turn order and the start gate check. It starts nothing by itself.</string>
+    <string name="group_chat_members">Members (real sub agent roster)</string>
+    <string name="group_chat_members_hint">Pick %1$d to %2$d sub agents from the roster above. Fewer than %1$d stays blocked by the gate.</string>
+    <string name="group_chat_member_add">Add</string>
+    <string name="group_chat_member_remove">Remove</string>
+    <string name="group_chat_too_many">At most %1$d members can be selected.</string>
+    <string name="group_chat_strategy">Turn order</string>
+    <string name="group_chat_strategy_hint">How the local preview orders the speakers. Order only: no member is started and no turn is sent.</string>
+    <string name="group_chat_strategy_sequential">Sequential</string>
+    <string name="group_chat_strategy_rotate">Rotate</string>
+    <string name="group_chat_strategy_random">Shuffle</string>
+    <string name="group_chat_rounds">Rounds</string>
+    <string name="group_chat_rounds_hint">Whole number from %1$d to %2$d.</string>
+    <string name="group_chat_seed">Shuffle seed</string>
+    <string name="group_chat_seed_hint">Whole number from 0 to 9999999999. Only the Shuffle order uses it, and the same seed reproduces the same order.</string>
+    <string name="group_chat_invalid">Rounds must be 1 to 12 and the seed must be 0 to 9999999999.</string>
+    <string name="group_chat_saved">Group chat settings saved locally.</string>
+    <string name="group_chat_save_failed">Could not save the group chat settings.</string>
+    <string name="group_chat_check">Check start gate (nothing is sent)</string>
+    <string name="group_chat_gate_ok">Start gate open for this local check. Nothing has been started.</string>
+    <string name="group_chat_gate_blocked">Start gate closed:</string>
+    <string name="group_chat_plan_summary">Local preview: %1$d members, %2$d speaker slots.</string>
+    <string name="group_chat_turn_line">Round %1$d · slot %2$d · %3$s</string>
+    <string name="group_chat_plan_truncated">Showing the first 36 of %1$d slots.</string>
+    <string name="group_chat_blocker_disabled">The group chat settings switch is off.</string>
+    <string name="group_chat_blocker_too_few">Fewer than 2 real members are selected.</string>
+    <string name="group_chat_blocker_too_many">More than 6 members are configured.</string>
+    <string name="group_chat_blocker_unknown">At least one selected member is no longer in the sub agent roster.</string>
+    <string name="group_chat_blocker_bad_rounds">The round count is outside 1 to 12.</string>
+</resources>

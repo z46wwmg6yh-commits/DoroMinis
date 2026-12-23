@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Ultra skill recording] Policy-only foundation: off by default, per-app allowlist, no recording or replay is executed. -->
+<resources>
+    <string name="skill_record_section">Skill recording and replay (policy only)</string>
+    <string name="skill_record_footer">Policy only. Nothing here records a screen, stores a script, injects a tap or replays a step, and the switch is off by default with an empty allowlist so every decision is blocked. This gate is additional to the per-app read and tap allowlist and to the ui safety guard; it never loosens either of them. The check row reads the current foreground package from the accessibility service, read-only, and nothing else.</string>
+    <string name="skill_record_toggle">Allow skill recording and replay</string>
+    <string name="skill_record_toggle_sub">Off by default. On only means the policy would allow it for the packages listed below; no recording exists yet.</string>
+    <string name="skill_record_allowlist_title">Allowed apps (allowlist)</string>
+    <string name="skill_record_allowlist_empty">No app is allowed yet. An empty allowlist blocks everything.</string>
+    <string name="skill_record_package_input">App package name</string>
+    <string name="skill_record_package_hint">Dotted package name such as com.example.app. Letters, digits, underscores and dots only; at most 50 entries.</string>
+    <string name="skill_record_package_add">Add</string>
+    <string name="skill_record_package_remove">Remove</string>
+    <string name="skill_record_package_invalid">That package name is not valid. Use letters, digits, underscores and dots, for example com.example.app.</string>
+    <string name="skill_record_saved">Recording policy saved locally.</string>
+    <string name="skill_record_save_failed">Could not save the recording policy.</string>
+    <string name="skill_record_check">Check current app (read-only, nothing recorded)</string>
+    <string name="skill_record_check_allowed">Current foreground app %1$s would be allowed by the policy. Nothing was recorded or replayed.</string>
+    <string name="skill_record_check_blocked">Current foreground app cannot be recorded or replayed: %1$s</string>
+    <string name="skill_record_blocker_disabled">the switch is off</string>
+    <string name="skill_record_blocker_empty_allowlist">the allowlist is empty</string>
+    <string name="skill_record_blocker_no_foreground">the foreground app could not be confirmed, so it is blocked</string>
+    <string name="skill_record_blocker_package_not_allowed">the app is not on the allowlist</string>
+    <string name="skill_record_blocker_no_steps">there are no steps</string>
+    <string name="skill_record_blocker_step_limit">the step cap is exceeded</string>
+</resources>
