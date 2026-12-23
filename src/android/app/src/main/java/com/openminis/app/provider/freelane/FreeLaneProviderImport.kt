@@ -42,6 +42,7 @@ object FreeLaneProviderImport {
         val groupName: String?,
         val groupCreated: Boolean,
         val groupUpdated: Boolean,
+        val groupKept: Boolean = false,
         val error: String?,
     ) {
         val ok: Boolean get() = error == null
