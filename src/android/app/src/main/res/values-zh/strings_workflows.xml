@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workflows_title">工作流</string>
+    <string name="workflows_footer">工作流模板定义可复用的 Agent 步骤。创建或删除模板不会运行模型或工具，也不会删除任何文件。当前预览版仅接入模板管理，步骤执行与自动验收尚未接入。</string>
+    <string name="workflows_new">新建工作流模板</string>
+    <string name="workflows_list">模板列表</string>
+    <string name="workflows_empty">暂无工作流模板</string>
+    <string name="workflows_description">描述（可选）</string>
+    <string name="workflows_step_query">步骤 1 任务提示词</string>
+    <string name="workflows_step_title">步骤 1</string>
+    <string name="workflows_version">版本 %1$d</string>
+    <string name="workflows_settings_subtitle">可复用步骤模板与验收</string>
+</resources>

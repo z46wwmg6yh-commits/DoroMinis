@@ -179,6 +179,7 @@ object Routes {
     const val TRANSLATION = "translation_settings"
     const val PROJECTS = "projects"
     const val RUNTIME_LIMITS = "runtime_limits"
+    const val WORKFLOWS = "workflows"
     /** [P4/hub] Device hub (nanoMuse) settings. */
     const val HUB = "device_hub"
     /** [T-p2-agent-settings] Settings › Agents. */
@@ -693,6 +694,7 @@ fun AppNavigation(
                 onTranslationClick = { navController.safeNavigate(Routes.TRANSLATION) },
                 onProjectsClick = { navController.safeNavigate(Routes.PROJECTS) },
                 onRuntimeLimitsClick = { navController.safeNavigate(Routes.RUNTIME_LIMITS) },
+                onWorkflowsClick = { navController.safeNavigate(Routes.WORKFLOWS) },
                 onHubClick = { navController.safeNavigate(Routes.HUB) },
                 onAgentsClick = { navController.safeNavigate(Routes.AGENTS) },
                 onAgentToolsClick = { navController.safeNavigate(Routes.AGENT_TOOLS) },
@@ -1478,6 +1480,12 @@ fun AppNavigation(
 
         composable(Routes.RUNTIME_LIMITS) {
             com.openminis.app.ui.settings.RuntimeLimitsScreen(
+                onBack = { navController.safePopBackStack() },
+            )
+        }
+
+        composable(Routes.WORKFLOWS) {
+            com.openminis.app.ui.settings.WorkflowTemplatesScreen(
                 onBack = { navController.safePopBackStack() },
             )
         }

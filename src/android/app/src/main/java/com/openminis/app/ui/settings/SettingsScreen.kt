@@ -112,6 +112,8 @@ fun SettingsScreen(
     onProjectsClick: () -> Unit = {},
     /** [Fusion] Persistent concurrency limits. */
     onRuntimeLimitsClick: () -> Unit = {},
+    /** [Fusion] Workflow templates (definitions only so far). */
+    onWorkflowsClick: () -> Unit = {},
     /** [T-p2-agent-settings] Settings › Agents (delegation on/off), below Memory. */
     onAgentsClick: () -> Unit = {},
     onAgentToolsClick: () -> Unit = {},
@@ -286,6 +288,13 @@ fun SettingsScreen(
                     title = stringResource(R.string.client_compat_title),
                     subtitle = stringResource(R.string.client_compat_section),
                     onClick = onClientHeaderCompatClick,
+                )
+                SettingsItem(
+                    icon = Icons.Outlined.Extension,
+                    iconColor = Color(0xFF32ADE6),
+                    title = stringResource(R.string.workflows_title),
+                    subtitle = stringResource(R.string.workflows_settings_subtitle),
+                    onClick = onWorkflowsClick,
                 )
                 SettingsItem(
                     icon = Icons.Outlined.Dashboard,

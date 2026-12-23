@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workflows_title">Workflows</string>
+    <string name="workflows_footer">Workflow templates define reusable agent steps. Creating or deleting a template does not run any model or tool, and files are never deleted. Running steps and acceptance checks are not wired in this preview yet.</string>
+    <string name="workflows_new">New workflow template</string>
+    <string name="workflows_list">Templates</string>
+    <string name="workflows_empty">No workflow templates yet</string>
+    <string name="workflows_description">Description (optional)</string>
+    <string name="workflows_step_query">Step 1 task prompt</string>
+    <string name="workflows_step_title">Step 1</string>
+    <string name="workflows_version">Version %1$d</string>
+    <string name="workflows_settings_subtitle">Reusable step templates and acceptance</string>
+</resources>
