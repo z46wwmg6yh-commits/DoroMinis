@@ -146,6 +146,10 @@ fun SettingsScreen(
     onGitPanelClick: () -> Unit = {},
     /** [Doro fusion / Ultra] Offline read-only plugin catalog. */
     onPluginCatalogClick: () -> Unit = {},
+    /** [Doro fusion / Rikka] Read-only agent trace viewer. */
+    onAgentTraceClick: () -> Unit = {},
+    /** [Doro fusion / Rikka] Read-only artifacts snapshot center. */
+    onArtifactsCenterClick: () -> Unit = {},
     onAppearanceClick: () -> Unit = {},
     onLogsClick: () -> Unit = {},
     // T219-2: Mount External Folders entry. Default no-op for any caller
@@ -243,6 +247,22 @@ fun SettingsScreen(
                     title = stringResource(R.string.plugin_catalog_settings_title),
                     subtitle = stringResource(R.string.plugin_catalog_settings_subtitle),
                     onClick = onPluginCatalogClick,
+                )
+                // [Doro fusion / Rikka] 智能体追踪只读：会话工作区 .traces 的事件时间线。
+                SettingsItem(
+                    icon = Icons.Outlined.BugReport,
+                    iconColor = Color(0xFF007AFF),
+                    title = stringResource(R.string.trace_settings_title),
+                    subtitle = stringResource(R.string.trace_settings_subtitle),
+                    onClick = onAgentTraceClick,
+                )
+                // [Doro fusion / Rikka] 成果中心只读：项目/会话工作区文件快照，不写不删不回滚。
+                SettingsItem(
+                    icon = Icons.Outlined.Inventory2,
+                    iconColor = Color(0xFF007AFF),
+                    title = stringResource(R.string.artifact_center_settings_title),
+                    subtitle = stringResource(R.string.artifact_center_settings_subtitle),
+                    onClick = onArtifactsCenterClick,
                     showDivider = false,
                 )
             }

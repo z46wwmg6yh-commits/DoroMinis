@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Rikka 智能体追踪] 只读追踪查看页。 -->
+<resources>
+    <string name="trace_settings_title">智能体追踪</string>
+    <string name="trace_settings_subtitle">只读本地运行事件：工具、错误与终态</string>
+    <string name="trace_title">智能体追踪</string>
+    <string name="trace_section_session">有追踪文件的会话</string>
+    <string name="trace_rescan">重新扫描</string>
+    <string name="trace_no_sessions">还没有任何会话留下追踪文件。智能体运行后会在会话工作区的 .traces 目录写入 JSONL 记录。</string>
+    <string name="trace_section_list">追踪记录</string>
+    <string name="trace_loading">读取中…</string>
+    <string name="trace_error">读取失败：%1$s</string>
+    <string name="trace_no_traces">当前会话暂时没有追踪文件。</string>
+    <string name="trace_section_detail">追踪详情</string>
+    <string name="trace_pick">先在上面选一条追踪记录。</string>
+    <string name="trace_verdict">终态：%1$s</string>
+    <string name="trace_stop_reason">停止原因：%1$s</string>
+    <string name="trace_meta">供应商 %1$s · 耗时 %2$s · %3$d 个事件 · %4$d 次工具调用 · %5$d 次失败</string>
+    <string name="trace_prompt_preview">提示词预览：%1$s</string>
+    <string name="trace_gaps">证据缺口：%1$s</string>
+    <string name="trace_events_header">时间线（%1$d 个事件）</string>
+    <string name="trace_footer">只读查看各会话工作区 .traces 目录里的 JSONL 追踪（每个会话最多 20 个文件、单个 1.5 MB，自由文本先脱敏再截断）。这里不编辑、不上传、不发给模型。脱敏只是最后一道兜底，不是允许记录秘密的授权。</string>
+</resources>

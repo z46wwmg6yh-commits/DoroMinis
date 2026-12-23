@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Rikka agent trace] Read-only trace viewer. -->
+<resources>
+    <string name="trace_settings_title">Agent trace</string>
+    <string name="trace_settings_subtitle">Read-only local run events: tools, errors and terminal state</string>
+    <string name="trace_title">Agent trace</string>
+    <string name="trace_section_session">Sessions with traces</string>
+    <string name="trace_rescan">Scan again</string>
+    <string name="trace_no_sessions">No session has a trace file yet. Traces appear after an agent run writes to the session workspace .traces folder.</string>
+    <string name="trace_section_list">Traces</string>
+    <string name="trace_loading">Reading…</string>
+    <string name="trace_error">Read failed: %1$s</string>
+    <string name="trace_no_traces">This session has no trace file right now.</string>
+    <string name="trace_section_detail">Trace detail</string>
+    <string name="trace_pick">Pick a trace above.</string>
+    <string name="trace_verdict">Terminal state: %1$s</string>
+    <string name="trace_stop_reason">Stop reason: %1$s</string>
+    <string name="trace_meta">Provider %1$s · %2$s · %3$d events · %4$d tool calls · %5$d failures</string>
+    <string name="trace_prompt_preview">Prompt preview: %1$s</string>
+    <string name="trace_gaps">Evidence gaps: %1$s</string>
+    <string name="trace_events_header">Timeline (%1$d events)</string>
+    <string name="trace_footer">Read-only viewer for JSONL traces written under each session workspace .traces folder (at most 20 files per session, 1.5 MB per trace, free text redacted and truncated). Nothing here is edited, uploaded or sent to a model. Redaction is a last-resort net, not permission to record secrets.</string>
+</resources>

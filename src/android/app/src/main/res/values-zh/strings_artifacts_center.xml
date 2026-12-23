@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Rikka 成果中心] 只读文件快照。 -->
+<resources>
+    <string name="artifact_center_settings_title">成果中心（只读）</string>
+    <string name="artifact_center_settings_subtitle">为项目或会话工作区生成当前文件只读快照</string>
+    <string name="artifact_center_title">成果中心</string>
+    <string name="artifact_center_section_roots">可选根目录</string>
+    <string name="artifact_center_roots_footer">这里只列出已存在的项目根和已经含有 workspace 目录的会话工作区。未选中根目录并点击生成快照之前，不会扫描任何目录内容。</string>
+    <string name="artifact_center_rescan">重新扫描根目录</string>
+    <string name="artifact_center_loading">读取根目录中…</string>
+    <string name="artifact_center_no_roots">还没有项目根或会话工作区。</string>
+    <string name="artifact_center_kind_project">项目</string>
+    <string name="artifact_center_kind_session">会话</string>
+    <string name="artifact_center_take_snapshot">生成只读快照</string>
+    <string name="artifact_center_section_snapshot">快照</string>
+    <string name="artifact_center_scanning">正在计算摘要…</string>
+    <string name="artifact_center_error">快照失败：%1$s</string>
+    <string name="artifact_center_pick">先在上面选一个根目录，再生成快照。</string>
+    <string name="artifact_center_snapshot_header">%1$s 的快照</string>
+    <string name="artifact_center_snapshot_meta">%1$s · %2$d 个文件 · 合计 %3$s</string>
+    <string name="artifact_center_snapshot_digest">快照指纹（SHA-256）：%1$s</string>
+    <string name="artifact_center_truncated">有界扫描：达到深度、条目数或单目录大小上限，部分文件或目录没有列出。</string>
+    <string name="artifact_center_skipped">已跳过 %1$d 个内部目录、%2$d 个超大目录、%3$d 个符号链接。</string>
+    <string name="artifact_center_hash_budget">摘要读取预算已用完，后面的文件不显示摘要；快照依然是只读的。</string>
+    <string name="artifact_center_empty">这个目录在扫描上限内没有可列出的文件。</string>
+    <string name="artifact_center_entries_header">文件（%1$d）</string>
+    <string name="artifact_center_hash_missing">未计算摘要</string>
+    <string name="artifact_center_hash_partial">SHA-256 前缀 %1$s…（文件超过摘要上限）</string>
+    <string name="artifact_center_hash_full">SHA-256 %1$s…</string>
+    <string name="artifact_center_footer">只读：本页不会写入、删除、移动或回滚任何文件，不新增数据库表或版本历史，快照只留在内存里。这里列出的只是当前存在的文件，不会把旧文件冒充为本次会话的成果。</string>
+</resources>

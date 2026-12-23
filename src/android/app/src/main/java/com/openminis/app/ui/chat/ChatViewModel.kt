@@ -2183,6 +2183,15 @@ class ChatViewModel(
     private val tokenUsageReminderGate = TokenUsageReminderGate()
 
     /**
+     * [Doro fusion / Rikka agent trace] Writer for the current agent loop, or
+     * null when this VM is a helper, allocation failed, or no run is active.
+     * Every trace call is fire-and-forget: failures are swallowed inside the
+     * store/recorder and must never change chat behaviour.
+     */
+    @Volatile
+    private var agentTraceSession: com.openminis.app.trace.AgentTraceSession? = null
+
+    /**
      * Publish context pressure for the turn that just produced [usedTokens].
      *
      * @param crossingOnly when true this is a MID-loop observation, which
@@ -11043,6 +11052,21 @@ class ChatViewModel(
         // here clears it only while it is still this loop's own, so a resume
         // that already started the next turn keeps its token.
         val turnGen = liveTurn.begin()
+        // [Doro fusion / Rikka agent trace] Explicit chat execution point: one
+        // JSONL trace file per real (non-helper) agent loop. Allocation/append
+        // failures return null or are swallowed and never disturb the run.
+        val traceSession = if (isHelper) null else runCatching {
+            com.openminis.app.trace.AgentTraceStore.startRun(
+                filesDir = context.applicationContext.filesDir,
+                sessionId = activeSessionId,
+                provider = provider.javaClass.simpleName,
+                prompt = agentHistory.lastOrNull { it.role == LLMMessage.Role.USER }?.content.orEmpty(),
+            )
+        }.getOrNull()
+        agentTraceSession = traceSession
+        var traceTerminalState = "Succeeded"
+        var traceTerminalReason = "completed_normally"
+        var traceError: String? = null
         // [P3/advanced-memory] Mark activity and recall relevant long-term
         // memories for this turn (never for helper sub-agent runs).
         com.openminis.app.memory.AdvancedMemoryRuntime.onSessionActivity(context, activeSessionId)
@@ -11066,14 +11090,26 @@ class ChatViewModel(
                 )
             }
             runAgentLoopBody(provider, (systemPrompt ?: "") + memoryFragment, fallbackProviders, fallbackStrategy, prefill, turnGen)
+            if (_canResume.value) {
+                traceTerminalState = "Failed"
+                traceTerminalReason = "paused"
+            }
         } catch (ce: kotlinx.coroutines.CancellationException) {
+            traceTerminalState = "Cancelled"
+            traceTerminalReason = "user_cancelled"
+            traceError = ce.message
             // [stop-diag] Logged and rethrown; behaviour unchanged.
             AppLogger.info(TAG_STREAM, "[stop-diag] runAgentLoop EXIT reason=cancelled sid=$activeSessionId cause=${ce.message}")
             throw ce
         } catch (t: Throwable) {
+            traceTerminalState = "Failed"
+            traceTerminalReason = "internal_error"
+            traceError = (t.javaClass.simpleName ?: "Throwable") + ": " + (t.message ?: "")
             AppLogger.warning(TAG_STREAM, "[stop-diag] runAgentLoop EXIT reason=error sid=$activeSessionId error=${t.javaClass.simpleName}: ${t.message?.take(200)}")
             throw t
         } finally {
+            runCatching { traceSession?.finish(traceTerminalState, traceTerminalReason, null, traceError) }
+            if (agentTraceSession === traceSession) agentTraceSession = null
             liveTurn.end(turnGen)
             // [T-user-ask-deferred-live-batch] A batch this run never stored
             // (stopped, failed) no longer holds back its deferred asks.
@@ -11367,6 +11403,8 @@ class ChatViewModel(
         // prefill re-arms it (see the injectQueuedPromptsAsNewTurn call site).
         var pendingScriptedTurn: com.openminis.app.scheduled.ScriptedToolTurn? = scriptedTurnFor(prefill)
         for (turn in 0 until turnCap) {
+            // [Doro fusion / Rikka agent trace] One turn_start per loop iteration.
+            agentTraceSession?.turnStart(turn)
             // [stop-diag] Every iteration is one model request; turn>0 means the
             // previous turn's tool results were judged worth sending on.
             AppLogger.info(TAG_STREAM, "[stop-diag] turn=$turn START sid=$activeSessionId — requesting the model")
@@ -13809,6 +13847,10 @@ class ChatViewModel(
                         }
 
                         android.util.Log.d("ToolChain[VM]", "[turn=$turn] executeTool START name=$name args=${argsStr.take(200)}")
+                        // [Doro fusion / Rikka agent trace] Record the tool call
+                        // right before dispatch (args sanitized + capped inside).
+                        val traceToolStart = System.currentTimeMillis()
+                        agentTraceSession?.toolCall(turn, id, name, argsStr)
                         // [T-stop-choice] Registered so "Stop Current Tool Only"
                         // can end this call alone. A shell is not cancelled but
                         // has its process group killed, so it returns with its
@@ -13827,6 +13869,14 @@ class ChatViewModel(
                             toolRun.value
                         }
                         if (toolInterrupted) AppLogger.info(TAG_STREAM, "[stop-tool] turn=$turn $name ${id.take(16)} stopped by the user (tool only)")
+                        // [Doro fusion / Rikka agent trace] Record the outcome (output
+                        // sanitized + capped inside the recorder). Never throws.
+                        runCatching {
+                            agentTraceSession?.toolResult(
+                                turn, id, name, result.success, result.output,
+                                System.currentTimeMillis() - traceToolStart,
+                            )
+                        }
                         android.util.Log.d("ToolChain[VM]", "[turn=$turn] executeTool END name=$name success=${result.success} title=${result.toolTitle} outputLen=${result.output.length} output=${result.output.take(200)}")
 
                         // Record post-execution. WARNING text is appended to the tool

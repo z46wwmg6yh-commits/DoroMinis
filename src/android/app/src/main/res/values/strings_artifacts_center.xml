@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Rikka artifacts center] Read-only file snapshot. -->
+<resources>
+    <string name="artifact_center_settings_title">Artifacts center (read-only)</string>
+    <string name="artifact_center_settings_subtitle">Snapshot current files in a project or session workspace</string>
+    <string name="artifact_center_title">Artifacts center</string>
+    <string name="artifact_center_section_roots">Roots</string>
+    <string name="artifact_center_roots_footer">Only existing project roots and session workspaces that already contain a workspace folder are listed. No directory is scanned until you pick a root and tap the snapshot button.</string>
+    <string name="artifact_center_rescan">Scan roots again</string>
+    <string name="artifact_center_loading">Reading roots…</string>
+    <string name="artifact_center_no_roots">No project root or session workspace exists yet.</string>
+    <string name="artifact_center_kind_project">project</string>
+    <string name="artifact_center_kind_session">session</string>
+    <string name="artifact_center_take_snapshot">Take read-only snapshot</string>
+    <string name="artifact_center_section_snapshot">Snapshot</string>
+    <string name="artifact_center_scanning">Hashing files…</string>
+    <string name="artifact_center_error">Snapshot failed: %1$s</string>
+    <string name="artifact_center_pick">Pick a root above, then take a snapshot.</string>
+    <string name="artifact_center_snapshot_header">Snapshot of %1$s</string>
+    <string name="artifact_center_snapshot_meta">%1$s · %2$d files · %3$s total</string>
+    <string name="artifact_center_snapshot_digest">Snapshot digest (SHA-256): %1$s</string>
+    <string name="artifact_center_truncated">Bounded scan: some files or folders were not listed because a depth, entry or directory-size cap was reached.</string>
+    <string name="artifact_center_skipped">Skipped %1$d internal folders, %2$d oversized folders, %3$d symbolic links.</string>
+    <string name="artifact_center_hash_budget">Hash read budget was used up; later files show no digest. The snapshot is still read-only.</string>
+    <string name="artifact_center_empty">This folder has no listable file within the scan limits.</string>
+    <string name="artifact_center_entries_header">Files (%1$d)</string>
+    <string name="artifact_center_hash_missing">digest not computed</string>
+    <string name="artifact_center_hash_partial">SHA-256 prefix %1$s… (file larger than hash cap)</string>
+    <string name="artifact_center_hash_full">SHA-256 %1$s…</string>
+    <string name="artifact_center_footer">Read-only: this page never writes, deletes, moves or rolls back a file, keeps no database table or version history, and the snapshot lives in memory only. Files listed here are what exists right now — old files are NOT claimed as results of the latest conversation.</string>
+</resources>

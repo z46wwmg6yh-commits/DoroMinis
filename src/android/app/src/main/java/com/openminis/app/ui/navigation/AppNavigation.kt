@@ -187,6 +187,10 @@ object Routes {
     const val GIT_PANEL = "git_panel"
     /** [Doro fusion / Ultra] Offline read-only plugin catalog. */
     const val PLUGIN_CATALOG = "plugin_catalog"
+    /** [Doro fusion / Rikka] Read-only agent trace viewer. */
+    const val AGENT_TRACE = "agent_trace"
+    /** [Doro fusion / Rikka] Read-only artifacts snapshot center. */
+    const val ARTIFACTS_CENTER = "artifacts_center"
     const val WORKFLOWS = "workflows"
     /** [P4/hub] Device hub (nanoMuse) settings. */
     const val HUB = "device_hub"
@@ -719,6 +723,8 @@ fun AppNavigation(
                 onLifecycleHooksClick = { navController.safeNavigate(Routes.LIFECYCLE_HOOKS) },
                 onGitPanelClick = { navController.safeNavigate(Routes.GIT_PANEL) },
                 onPluginCatalogClick = { navController.safeNavigate(Routes.PLUGIN_CATALOG) },
+                onAgentTraceClick = { navController.safeNavigate(Routes.AGENT_TRACE) },
+                onArtifactsCenterClick = { navController.safeNavigate(Routes.ARTIFACTS_CENTER) },
                 onAppearanceClick = { navController.safeNavigate(Routes.APPEARANCE) },
                 onBackgroundClick = { navController.safeNavigate(Routes.BACKGROUND) },
                 onLogsClick = { navController.safeNavigate(Routes.LOGS) },
@@ -1516,6 +1522,18 @@ fun AppNavigation(
 
         composable(Routes.PLUGIN_CATALOG) {
             com.openminis.app.ui.settings.PluginCatalogScreen(
+                onBack = { navController.safePopBackStack() },
+            )
+        }
+
+        composable(Routes.AGENT_TRACE) {
+            com.openminis.app.ui.settings.AgentTraceScreen(
+                onBack = { navController.safePopBackStack() },
+            )
+        }
+
+        composable(Routes.ARTIFACTS_CENTER) {
+            com.openminis.app.ui.settings.ArtifactsScreen(
                 onBack = { navController.safePopBackStack() },
             )
         }
