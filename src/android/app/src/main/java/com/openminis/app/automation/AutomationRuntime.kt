@@ -105,8 +105,8 @@ object AutomationRuntime {
     }
 
     /** Map one system broadcast to a simulated-style event, or null. */
-    private fun eventFor(intent: Intent): AutomationEventSimulator.SimulatedEvent? =
-        when (intent.action) {
+    private fun eventFor(intent: Intent): AutomationEventSimulator.SimulatedEvent? {
+        return when (intent.action) {
             Intent.ACTION_POWER_CONNECTED ->
                 AutomationEventSimulator.SimulatedEvent(AutomationTrigger.CHARGING, "")
             Intent.ACTION_SCREEN_ON ->
@@ -127,6 +127,7 @@ object AutomationRuntime {
             }
             else -> null
         }
+    }
 
     private fun handleBroadcast(ctx: Context, intent: Intent) {
         if (!AutomationExecutionStore.isRunnerEnabled(ctx)) return
