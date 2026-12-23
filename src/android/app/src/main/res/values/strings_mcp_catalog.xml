@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mcp_catalog_section">Server resources and prompts catalog (read-only metadata)</string>
+    <string name="mcp_catalog_footer">Local snapshot only. Paste a metadata object you exported yourself ({"resources":[…],"prompts":[…]} or a wrapped {"result":{…}}). This screen never connects to the server, never calls resources/read or prompts/get, never refreshes by itself and never changes servers.json. Nothing is stored until you press Save.</string>
+    <string name="mcp_catalog_no_servers">No MCP server is configured, so no catalog entry is shown. Catalogs saved earlier stay on disk until pruned.</string>
+    <string name="mcp_catalog_none">No local catalog saved for this server.</string>
+    <string name="mcp_catalog_summary">Local metadata: %1$d resource(s), %2$d prompt(s)</string>
+    <string name="mcp_catalog_resources_header">Resources (uri metadata only, no contents)</string>
+    <string name="mcp_catalog_prompts_header">Prompts (names and argument names only, no bodies)</string>
+    <string name="mcp_catalog_more_resources">+ %1$d more resource(s) stored</string>
+    <string name="mcp_catalog_more_prompts">+ %1$d more prompt(s) stored</string>
+    <string name="mcp_catalog_paste">Paste snapshot</string>
+    <string name="mcp_catalog_clear">Clear</string>
+    <string name="mcp_catalog_prune">Prune catalogs for %1$d unconfigured server(s)</string>
+    <string name="mcp_catalog_dialog_title">Catalog snapshot for %1$s</string>
+    <string name="mcp_catalog_dialog_instruction">Paste the JSON metadata object. Accepted: {"resources":[…],"prompts":[…]} or {"result":{"resources":[…],"prompts":[…]}}. Only uri, name, description, mimeType and prompt argument names are kept, capped at 100 resources and 100 prompts.</string>
+    <string name="mcp_catalog_dialog_hint">{"resources":[{"uri":"file:///…","name":"…"}],"prompts":[{"name":"…","arguments":[{"name":"…"}]}]}</string>
+    <string name="mcp_catalog_save">Save locally</string>
+    <string name="mcp_catalog_saved">Saved locally: %1$d resource(s), %2$d prompt(s).</string>
+    <string name="mcp_catalog_saved_dropped">Dropped %1$d invalid or over-limit entry/entries.</string>
+    <string name="mcp_catalog_err_empty">Nothing was pasted.</string>
+    <string name="mcp_catalog_err_server">This server id cannot hold a catalog.</string>
+    <string name="mcp_catalog_err_large">The pasted text is too large to store.</string>
+    <string name="mcp_catalog_err_json">The pasted text is not a valid JSON object.</string>
+    <string name="mcp_catalog_err_entries">No usable resource or prompt metadata was found.</string>
+    <string name="mcp_catalog_err_write">Could not write the local catalog file. Nothing else was changed.</string>
+</resources>

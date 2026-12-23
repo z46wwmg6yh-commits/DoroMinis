@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doh_local_section">DoH 预置（仅本地记录，不改路由）</string>
+    <string name="doh_local_footer">本区只在自己的偏好文件里记录本地选择：不启用 DoH、不改 DNS 或任何路由、不动网络路由/Tailscale/代理。测试只在你点击时运行：按应用默认路由向该端点发送一次固定的 example.org A 查询（HTTPS GET），不带账号或密钥；端点可用性不作保证。</string>
+    <string name="doh_local_selected">当前本地记录：%1$s</string>
+    <string name="doh_local_none">尚未选择 DoH 端点。可选预置，或填入自定义 https 模板。</string>
+    <string name="doh_local_bootstrap">运营方公布 IP（仅展示，此处不拨号）：%1$s</string>
+    <string name="doh_local_untested">上次测试：未测试</string>
+    <string name="doh_local_last_ok">上次测试：%1$d 毫秒</string>
+    <string name="doh_local_last_failed">上次测试：失败或超时</string>
+    <string name="doh_local_saved_preset">本地记录已指向 %1$s；未改变任何路由或 DNS 设置。</string>
+    <string name="doh_local_saved_custom">自定义端点的本地记录已保存。</string>
+    <string name="doh_local_cleared">已清除本地记录，其他内容未被改动。</string>
+    <string name="doh_local_err_write">本地 DoH 偏好文件写入失败。</string>
+    <string name="doh_local_custom_label">自定义 DoH 模板（仅 https）</string>
+    <string name="doh_local_custom_hint">https://dns.example.com/dns-query</string>
+    <string name="doh_local_custom_invalid">必须是 https URL，含主机名和路径，且不带查询串、片段或用户信息。</string>
+    <string name="doh_local_custom_save">保存自定义端点</string>
+    <string name="doh_local_clear">清除本地记录</string>
+    <string name="doh_local_test_label">端点测试（仅点击时运行）</string>
+    <string name="doh_local_test_button">测试所选端点</string>
+    <string name="doh_local_test_ok">探测完成，用时 %1$d 毫秒，收到 DNS 报文。</string>
+    <string name="doh_local_test_failed">探测失败或超时，已记录为未通过。</string>
+</resources>

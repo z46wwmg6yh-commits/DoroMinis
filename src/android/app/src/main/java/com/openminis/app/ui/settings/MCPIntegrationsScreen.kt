@@ -161,6 +161,10 @@ fun MCPIntegrationsScreen(
                 }
             }
         }
+        // [Doro fusion / Ultra MCP resources and prompts] Read-only local
+        // metadata catalog per server (pasted snapshot, local file only —
+        // no connection, no JSON-RPC, no automatic refresh).
+        McpCatalogSection(servers = servers)
         // [P6/local-mcp-server] Read-only local MCP server for other apps on
         // this device (127.0.0.1:18790, bearer token, default off). Nothing
         // binds unless the user turned it on in Settings → MCP.

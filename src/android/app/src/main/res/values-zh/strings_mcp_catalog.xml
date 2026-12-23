@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mcp_catalog_section">服务器资源与 prompts 目录（只读元数据）</string>
+    <string name="mcp_catalog_footer">仅本地快照：粘贴你自行导出的元数据对象（{"resources":[…],"prompts":[…]} 或包在 {"result":{…}} 里）。本页不会连接服务器、不会调用 resources/read 或 prompts/get、不会自动刷新、不会改动 servers.json；未点保存前不写入任何内容。</string>
+    <string name="mcp_catalog_no_servers">当前未配置任何 MCP 服务器，因此这里不显示条目；之前保存的目录仍留在本地，直到你清理。</string>
+    <string name="mcp_catalog_none">该服务器还没有本地目录快照。</string>
+    <string name="mcp_catalog_summary">本地元数据：%1$d 个资源，%2$d 个 prompt</string>
+    <string name="mcp_catalog_resources_header">资源（仅 uri 元数据，不含内容）</string>
+    <string name="mcp_catalog_prompts_header">Prompts（仅名称与参数名，不含正文）</string>
+    <string name="mcp_catalog_more_resources">另有 %1$d 个已存资源未展开</string>
+    <string name="mcp_catalog_more_prompts">另有 %1$d 个已存 prompt 未展开</string>
+    <string name="mcp_catalog_paste">粘贴快照</string>
+    <string name="mcp_catalog_clear">清除</string>
+    <string name="mcp_catalog_prune">清理 %1$d 个已不存在服务器的目录</string>
+    <string name="mcp_catalog_dialog_title">%1$s 的目录快照</string>
+    <string name="mcp_catalog_dialog_instruction">粘贴 JSON 元数据对象，支持 {"resources":[…],"prompts":[…]} 或 {"result":{"resources":[…],"prompts":[…]}}。只保留 uri、name、description、mimeType 与 prompt 参数名，最多各 100 条。</string>
+    <string name="mcp_catalog_dialog_hint">{"resources":[{"uri":"file:///…","name":"…"}],"prompts":[{"name":"…","arguments":[{"name":"…"}]}]}</string>
+    <string name="mcp_catalog_save">保存到本地</string>
+    <string name="mcp_catalog_saved">已保存到本地：%1$d 个资源，%2$d 个 prompt。</string>
+    <string name="mcp_catalog_saved_dropped">丢弃了 %1$d 条无效或超出上限的条目。</string>
+    <string name="mcp_catalog_err_empty">没有粘贴任何内容。</string>
+    <string name="mcp_catalog_err_server">该服务器 id 无法保存目录。</string>
+    <string name="mcp_catalog_err_large">粘贴内容过大，无法保存。</string>
+    <string name="mcp_catalog_err_json">粘贴内容不是合法的 JSON 对象。</string>
+    <string name="mcp_catalog_err_entries">没有解析到可用的资源或 prompt 元数据。</string>
+    <string name="mcp_catalog_err_write">本地目录文件写入失败，其他内容未被改动。</string>
+</resources>

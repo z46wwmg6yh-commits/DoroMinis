@@ -412,6 +412,10 @@ fun NetworkSettingsScreen(
 
         if (page == NetworkPage.ROUTING) DiagnosticsSection()
 
+        // [Doro fusion / Rikka DoH presets, LOCAL slice] Local DoH preference
+        // note + explicit probe; does not enable DoH or change any route.
+        if (page == NetworkPage.ROUTING) DohLocalSection()
+
         if (page == NetworkPage.ROUTING) SettingsSection(footer = stringResource(R.string.network_restore_direct_footer) + "\n\n" + stringResource(R.string.network_entry_note)) {
             SettingsRow(
                 title = stringResource(R.string.network_restore_direct),

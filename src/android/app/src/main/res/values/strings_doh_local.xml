@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="doh_local_section">DoH presets (local note only, routing unchanged)</string>
+    <string name="doh_local_footer">This section only records a local preference in its own prefs file. It does not enable DoH, does not change DNS or any route, and does not touch Network Routing, Tailscale or proxies. The test runs only when you tap it: one HTTPS GET with a fixed example.org A query, sent on the app default route, with no account or key. Endpoint availability is not guaranteed.</string>
+    <string name="doh_local_selected">Current local note: %1$s</string>
+    <string name="doh_local_none">No DoH endpoint chosen yet. Pick a preset or enter a custom https template.</string>
+    <string name="doh_local_bootstrap">Published operator IPs (shown only, not dialled here): %1$s</string>
+    <string name="doh_local_untested">Last test: not tested</string>
+    <string name="doh_local_last_ok">Last test: %1$d ms</string>
+    <string name="doh_local_last_failed">Last test: failed or timed out</string>
+    <string name="doh_local_saved_preset">Local note now points at %1$s. No route or DNS setting changed.</string>
+    <string name="doh_local_saved_custom">Local note saved for the custom endpoint.</string>
+    <string name="doh_local_cleared">Local note cleared. Nothing else was changed.</string>
+    <string name="doh_local_err_write">Could not write the local DoH preference file.</string>
+    <string name="doh_local_custom_label">Custom DoH template (https only)</string>
+    <string name="doh_local_custom_hint">https://dns.example.com/dns-query</string>
+    <string name="doh_local_custom_invalid">Must be an https URL with a host and a path, without query string, fragment or user info.</string>
+    <string name="doh_local_custom_save">Save custom endpoint</string>
+    <string name="doh_local_clear">Clear local note</string>
+    <string name="doh_local_test_label">Endpoint test (runs only on tap)</string>
+    <string name="doh_local_test_button">Test chosen endpoint</string>
+    <string name="doh_local_test_ok">Probe finished in %1$d ms and got a DNS message.</string>
+    <string name="doh_local_test_failed">Probe failed or timed out. The endpoint was recorded as untested.</string>
+</resources>
