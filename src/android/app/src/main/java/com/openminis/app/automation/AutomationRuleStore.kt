@@ -11,11 +11,13 @@ import java.util.UUID
  * migration.
  *
  * Deliberate boundaries (see the screen footer, which says the same):
- *  - NO service, NO AlarmManager, NO BroadcastReceiver, NO foreground-app or
- *    notification listener is registered by this object;
- *  - NO rule is ever executed here — saving only stores text;
+ *  - this object registers nothing itself: the dynamic receiver lives in
+ *    AutomationRuntime and is only registered while the master switch is ON;
+ *  - no rule is executed here — saving only stores text. The runner reads the
+ *    list through [load] and applies the rule's local action (log/notify);
  *  - a stored rule that no longer parses is dropped on load instead of being
- *    repaired into something the user did not write.
+ *    repaired into something the user did not write. Rules saved before the
+ *    action type existed are read as [AutomationActionType.LOG].
  */
 object AutomationRuleStore {
     private const val PREFS = "automation_rules_prefs"
@@ -39,6 +41,7 @@ object AutomationRuleStore {
         param: String,
         actionNote: String,
         nowMs: Long = System.currentTimeMillis(),
+        actionType: AutomationActionType = AutomationActionType.LOG,
     ): AutomationRulePolicy.Outcome {
         val rule = AutomationRule(
             id = UUID.randomUUID().toString(),
@@ -46,6 +49,7 @@ object AutomationRuleStore {
             trigger = trigger,
             param = param,
             actionNote = actionNote,
+            actionType = actionType,
             enabled = false,
             createdAtMs = nowMs,
             updatedAtMs = nowMs,
@@ -64,11 +68,18 @@ object AutomationRuleStore {
         param: String,
         actionNote: String,
         nowMs: Long = System.currentTimeMillis(),
+        actionType: AutomationActionType = AutomationActionType.LOG,
     ): AutomationRulePolicy.Outcome {
         val current = load(context)
         val old = current.firstOrNull { it.id == id }
             ?: return AutomationRulePolicy.Outcome(current, AutomationRulePolicy.Error.NOT_FOUND)
-        val candidate = old.copy(name = name, trigger = trigger, param = param, actionNote = actionNote)
+        val candidate = old.copy(
+            name = name,
+            trigger = trigger,
+            param = param,
+            actionNote = actionNote,
+            actionType = actionType,
+        )
         // Edited rules go back to OFF: the user reviewed the text, not the new behaviour.
         val outcome = AutomationRulePolicy.upsert(current, candidate.copy(enabled = false), nowMs)
         if (outcome.ok) save(context, outcome.rules)
@@ -105,6 +116,7 @@ object AutomationRuleStore {
                     .put("trigger", r.trigger.wire)
                     .put("param", r.param)
                     .put("actionNote", r.actionNote)
+                    .put("actionType", r.actionType.wire)
                     .put("enabled", r.enabled)
                     .put("createdAtMs", r.createdAtMs)
                     .put("updatedAtMs", r.updatedAtMs),
@@ -127,6 +139,7 @@ object AutomationRuleStore {
                 trigger = trigger,
                 param = o.optString("param", ""),
                 actionNote = o.optString("actionNote", ""),
+                actionType = AutomationActionType.parse(o.optString("actionType", "")),
                 enabled = o.optBoolean("enabled", false),
                 createdAtMs = o.optLong("createdAtMs", 0L),
                 updatedAtMs = o.optLong("updatedAtMs", 0L),

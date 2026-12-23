@@ -12,6 +12,13 @@ package com.openminis.app.automation
  * Every trigger here is one Ultra's audit listed as a rule source
  * (`automation/RuleSpec`); the wire strings are this app's own, no vendor code
  * was copied, and no Android permission is requested by this package.
+ *
+ * [Doro fusion 2026-12-24] The local runner (AutomationRuntime) is now wired
+ * for the three triggers in AutomationExecutionPolicy.LIVE_TRIGGERS (charging,
+ * battery level, screen). A rule still starts switched off; the master switch
+ * on the settings page is off by default; the only actions are a local run
+ * record and a local notification (AutomationActionType). Rules for the other
+ * triggers are saved but not watched yet.
  */
 enum class AutomationTrigger(val wire: String, val needsParam: Boolean) {
     /** Param is 24h `HH:MM`. */
@@ -36,8 +43,10 @@ enum class AutomationTrigger(val wire: String, val needsParam: Boolean) {
 }
 
 /**
- * One saved rule. [actionNote] is free text the user writes for themselves; it
- * is never executed, never sent anywhere.
+ * One saved rule. [actionNote] is free text the user writes for themselves:
+ * when the local runner fires the rule it is copied into the local run record
+ * or used as the body of the local notification — never sent anywhere.
+ * [actionType] picks between the two local actions (default [LOG]).
  */
 data class AutomationRule(
     val id: String,
@@ -45,6 +54,7 @@ data class AutomationRule(
     val trigger: AutomationTrigger,
     val param: String = "",
     val actionNote: String = "",
+    val actionType: AutomationActionType = AutomationActionType.LOG,
     val enabled: Boolean = false,
     val createdAtMs: Long = 0L,
     val updatedAtMs: Long = 0L,

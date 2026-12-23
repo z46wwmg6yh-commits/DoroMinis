@@ -20,10 +20,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.openminis.app.R
+import com.openminis.app.automation.AutomationActionType
 import com.openminis.app.automation.AutomationEventSimulator
+import com.openminis.app.automation.AutomationExecutionLogPolicy
+import com.openminis.app.automation.AutomationExecutionStore
 import com.openminis.app.automation.AutomationRule
 import com.openminis.app.automation.AutomationRulePolicy
 import com.openminis.app.automation.AutomationRuleStore
+import com.openminis.app.automation.AutomationRuntime
 import com.openminis.app.automation.AutomationSimHistoryPolicy
 import com.openminis.app.automation.AutomationSimHistoryStore
 import com.openminis.app.automation.AutomationTrigger
@@ -34,10 +38,11 @@ import java.util.Locale
 /**
  * [Doro fusion / Ultra conditional automation] Single-page rule editor.
  *
- * This page stores rules and nothing else. It does NOT register a service or a
- * listener, needs no permission, and does not run anything: a rule is a saved
- * note until a future batch wires a real event source. The footer states that
- * in the app itself rather than only in the code.
+ * This page stores rules; with the runner switch ON (default OFF, confirmed
+ * with a second tap) the in-process receiver in AutomationRuntime applies
+ * matching enabled rules for charging / battery level / screen on/off: a
+ * local run record or a local notification. No service, no alarm, no extra
+ * permission; the footer states that in the app itself.
  */
 @Composable
 fun AutomationRulesScreen(onBack: () -> Unit) {
@@ -49,6 +54,11 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
     var trigger by remember { mutableStateOf(AutomationTrigger.TIME) }
     var param by remember { mutableStateOf("") }
     var actionNote by remember { mutableStateOf("") }
+    // [Doro fusion] automation runner state (2026-12-24).
+    var actionType by remember { mutableStateOf(AutomationActionType.LOG) }
+    var runnerOn by remember { mutableStateOf(AutomationExecutionStore.isRunnerEnabled(context)) }
+    var confirmRunner by remember { mutableStateOf(false) }
+    var runLog by remember { mutableStateOf(AutomationExecutionStore.loadLog(context)) }
     var error by remember { mutableStateOf<String?>(null) }
     var saved by remember { mutableStateOf(false) }
     var editingId by remember { mutableStateOf<String?>(null) }
@@ -104,8 +114,29 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
         name = ""
         param = ""
         actionNote = ""
+        actionType = AutomationActionType.LOG
         editingId = null
     }
+
+    // [Doro fusion] labels for the runner UI.
+    fun actionLabel(a: AutomationActionType): String = context.getString(
+        when (a) {
+            AutomationActionType.LOG -> R.string.automation_exec_action_log
+            AutomationActionType.NOTIFY -> R.string.automation_exec_action_notify
+        },
+    )
+
+    fun outcomeLabel(o: AutomationExecutionLogPolicy.Outcome): String = context.getString(
+        when (o) {
+            AutomationExecutionLogPolicy.Outcome.LOGGED -> R.string.automation_exec_outcome_logged
+            AutomationExecutionLogPolicy.Outcome.NOTIFIED -> R.string.automation_exec_outcome_notified
+            AutomationExecutionLogPolicy.Outcome.NOTIFY_UNAVAILABLE -> R.string.automation_exec_outcome_notify_unavailable
+            AutomationExecutionLogPolicy.Outcome.ERROR -> R.string.automation_exec_outcome_error
+        },
+    )
+
+    fun stamp(ms: Long): String =
+        java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date(ms))
 
     // [Doro fusion / Ultra conditional automation] label for a simulation verdict.
     fun simReasonLabel(r: AutomationEventSimulator.Reason): String = context.getString(
@@ -119,6 +150,55 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
     )
 
     SettingsScaffold(title = stringResource(R.string.automation_rules_title), onBack = onBack) {
+        // [Doro fusion] Runner master switch: OFF by default, two-step confirm
+        // to enable, only registers a dynamic receiver inside this process.
+        SettingsSection(
+            header = stringResource(R.string.automation_exec_section),
+            footer = stringResource(R.string.automation_exec_footer),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.automation_exec_switch))
+                        Text(stringResource(R.string.automation_exec_switch_hint))
+                    }
+                    Switch(
+                        checked = runnerOn,
+                        onCheckedChange = { want ->
+                            if (want) {
+                                confirmRunner = true
+                            } else {
+                                AutomationExecutionStore.setRunnerEnabled(context, false)
+                                AutomationRuntime.syncRegistration()
+                                runnerOn = false
+                                confirmRunner = false
+                            }
+                        },
+                    )
+                }
+                if (confirmRunner && !runnerOn) {
+                    Text(
+                        stringResource(R.string.automation_exec_confirm_text),
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    Row(Modifier.padding(top = 8.dp)) {
+                        Button(
+                            onClick = {
+                                AutomationExecutionStore.setRunnerEnabled(context, true)
+                                AutomationRuntime.syncRegistration()
+                                runnerOn = true
+                                confirmRunner = false
+                            },
+                        ) { Text(stringResource(R.string.automation_exec_confirm_button)) }
+                        OutlinedButton(
+                            modifier = Modifier.padding(start = 8.dp),
+                            onClick = { confirmRunner = false },
+                        ) { Text(stringResource(R.string.automation_exec_cancel)) }
+                    }
+                }
+            }
+        }
+
         SettingsSection(
             header = stringResource(R.string.automation_rules_section_list),
             footer = stringResource(R.string.automation_rules_footer),
@@ -135,7 +215,8 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
                                 Text(rule.name)
                                 Text(
                                     triggerLabel(rule.trigger) +
-                                        (if (rule.param.isBlank()) "" else " · " + rule.param),
+                                        (if (rule.param.isBlank()) "" else " · " + rule.param) +
+                                        " -> " + actionLabel(rule.actionType),
                                 )
                                 if (rule.actionNote.isNotBlank()) Text(rule.actionNote)
                             }
@@ -160,6 +241,7 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
                                     trigger = rule.trigger
                                     param = rule.param
                                     actionNote = rule.actionNote
+                                    actionType = rule.actionType
                                     saved = false
                                     error = null
                                 },
@@ -215,11 +297,27 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
                     label = { Text(paramLabel(trigger)) },
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
+                Text(
+                    stringResource(R.string.automation_exec_action_section) + ": " + actionLabel(actionType),
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                Row(Modifier.padding(top = 4.dp)) {
+                    for (a in AutomationActionType.entries) {
+                        OutlinedButton(
+                            modifier = Modifier.padding(end = 6.dp, top = 4.dp),
+                            onClick = { actionType = a; saved = false; error = null },
+                        ) { Text(if (a == actionType) "● " + actionLabel(a) else actionLabel(a)) }
+                    }
+                }
                 OutlinedTextField(
                     value = actionNote,
                     onValueChange = { actionNote = it; saved = false; error = null },
                     label = { Text(stringResource(R.string.automation_rules_action)) },
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+                Text(
+                    stringResource(R.string.automation_exec_action_note_hint),
+                    modifier = Modifier.padding(top = 4.dp),
                 )
                 if (error != null) Text(error!!, modifier = Modifier.padding(top = 8.dp))
                 if (saved) Text(stringResource(R.string.automation_rules_saved), modifier = Modifier.padding(top = 8.dp))
@@ -228,9 +326,15 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
                     onClick = {
                         val id = editingId
                         val out = if (id == null) {
-                            AutomationRuleStore.add(context, name, trigger, param, actionNote)
+                            AutomationRuleStore.add(
+                                context, name, trigger, param, actionNote,
+                                actionType = actionType,
+                            )
                         } else {
-                            AutomationRuleStore.update(context, id, name, trigger, param, actionNote)
+                            AutomationRuleStore.update(
+                                context, id, name, trigger, param, actionNote,
+                                actionType = actionType,
+                            )
                         }
                         if (out.ok) {
                             rules = out.rules
@@ -414,6 +518,39 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
                             simHistory = emptyList()
                         },
                     ) { Text(stringResource(R.string.automation_sim_history_clear)) }
+                }
+            }
+        }
+
+        // [Doro fusion] Read-only run history written by the runner: one line
+        // per fired rule. Local text only; clearing does not touch the rules.
+        SettingsSection(
+            header = stringResource(R.string.automation_exec_runs_section),
+            footer = stringResource(R.string.automation_exec_runs_footer),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                if (runLog.isEmpty()) {
+                    Text(stringResource(R.string.automation_exec_runs_empty))
+                }
+                for (rec in runLog) {
+                    Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                        Text(stamp(rec.atMs) + " · " + rec.ruleName)
+                        Text(
+                            triggerLabel(rec.trigger) +
+                                (if (rec.eventValue.isBlank()) "" else " · " + rec.eventValue) +
+                                " -> " + actionLabel(rec.action) + " · " + outcomeLabel(rec.outcome),
+                        )
+                        if (rec.note.isNotBlank()) Text(rec.note)
+                    }
+                }
+                if (runLog.isNotEmpty()) {
+                    OutlinedButton(
+                        modifier = Modifier.padding(top = 12.dp),
+                        onClick = {
+                            AutomationExecutionStore.clearLog(context)
+                            runLog = emptyList()
+                        },
+                    ) { Text(stringResource(R.string.automation_exec_runs_clear)) }
                 }
             }
         }

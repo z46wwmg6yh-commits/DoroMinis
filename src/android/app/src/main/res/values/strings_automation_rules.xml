@@ -2,11 +2,11 @@
 <!-- [Doro fusion / Ultra conditional automation] Saved rules only: nothing runs. -->
 <resources>
     <string name="automation_rules_settings_title">Automation rules</string>
-    <string name="automation_rules_settings_subtitle">Saved trigger rules with validation (no service, nothing runs automatically)</string>
+    <string name="automation_rules_settings_subtitle">Saved trigger rules; optional local runner (default off) writes a log or posts a local notification</string>
     <string name="automation_rules_title">Automation rules</string>
     <string name="automation_rules_section_list">Saved rules</string>
     <string name="automation_rules_section_edit">New or edited rule</string>
-    <string name="automation_rules_footer">This page only saves rules. No background service, alarm, notification listener or foreground app monitor is registered, no permission is requested, and no rule is executed. A rule is a note you keep until a later build wires a real event source.</string>
+    <string name="automation_rules_footer">A rule is still just saved text until the runner switch below is turned on. The runner is a dynamic receiver inside the app process, off by default; only charging, battery level and screen on/off are watched in this build, and its only actions are a local run record or a local notification.</string>
     <string name="automation_rules_note">Saving stores text only. A new or edited rule always starts switched off; turning it on checks the rule again first.</string>
     <string name="automation_rules_count">Enabled: %1$s</string>
     <string name="automation_rules_empty">No rules saved yet.</string>
@@ -15,7 +15,7 @@
     <string name="automation_rules_delete_confirm">Tap again to delete</string>
     <string name="automation_rules_name">Rule name</string>
     <string name="automation_rules_trigger">Trigger</string>
-    <string name="automation_rules_action">What should happen (your note, never executed)</string>
+    <string name="automation_rules_action">Note for the action (logged or shown in the notification; never sent anywhere)</string>
     <string name="automation_rules_add">Add rule</string>
     <string name="automation_rules_save">Save changes</string>
     <string name="automation_rules_cancel_edit">Cancel edit</string>

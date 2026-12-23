@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Ultra conditional automation] Runner v1: master switch default off, two local actions only (local run record / local notification). -->
+<resources>
+    <string name="automation_exec_section">Automation runner</string>
+    <string name="automation_exec_switch">Run matching rules</string>
+    <string name="automation_exec_switch_hint">Off by default. While on, Minis watches charging, battery level and screen on/off only for as long as the app process is alive.</string>
+    <string name="automation_exec_confirm_text">Turn the runner on? Matching enabled rules will run while Minis is alive: write a local run record, or post a local notification. No shell, no model, no file edit, no network. Each rule has a 60 second cooldown and daily caps.</string>
+    <string name="automation_exec_confirm_button">Turn runner on</string>
+    <string name="automation_exec_cancel">Cancel</string>
+    <string name="automation_exec_footer">The runner is a dynamic system-broadcast receiver inside the app process: no background service, no alarm, no boot receiver, no extra permission. Switching it off unregisters the receiver immediately. Only charging, battery level and screen on/off are watched in this build; time, Wi-Fi, foreground app and notification rules are saved but not fired yet.</string>
+    <string name="automation_exec_action_section">Action when matched</string>
+    <string name="automation_exec_action_log">Write to local run log</string>
+    <string name="automation_exec_action_notify">Post a local notification</string>
+    <string name="automation_exec_action_note_hint">The note below is copied into the run log or used as the notification body. It is never sent anywhere.</string>
+    <string name="automation_exec_runs_section">Recent runs</string>
+    <string name="automation_exec_runs_footer">One line per rule the runner fired, newest first, at most 20, kept in this app private settings. Clearing this list does not touch your rules or the master switch.</string>
+    <string name="automation_exec_runs_empty">No runs recorded yet.</string>
+    <string name="automation_exec_runs_clear">Clear run history</string>
+    <string name="automation_exec_outcome_logged">logged</string>
+    <string name="automation_exec_outcome_notified">notification posted</string>
+    <string name="automation_exec_outcome_notify_unavailable">notifications not allowed, not posted</string>
+    <string name="automation_exec_outcome_error">action failed</string>
+    <string name="automation_exec_notif_title">Automation: %1$s</string>
+    <string name="automation_exec_notif_channel_name">Automation rules</string>
+    <string name="automation_exec_notif_channel_desc">Local notifications posted when a saved automation rule matches a watched event.</string>
+</resources>

@@ -969,6 +969,10 @@ class MinisApp : Application(), ImageLoaderFactory {
         // away is posted as a notification, answerable from it (iOS parity).
         com.openminis.app.notification.UserAskNotifier.install(this)
 
+        // [Doro fusion] Conditional automation runner v1: registers its dynamic
+        // receiver ONLY when the (default off) master switch is on.
+        com.openminis.app.automation.AutomationRuntime.install(this)
+
         // Track foreground state via ActivityLifecycleCallbacks. Counting
         // started/stopped balances out around configuration changes (the
         // Activity is briefly destroyed-then-created, so the count would
