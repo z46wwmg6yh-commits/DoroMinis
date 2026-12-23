@@ -21,6 +21,8 @@ import com.openminis.app.R
 import com.openminis.app.artifacts.ArtifactRootKind
 import com.openminis.app.artifacts.ArtifactSnapshotPolicy
 import com.openminis.app.artifacts.ArtifactSnapshotService
+import com.openminis.app.artifacts.ArtifactVersionPolicy
+import com.openminis.app.artifacts.ArtifactVersionStore
 import com.openminis.app.data.db.AppDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
