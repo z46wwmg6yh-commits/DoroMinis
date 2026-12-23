@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="free_lane_title">Third-party free model directory</string>
-    <string name="free_lane_intro">Offline seeds and cached catalogue only. No provider is created and no default model/group is changed.</string>
-    <string name="free_lane_disclaimer">Third-party services. Free markers come from source listings and are not guaranteed to be available, callable or permanently free. Refreshing sends only a GET /models request using the default network route; do not send private context by default. Model availability is unverified.</string>
+    <string name="free_lane_intro">Offline seeds and cached catalogue only. Nothing is created and no default model or default group is changed until you select models, tick the consent box and press Add as provider on a lane.</string>
+    <string name="free_lane_disclaimer">Third-party services. Free markers come from source listings and are not guaranteed to be available, callable or permanently free. Refreshing sends only a GET /models request using the default network route. Model availability is unverified. Adding a provider stores a local instance; it does not send a chat request, does not refresh the model list and does not switch your current model or group.</string>
     <string name="free_lane_source">Source: %1$s · Directory status: %2$s</string>
     <string name="free_lane_health_unverified">Model health: unverified (catalogue listing does not prove the model can answer)</string>
     <string name="free_lane_empty">No free models declared by this directory result.</string>
@@ -12,4 +12,23 @@
     <string name="free_lane_confirm_body">This sends one request to %1$s using the default network route. No chat, attachments or keys are sent. Free availability is not guaranteed.</string>
     <string name="free_lane_confirm">Confirm refresh</string>
     <string name="free_lane_cancel">Cancel</string>
+    <string name="free_lane_pick_models">Models to import (nothing is pre-selected)</string>
+    <string name="free_lane_add_consent">I understand: using these models sends my prompt, attachments and conversation context to this third-party gateway and its upstream. Free quota, availability and permanence are not guaranteed, and the data handling is theirs, not this app.</string>
+    <string name="free_lane_add_zen_note">Credential: the directory published public placeholder token is stored as this instance API key and sent as Authorization: Bearer. It is a public literal, not your private key.</string>
+    <string name="free_lane_add_kilo_note">Credential: this gateway takes no Authorization header. The instance uses the existing keyless OpenAI-compatible path, so no key is stored and no placeholder is invented.</string>
+    <string name="free_lane_add_unsupported">This lane does not fit the existing API-key provider model: it needs neither a stored key nor an empty one, so adding it is disabled here.</string>
+    <string name="free_lane_add_button">Add as provider</string>
+    <string name="free_lane_add_busy">Creating…</string>
+    <string name="free_lane_add_need_repo">The provider store is not available right now, so adding is disabled.</string>
+    <string name="free_lane_add_result_created">Created provider %1$s: added %2$d model(s), skipped %3$d already present, %4$d failed.</string>
+    <string name="free_lane_add_result_reused">Provider %1$s already existed (reused): added %2$d model(s), skipped %3$d already present, %4$d failed.</string>
+    <string name="free_lane_add_result_group_new">Created group %1$s with the imported models. It is not set as any default.</string>
+    <string name="free_lane_add_result_group_updated">Added the newly imported models to the existing group %1$s.</string>
+    <string name="free_lane_add_result_group_kept">Group %1$s was left untouched because it also holds entries that this feature did not create.</string>
+    <string name="free_lane_add_result_no_default">No existing provider or model was changed, no default model or default group was switched, and no network refresh was triggered.</string>
+    <string name="free_lane_add_result_failed">Failed: %1$s. Nothing you already had was deleted, reset or rolled back.</string>
+    <string name="free_lane_add_result_failed_models">%1$d model(s) could not be added.</string>
+    <string name="free_lane_add_err_empty">no model was selected</string>
+    <string name="free_lane_add_err_unsupported">this lane is not supported here</string>
+    <string name="free_lane_add_err_generic">the provider store rejected the change</string>
 </resources>

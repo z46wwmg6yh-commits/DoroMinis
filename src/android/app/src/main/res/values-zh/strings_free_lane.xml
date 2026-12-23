@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="free_lane_title">第三方免费模型目录</string>
-    <string name="free_lane_intro">仅展示离线种子与本地缓存目录；不会创建提供商，不会更改默认模型或默认分组。</string>
-    <string name="free_lane_disclaimer">第三方服务；免费标记来自来源目录，不保证额度、可用性或持续免费。刷新只按当前默认网络路由发送一次 GET /models；请勿默认发送私人上下文。目录列出不代表模型可调用，模型健康状态未验证。</string>
+    <string name="free_lane_intro">仅展示离线种子与本地缓存目录；未选中模型、未勾选确认并点击「添加为提供商」之前，不会创建任何东西，也不会更改默认模型或默认分组。</string>
+    <string name="free_lane_disclaimer">第三方服务；免费标记来自来源目录，不保证额度、可用性或持续免费。刷新只按当前默认网络路由发送一次 GET /models。目录列出不代表模型可调用，模型健康状态未验证。创建提供商只是写入本地实例：不会发送聊天请求、不会触发模型刷新，也不会切换当前模型或分组。</string>
     <string name="free_lane_source">来源：%1$s · 目录状态：%2$s</string>
     <string name="free_lane_health_unverified">模型健康：未验证（目录列出不代表可调用）</string>
     <string name="free_lane_empty">本次目录未声明免费模型。</string>
@@ -12,4 +12,23 @@
     <string name="free_lane_confirm_body">将通过当前默认网络路由向 %1$s 发送一次请求，不携带聊天、附件或密钥；免费额度与可用性不作保证。</string>
     <string name="free_lane_confirm">确认刷新</string>
     <string name="free_lane_cancel">取消</string>
+    <string name="free_lane_pick_models">要导入的模型（默认一项都不选）</string>
+    <string name="free_lane_add_consent">我已知晓：使用这些模型时，我的提示词、附件与对话上下文会发送给该第三方网关及其上游服务；免费额度、可用性与持续提供不作保证，数据处理规则由对方决定，不由本应用担保。</string>
+    <string name="free_lane_add_zen_note">凭据：保存目录公开的公共占位 token 作为该实例的 API Key，请求时以 Authorization: Bearer 发送；它是公开字面值，不是你的私人密钥。</string>
+    <string name="free_lane_add_kilo_note">凭据：该网关不使用 Authorization 头。实例走现有的「自定义地址 OpenAI 兼容 + 无密钥」路径，不保存密钥，也不编造占位值。</string>
+    <string name="free_lane_add_unsupported">该车道既不需要保存的密钥、也无法使用空密钥路径，不适用现有 API Key 提供商模型，因此这里禁用添加。</string>
+    <string name="free_lane_add_button">添加为提供商</string>
+    <string name="free_lane_add_busy">创建中…</string>
+    <string name="free_lane_add_need_repo">当前无法访问提供商存储，添加功能已禁用。</string>
+    <string name="free_lane_add_result_created">已创建提供商「%1$s」：新增 %2$d 个模型，跳过 %3$d 个已存在，%4$d 个失败。</string>
+    <string name="free_lane_add_result_reused">已存在提供商「%1$s」（复用，不重复创建）：新增 %2$d 个模型，跳过 %3$d 个已存在，%4$d 个失败。</string>
+    <string name="free_lane_add_result_group_new">已创建分组「%1$s」并放入导入的模型；未把它设为任何默认分组。</string>
+    <string name="free_lane_add_result_group_updated">已把本次新增模型加入既有分组「%1$s」。</string>
+    <string name="free_lane_add_result_group_kept">分组「%1$s」里含有并非本功能创建的条目，因此保持原样未改动。</string>
+    <string name="free_lane_add_result_no_default">未改动任何已有提供商或模型，未切换默认模型/默认分组，也未触发任何网络刷新。</string>
+    <string name="free_lane_add_result_failed">失败：%1$s。你原有的数据未被删除、重置或回滚。</string>
+    <string name="free_lane_add_result_failed_models">有 %1$d 个模型添加失败。</string>
+    <string name="free_lane_add_err_empty">没有选中任何模型</string>
+    <string name="free_lane_add_err_unsupported">该车道在此不受支持</string>
+    <string name="free_lane_add_err_generic">提供商存储拒绝了本次变更</string>
 </resources>

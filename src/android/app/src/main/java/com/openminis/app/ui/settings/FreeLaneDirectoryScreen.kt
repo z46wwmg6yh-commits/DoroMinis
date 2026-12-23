@@ -1,9 +1,13 @@
 package com.openminis.app.ui.settings
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -13,23 +17,40 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.openminis.app.R
+import com.openminis.app.provider.freelane.FreeLaneAddPolicy
 import com.openminis.app.provider.freelane.FreeLaneDirectory
-import kotlinx.coroutines.Dispatchers
+import com.openminis.app.provider.freelane.FreeLaneProviderImport
+import com.openminis.app.ui.quota.rememberProviderRepository
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
+/**
+ * [DoroMinis free-lane] Single-page Rikka-style directory screen.
+ *
+ * Two independent actions, both explicit:
+ *  - refresh one lane (existing, one confirmed GET /models);
+ *  - add a lane as a real provider for the models the user ticked, only after
+ *    the consent checkbox is on. Nothing is pre-selected, no default model or
+ *    group is switched, and no network refresh follows the creation.
+ */
 @Composable
 fun FreeLaneDirectoryScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val repository = rememberProviderRepository()
     var states by remember { mutableStateOf(FreeLaneDirectory.loadLocal(context)) }
     var confirm by remember { mutableStateOf<FreeLaneDirectory.Lane?>(null) }
     var busy by remember { mutableStateOf<String?>(null) }
+    // Per-lane UI state. Nothing is selected or consented by default.
+    var selected by remember { mutableStateOf<Map<String, Set<String>>>(emptyMap()) }
+    var consented by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
+    var adding by remember { mutableStateOf<String?>(null) }
+    var outcomes by remember { mutableStateOf<Map<String, FreeLaneProviderImport.Outcome>>(emptyMap()) }
 
     SettingsScaffold(title = stringResource(R.string.free_lane_title), onBack = onBack) {
         SettingsSection(footer = stringResource(R.string.free_lane_disclaimer)) {
@@ -39,6 +60,9 @@ fun FreeLaneDirectoryScreen(onBack: () -> Unit) {
         }
         states.forEach { st ->
             val lane = st.lane
+            val picked = selected[lane.id].orEmpty()
+            val supported = FreeLaneAddPolicy.laneSupported(lane)
+            val outcome = outcomes[lane.id]
             SettingsSection(header = lane.label, footer = null) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Text(lane.base)
@@ -51,6 +75,108 @@ fun FreeLaneDirectoryScreen(onBack: () -> Unit) {
                         onClick = { confirm = lane },
                         modifier = Modifier.padding(top = 8.dp),
                     ) { Text(if (busy == lane.id) stringResource(R.string.free_lane_refreshing) else stringResource(R.string.free_lane_refresh)) }
+
+                    Spacer(Modifier.height(12.dp))
+                    Text(stringResource(R.string.free_lane_pick_models))
+                    st.models.forEach { m ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(
+                                checked = m.id in picked,
+                                onCheckedChange = { checked ->
+                                    val next = picked.toMutableSet()
+                                    if (checked) next.add(m.id) else next.remove(m.id)
+                                    selected = selected + (lane.id to next.toSet())
+                                    outcomes = outcomes - lane.id
+                                },
+                            )
+                            Text(m.id)
+                        }
+                    }
+                    when {
+                        !supported -> {
+                            Text(
+                                stringResource(R.string.free_lane_add_unsupported),
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                        }
+                        repository == null -> {
+                            Text(
+                                stringResource(R.string.free_lane_add_need_repo),
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                        }
+                        else -> {
+                            val repo: com.openminis.app.data.repository.ProviderRepository = repository
+                            Text(
+                                stringResource(
+                                    when (lane) {
+                                        FreeLaneDirectory.Lane.ZEN -> R.string.free_lane_add_zen_note
+                                        FreeLaneDirectory.Lane.KILO -> R.string.free_lane_add_kilo_note
+                                    },
+                                ),
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                            Row(verticalAlignment = Alignment.Top) {
+                                Checkbox(
+                                    checked = consented[lane.id] == true,
+                                    onCheckedChange = { c ->
+                                        consented = consented + (lane.id to c)
+                                        outcomes = outcomes - lane.id
+                                    },
+                                )
+                                Text(stringResource(R.string.free_lane_add_consent))
+                            }
+                            OutlinedButton(
+                                enabled = adding == null && picked.isNotEmpty() && consented[lane.id] == true,
+                                onClick = {
+                                    val ids = picked.toList()
+                                    adding = lane.id
+                                    outcomes = outcomes - lane.id
+                                    scope.launch {
+                                        val result = FreeLaneProviderImport.addToProviders(repo, lane, ids)
+                                        outcomes = outcomes + (lane.id to result)
+                                        adding = null
+                                    }
+                                },
+                                modifier = Modifier.padding(top = 8.dp),
+                            ) {
+                                Text(if (adding == lane.id) stringResource(R.string.free_lane_add_busy) else stringResource(R.string.free_lane_add_button))
+                            }
+                        }
+                    }
+                    outcome?.let { o ->
+                        Column(Modifier.padding(top = 8.dp)) {
+                            if (!o.ok) {
+                                val detail = when (o.error) {
+                                    "empty_selection" -> stringResource(R.string.free_lane_add_err_empty)
+                                    "lane_unsupported" -> stringResource(R.string.free_lane_add_err_unsupported)
+                                    else -> o.error ?: stringResource(R.string.free_lane_add_err_generic)
+                                }
+                                Text(stringResource(R.string.free_lane_add_result_failed, detail))
+                            } else {
+                                Text(
+                                    stringResource(
+                                        if (o.createdInstance) R.string.free_lane_add_result_created
+                                        else R.string.free_lane_add_result_reused,
+                                        o.instanceLabel,
+                                        o.createdModels,
+                                        o.skippedModels,
+                                        o.failedModels,
+                                    ),
+                                )
+                                if (o.failedModels > 0) {
+                                    Text(stringResource(R.string.free_lane_add_result_failed_models, o.failedModels))
+                                }
+                                when {
+                                    o.groupCreated -> Text(stringResource(R.string.free_lane_add_result_group_new, o.groupName.orEmpty()))
+                                    o.groupUpdated -> Text(stringResource(R.string.free_lane_add_result_group_updated, o.groupName.orEmpty()))
+                                    o.groupKept -> Text(stringResource(R.string.free_lane_add_result_group_kept, o.groupName.orEmpty()))
+                                    else -> {}
+                                }
+                                Text(stringResource(R.string.free_lane_add_result_no_default))
+                            }
+                        }
+                    }
                 }
             }
         }
