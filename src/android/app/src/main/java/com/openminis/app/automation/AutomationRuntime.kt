@@ -176,7 +176,11 @@ object AutomationRuntime {
                 lastWifiSsid = ""
                 return
             }
-            val ssid = wifiSsid(ctx, caps) ?: return
+            val ssid = wifiSsid(ctx, caps)
+            if (ssid == null) {
+                AppLogger.info(TAG, "wifi connected but SSID unreadable (location permission or location service off?)")
+                return
+            }
             if (ssid == lastWifiSsid) return
             val priming = wifiPriming
             wifiPriming = false
@@ -199,14 +203,16 @@ object AutomationRuntime {
             ctx, android.Manifest.permission.ACCESS_FINE_LOCATION,
         ) == android.content.pm.PackageManager.PERMISSION_GRANTED
         if (!granted) return null
-        val raw: String? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        // Some ROMs leave NetworkCapabilities.transportInfo empty, so fall
+        // back to WifiManager.connectionInfo (same location-permission gate).
+        val fromCaps: String? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             (caps.transportInfo as? WifiInfo)?.ssid
         } else {
-            val wm = ctx.applicationContext.getSystemService(WifiManager::class.java)
-            @Suppress("DEPRECATION")
-            val legacy = wm?.connectionInfo?.ssid
-            legacy
+            null
         }
+        val wm = ctx.applicationContext.getSystemService(WifiManager::class.java)
+        val legacy: String? = wm?.connectionInfo?.ssid
+        val raw: String? = fromCaps?.takeIf { it.isNotBlank() } ?: legacy
         val s = raw?.trim().orEmpty().trim('"')
         if (s.isEmpty() || s.length > AutomationRulePolicy.MAX_PARAM) return null
         if (s.startsWith("<unknown", ignoreCase = true) || s == "0x") return null
