@@ -7,6 +7,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.wifi.WifiInfo
+import android.net.wifi.WifiManager
 import android.os.BatteryManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -40,8 +45,11 @@ import com.openminis.app.logging.AppLogger
  *    user must have enabled them; nothing fires while they are off), and the
  *    notification hook keeps NO notification text — only the rule's own
  *    parameter is stored in the run record;
- *  - no Wi-Fi source in this build (needs location permission): Wi-Fi rules
- *    are saved but never fired;
+ *  - Wi-Fi rules fire from a ConnectivityManager default-network callback;
+ *    the SSID is only readable while the app holds the fine location
+ *    permission (otherwise the callback runs but nothing can match), and the
+ *    network that was already connected when the runner started does not
+ *    fire — only a later connect/reconnect does;
  *  - no shell, no model call, no file write outside prefs, no network, no
  *    session opening, no permission request;
  *  - unregistering (switch off) stops everything immediately.
@@ -59,6 +67,12 @@ object AutomationRuntime {
     @Volatile private var lastBatteryPercent: Int = -1
     /** Last foreground package reported by the accessibility hook. */
     @Volatile private var lastForegroundPackage: String = ""
+    /** Default-network callback for the Wi-Fi hook; null while runner is off. */
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    /** Last Wi-Fi SSID reported by the hook (quotes stripped). */
+    @Volatile private var lastWifiSsid: String = ""
+    /** True until the first network callback of a fresh registration settled. */
+    @Volatile private var wifiPriming: Boolean = true
 
     /** Called once from MinisApp.onCreate after the DB is up. */
     fun install(context: Context) {
@@ -108,6 +122,7 @@ object AutomationRuntime {
             receiver = r
             registered = true
             AppLogger.info(TAG, "automation runner receiver registered")
+            registerNetworkHook(ctx)
         }.onFailure {
             AppLogger.warning(TAG, "register failed: ${it.javaClass.simpleName}: ${it.message}")
         }
@@ -118,7 +133,96 @@ object AutomationRuntime {
         receiver = null
         registered = false
         if (r != null) runCatching { ctx.unregisterReceiver(r) }
+        unregisterNetworkHook(ctx)
         AppLogger.info(TAG, "automation runner receiver unregistered")
+    }
+
+    private fun registerNetworkHook(ctx: Context) {
+        runCatching {
+            val cm = ctx.getSystemService(ConnectivityManager::class.java) ?: return
+            val cb = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    handleNetwork(ctx, cm, network)
+                }
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                    handleNetwork(ctx, cm, network)
+                }
+                override fun onLost(network: Network) {
+                    lastWifiSsid = ""
+                }
+            }
+            wifiPriming = true
+            lastWifiSsid = ""
+            cm.registerDefaultNetworkCallback(cb)
+            networkCallback = cb
+            AppLogger.info(TAG, "wifi network callback registered")
+        }.onFailure {
+            AppLogger.warning(TAG, "network hook failed: ${it.javaClass.simpleName}: ${it.message}")
+        }
+    }
+
+    private fun unregisterNetworkHook(ctx: Context) {
+        val cb = networkCallback
+        networkCallback = null
+        lastWifiSsid = ""
+        if (cb != null) runCatching { ctx.getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(cb) }
+    }
+
+    private fun handleNetwork(ctx: Context, cm: ConnectivityManager, network: Network) {
+        runCatching {
+            if (!AutomationExecutionStore.isRunnerEnabled(ctx)) return
+            val caps = cm.getNetworkCapabilities(network) ?: return
+            if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+                lastWifiSsid = ""
+                return
+            }
+            val ssid = wifiSsid(ctx, caps) ?: return
+            if (ssid == lastWifiSsid) return
+            val priming = wifiPriming
+            wifiPriming = false
+            lastWifiSsid = ssid
+            // The network already connected when the runner started is not a
+            // new "connected to Wi-Fi" event; only later changes fire rules.
+            if (priming) {
+                AppLogger.info(TAG, "wifi hook primed (skipping the already connected network)")
+                return
+            }
+            onWifiSsid(ctx, ssid)
+        }.onFailure {
+            AppLogger.warning(TAG, "wifi hook failed: ${it.javaClass.simpleName}: ${it.message}")
+        }
+    }
+
+    /** SSID of a Wi-Fi network, or null without the fine location grant. */
+    private fun wifiSsid(ctx: Context, caps: NetworkCapabilities): String? {
+        val granted = ContextCompat.checkSelfPermission(
+            ctx, android.Manifest.permission.ACCESS_FINE_LOCATION,
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!granted) return null
+        val raw: String? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            (caps.transportInfo as? WifiInfo)?.ssid
+        } else {
+            val wm = ctx.applicationContext.getSystemService(WifiManager::class.java)
+            @Suppress("DEPRECATION")
+            val legacy = wm?.connectionInfo?.ssid
+            legacy
+        }
+        val s = raw?.trim().orEmpty().trim('"')
+        if (s.isEmpty() || s.length > AutomationRulePolicy.MAX_PARAM) return null
+        if (s.startsWith("<unknown", ignoreCase = true) || s == "0x") return null
+        return s
+    }
+
+    /** Fire WIFI rules whose parameter equals [ssid] (case-sensitive, as stored). */
+    private fun onWifiSsid(ctx: Context, ssid: String) {
+        val event = AutomationEventSimulator.SimulatedEvent(AutomationTrigger.WIFI, ssid)
+        if (AutomationEventSimulator.validateEvent(event) != null) return
+        val rules = AutomationRuleStore.load(ctx)
+        val now = System.currentTimeMillis()
+        val plan = AutomationExecutionPolicy.plan(rules, event, AutomationExecutionStore.loadState(ctx), now)
+        if (plan.fire.isEmpty()) return
+        AutomationExecutionStore.saveState(ctx, plan.state)
+        for (rule in plan.fire) fireRule(ctx, rule, event, now)
     }
 
     /** Map one system broadcast to a simulated-style event, or null. */

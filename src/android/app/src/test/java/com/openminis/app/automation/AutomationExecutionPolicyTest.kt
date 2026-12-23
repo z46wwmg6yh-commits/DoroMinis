@@ -35,26 +35,29 @@ class AutomationExecutionPolicyTest {
         AutomationEventSimulator.SimulatedEvent(trigger, value)
 
     @Test
-    fun liveTriggersAreAllButWifi() {
-        assertEquals(
-            AutomationTrigger.entries.toSet() - AutomationTrigger.WIFI,
-            AutomationExecutionPolicy.LIVE_TRIGGERS,
-        )
-        assertEquals(setOf(AutomationTrigger.WIFI), AutomationTrigger.entries.toSet() - AutomationExecutionPolicy.LIVE_TRIGGERS)
+    fun everyTriggerKindIsLiveInThisBuild() {
+        assertEquals(AutomationTrigger.entries.toSet(), AutomationExecutionPolicy.LIVE_TRIGGERS)
     }
 
     @Test
-    fun aNonLiveTriggerNeverFiresEvenWhenARuleMatchesIt() {
-        val rules = listOf(rule("1", "home-wifi", AutomationTrigger.WIFI, "HomeNet"))
-        val plan = AutomationExecutionPolicy.plan(
+    fun wifiRuleFiresForItsExactSsidOnly() {
+        val rules = listOf(rule("w", "home-wifi", AutomationTrigger.WIFI, "GL-MT3000-5G"))
+        val hit = AutomationExecutionPolicy.plan(
             rules,
-            event(AutomationTrigger.WIFI, "HomeNet"),
+            event(AutomationTrigger.WIFI, "GL-MT3000-5G"),
             AutomationExecutionPolicy.State(),
             t0,
             day,
         )
-        assertTrue(plan.fire.isEmpty())
-        assertTrue(plan.skipped.isEmpty())
+        assertEquals(listOf("w"), hit.fire.map { it.id })
+        val miss = AutomationExecutionPolicy.plan(
+            rules,
+            event(AutomationTrigger.WIFI, "OtherNet"),
+            AutomationExecutionPolicy.State(),
+            t0,
+            day,
+        )
+        assertTrue(miss.fire.isEmpty())
     }
 
     @Test

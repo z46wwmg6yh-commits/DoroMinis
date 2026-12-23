@@ -22,21 +22,15 @@ import java.util.Locale
 object AutomationExecutionPolicy {
 
     /**
-     * Trigger kinds with a real event source in this build: the three
-     * in-process system broadcasts, the daily TIME rule (one AlarmManager
-     * alarm, AutomationTimeScheduler), and the two hooks into the app's
-     * OPTIONAL accessibility / notification-listener services
-     * (FOREGROUND_APP / NOTIFICATION — they only fire while the user has that
-     * service enabled). WIFI is the only saved-but-not-watched trigger left.
+     * Trigger kinds with a real event source in this build — all seven:
+     * the in-process system broadcasts (charging / battery / screen), the
+     * daily TIME rule (one AlarmManager alarm), the default-network callback
+     * for WIFI (the SSID is only readable while the app holds the fine
+     * location permission), and the hooks into the app's OPTIONAL
+     * accessibility / notification-listener services (FOREGROUND_APP /
+     * NOTIFICATION — only while the user has that service enabled).
      */
-    val LIVE_TRIGGERS: Set<AutomationTrigger> = setOf(
-        AutomationTrigger.TIME,
-        AutomationTrigger.CHARGING,
-        AutomationTrigger.BATTERY_LEVEL,
-        AutomationTrigger.SCREEN,
-        AutomationTrigger.FOREGROUND_APP,
-        AutomationTrigger.NOTIFICATION,
-    )
+    val LIVE_TRIGGERS: Set<AutomationTrigger> = AutomationTrigger.entries.toSet()
 
     /** Minimum gap between two fires of the same rule. */
     const val COOLDOWN_MS = 60_000L
