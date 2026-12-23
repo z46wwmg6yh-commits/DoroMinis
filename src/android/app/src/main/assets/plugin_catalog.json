@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "source": "bundled-offline",
+  "note": "Offline reference catalog only. No download, install, execution or registry sync happens anywhere in this build.",
+  "entries": [
+    {
+      "id": "offline/workspace-files",
+      "name": "Workspace files",
+      "category": "local",
+      "transport": "stdio",
+      "summary": "Reference preset for a local stdio MCP server that exposes file listing and reading of a declared workspace root.",
+      "requiresNetwork": false,
+      "installable": false
+    },
+    {
+      "id": "offline/git-readonly",
+      "name": "Git read-only",
+      "category": "local",
+      "transport": "stdio",
+      "summary": "Reference preset for a local MCP server that only reads git status, diff and log. Write commands are out of scope.",
+      "requiresNetwork": false,
+      "installable": false
+    },
+    {
+      "id": "offline/sqlite-inspect",
+      "name": "SQLite inspector",
+      "category": "local",
+      "transport": "stdio",
+      "summary": "Reference preset for a local MCP server that runs read-only SELECT queries against a named database file.",
+      "requiresNetwork": false,
+      "installable": false
+    },
+    {
+      "id": "offline/notes-vault",
+      "name": "Notes vault",
+      "category": "local",
+      "transport": "stdio",
+      "summary": "Reference preset for a local MCP server that searches a markdown folder by heading and tag.",
+      "requiresNetwork": false,
+      "installable": false
+    },
+    {
+      "id": "offline/web-fetch",
+      "name": "Web fetch",
+      "category": "network",
+      "transport": "stdio",
+      "summary": "Reference preset for an MCP server that fetches HTTP URLs. It sends every requested URL off the device.",
+      "requiresNetwork": true,
+      "installable": false
+    },
+    {
+      "id": "offline/search-bridge",
+      "name": "Search bridge",
+      "category": "network",
+      "transport": "http",
+      "summary": "Reference preset for an HTTP MCP server that forwards search queries to a third-party engine.",
+      "requiresNetwork": true,
+      "installable": false
+    }
+  ]
+}

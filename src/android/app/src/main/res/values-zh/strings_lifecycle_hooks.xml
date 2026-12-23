@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Rikka lifecycle hooks] 设置页与入口文案。 -->
+<resources>
+    <string name="lifecycle_hooks_settings_title">生命周期钩子</string>
+    <string name="lifecycle_hooks_settings_subtitle">新建会话或删除会话时运行一条 shell 命令（默认关闭）</string>
+    <string name="lifecycle_hooks_title">生命周期钩子</string>
+    <string name="lifecycle_hooks_section_commands">命令</string>
+    <string name="lifecycle_hooks_enable">启用生命周期钩子</string>
+    <string name="lifecycle_hooks_start_field">新建会话时执行的命令</string>
+    <string name="lifecycle_hooks_end_field">删除会话时执行的命令</string>
+    <string name="lifecycle_hooks_authorize">我授权这些命令在沙箱中运行</string>
+    <string name="lifecycle_hooks_authorize_hint">不勾选就不会运行。修改任一命令都会清空勾选，确保你确认的是真正要执行的那段文本。</string>
+    <string name="lifecycle_hooks_save">保存</string>
+    <string name="lifecycle_hooks_saved">已保存</string>
+    <string name="lifecycle_hooks_invalid">每条命令只能是一行，且不超过 512 个字符</string>
+    <string name="lifecycle_hooks_footer">默认关闭：不打开开关、不写命令、不勾选授权，就什么都不会运行。只有上面两个会话事件会触发钩子，应用里其他动作不会。每次执行是一条沙箱 shell 脚本，上限 20 秒。</string>
+    <string name="lifecycle_hooks_section_run">试用</string>
+    <string name="lifecycle_hooks_run_now">立即执行一次新建会话命令</string>
+    <string name="lifecycle_hooks_running">执行中…</string>
+    <string name="lifecycle_hooks_not_run">未执行：功能未开启、未授权，或新建会话命令为空。</string>
+    <string name="lifecycle_hooks_run_footer">这里只有上面两个会话事件，没有每轮回复钩子。每次执行是一条沙箱 shell 脚本，上限 20 秒。脚本能读沙箱工作区、也能借设备联网，所以只粘贴你自己写的或信任的命令。命令文本不会写日志；自动触发不保存输出。</string>
+</resources>

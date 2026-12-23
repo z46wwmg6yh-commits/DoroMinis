@@ -625,6 +625,7 @@ class MinisApp : Application(), ImageLoaderFactory {
         // policy before any ui_read/ui_action call can evaluate it.
         runCatching { com.openminis.app.provider.compat.ClientHeaderCompat.prime(this) }
         runCatching { com.openminis.app.data.RuntimeLimitsPrefs.apply(this) }
+        runCatching { com.openminis.app.agent.lifecycle.LifecycleHooks.prime(this) }
         runCatching { com.openminis.app.accessibility.A11yAppPolicy.prime(this) }
             .onFailure { Log.w("MinisApp", "a11y app policy prime failed: ${it.message}") }
         // [P4/hub] Join the nanoMuse device hub if the user enabled it and

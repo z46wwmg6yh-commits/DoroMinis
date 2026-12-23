@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Ultra plugin market] Offline read-only catalog. -->
+<resources>
+    <string name="plugin_catalog_settings_title">Plugin catalog (offline)</string>
+    <string name="plugin_catalog_settings_subtitle">Read the bundled reference list of plugin presets</string>
+    <string name="plugin_catalog_title">Plugin catalog</string>
+    <string name="plugin_catalog_section_list">Bundled presets</string>
+    <string name="plugin_catalog_search">Filter presets</string>
+    <string name="plugin_catalog_empty">The bundled catalog could not be read.</string>
+    <string name="plugin_catalog_no_match">No preset matches that text.</string>
+    <string name="plugin_catalog_network_tag">uses network</string>
+    <string name="plugin_catalog_local_tag">stays local</string>
+    <string name="plugin_catalog_footer">Read-only reference list shipped inside the app. Nothing here downloads a registry, installs a plugin, runs a command or registers an MCP server; a preset marked “uses network” would send data off the device if you ever set it up by hand. Configuring real MCP servers stays on the existing MCP settings page.</string>
+</resources>

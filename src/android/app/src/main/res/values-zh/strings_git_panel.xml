@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Ultra git 面板] 只读切片。 -->
+<resources>
+    <string name="git_panel_settings_title">Git 面板</string>
+    <string name="git_panel_settings_subtitle">只读：分支、状态、差异与最近提交</string>
+    <string name="git_panel_title">Git 面板</string>
+    <string name="git_panel_section_repos">工作区</string>
+    <string name="git_panel_rescan">重新扫描</string>
+    <string name="git_panel_no_repos">还没有任何会话工作区含 .git。先在会话工作区里 clone 或 init 一个仓库，再重新扫描。</string>
+    <string name="git_panel_repos_footer">只列出本应用会话存储目录下、且已经含 .git 条目的工作区。这里不会拉取、克隆或新建仓库。</string>
+    <string name="git_panel_section_read">读取</string>
+    <string name="git_panel_pick_repo">先在上面选一个工作区。</string>
+    <string name="git_panel_status">状态</string>
+    <string name="git_panel_diff_stat">差异统计</string>
+    <string name="git_panel_diff">差异</string>
+    <string name="git_panel_log">最近 20 条提交</string>
+    <string name="git_panel_loading">读取中…</string>
+    <string name="git_panel_read_footer">这里每个动作都是只读 git 命令，走沙箱 git（15 秒上限、输出有截断）。暂存、提交、推送、拉取、切分支和改写历史在本版本里刻意没有实现。沙箱若没有 git，会原样显示错误，不做假成功。命令输出只留在当前页面，不会发给模型。</string>
+</resources>

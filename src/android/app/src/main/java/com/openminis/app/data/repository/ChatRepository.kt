@@ -41,6 +41,16 @@ class ChatRepository(internal val dao: ChatDao) {
             memoryEnabled = if (memoryEnabled) 1 else 0,
         )
         dao.insertSession(session)
+        // [Doro fusion / lifecycle hooks] START hook — top-level sessions only,
+        // default off and gated by an explicit user authorization. No-op when
+        // the hooks feature is disabled or the app context was never primed.
+        if (parentSessionId == null) {
+            runCatching {
+                com.openminis.app.agent.lifecycle.LifecycleHooks.fire(
+                    com.openminis.app.agent.lifecycle.LifecycleHookPolicy.Event.START,
+                )
+            }
+        }
         return session
     }
 

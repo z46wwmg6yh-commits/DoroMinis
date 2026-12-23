@@ -98,6 +98,14 @@ object SessionDeleter {
             "deleteTree root=${rootId.take(8)} reason=$reason sessions=${ids.size} " +
                 "jobsCancelled=$jobs freed=${freed}B",
         )
+        // [Doro fusion / lifecycle hooks] END hook — fires once for the deleted
+        // tree root, after the rows/files are gone. Default off; requires the
+        // explicit authorization checkbox in Settings.
+        runCatching {
+            com.openminis.app.agent.lifecycle.LifecycleHooks.fire(
+                com.openminis.app.agent.lifecycle.LifecycleHookPolicy.Event.END,
+            )
+        }
         Report(ids, freed, jobs)
     }
 

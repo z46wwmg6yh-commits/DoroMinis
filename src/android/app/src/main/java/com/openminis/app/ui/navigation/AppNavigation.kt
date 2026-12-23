@@ -181,6 +181,12 @@ object Routes {
     const val RUNTIME_LIMITS = "runtime_limits"
     /** [Doro fusion] Per-run token usage reminder threshold. */
     const val TOKEN_USAGE_REMINDER = "token_usage_reminder"
+    /** [Doro fusion / Rikka] Session lifecycle hooks (off by default, explicit authorization). */
+    const val LIFECYCLE_HOOKS = "lifecycle_hooks"
+    /** [Doro fusion / Ultra] Read-only git panel. */
+    const val GIT_PANEL = "git_panel"
+    /** [Doro fusion / Ultra] Offline read-only plugin catalog. */
+    const val PLUGIN_CATALOG = "plugin_catalog"
     const val WORKFLOWS = "workflows"
     /** [P4/hub] Device hub (nanoMuse) settings. */
     const val HUB = "device_hub"
@@ -710,6 +716,9 @@ fun AppNavigation(
                 onDeviceToolsPermissionsClick = { navController.safeNavigate(Routes.DEVICE_TOOL_PERMISSIONS) },
                 onUsageClick = { navController.safeNavigate(Routes.USAGE_STATS) },
                 onTokenUsageReminderClick = { navController.safeNavigate(Routes.TOKEN_USAGE_REMINDER) },
+                onLifecycleHooksClick = { navController.safeNavigate(Routes.LIFECYCLE_HOOKS) },
+                onGitPanelClick = { navController.safeNavigate(Routes.GIT_PANEL) },
+                onPluginCatalogClick = { navController.safeNavigate(Routes.PLUGIN_CATALOG) },
                 onAppearanceClick = { navController.safeNavigate(Routes.APPEARANCE) },
                 onBackgroundClick = { navController.safeNavigate(Routes.BACKGROUND) },
                 onLogsClick = { navController.safeNavigate(Routes.LOGS) },
@@ -1489,6 +1498,24 @@ fun AppNavigation(
 
         composable(Routes.TOKEN_USAGE_REMINDER) {
             com.openminis.app.ui.settings.TokenUsageReminderScreen(
+                onBack = { navController.safePopBackStack() },
+            )
+        }
+
+        composable(Routes.LIFECYCLE_HOOKS) {
+            com.openminis.app.ui.settings.LifecycleHooksScreen(
+                onBack = { navController.safePopBackStack() },
+            )
+        }
+
+        composable(Routes.GIT_PANEL) {
+            com.openminis.app.ui.settings.GitPanelScreen(
+                onBack = { navController.safePopBackStack() },
+            )
+        }
+
+        composable(Routes.PLUGIN_CATALOG) {
+            com.openminis.app.ui.settings.PluginCatalogScreen(
                 onBack = { navController.safePopBackStack() },
             )
         }

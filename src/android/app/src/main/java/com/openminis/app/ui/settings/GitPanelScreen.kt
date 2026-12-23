@@ -1,0 +1,125 @@
+package com.openminis.app.ui.settings
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.openminis.app.R
+import com.openminis.app.git.GitPanelPolicy
+import com.openminis.app.git.GitPanelService
+import kotlinx.coroutines.launch
+
+/**
+ * [Doro fusion / Ultra git panel] READ-ONLY slice.
+ *
+ * Lists per-session workspaces that contain a `.git` entry and shows branch +
+ * status, diff stat, diff and recent commits through the sandbox `git` binary.
+ * There are no stage/commit/push/pull controls: those write paths are not
+ * implemented at all, and the page footer says so instead of offering buttons
+ * that silently do nothing.
+ */
+@Composable
+fun GitPanelScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var repos by remember {
+        mutableStateOf(GitPanelService.discoverRepos(context.applicationContext.filesDir))
+    }
+    var selected by remember { mutableStateOf<String?>(null) }
+    var summary by remember { mutableStateOf<String?>(null) }
+    var output by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+
+    fun run(command: GitPanelPolicy.ReadOnlyCommand) {
+        val repo = selected ?: return
+        busy = true
+        scope.launch {
+            val result = GitPanelService.run(context.applicationContext, repo, command)
+            output = result.text
+            if (command == GitPanelPolicy.ReadOnlyCommand.STATUS) {
+                summary = if (result.ok) GitPanelPolicy.summarizeStatus(result.text) else null
+            }
+            busy = false
+        }
+    }
+
+    SettingsScaffold(title = stringResource(R.string.git_panel_title), onBack = onBack) {
+        SettingsSection(
+            header = stringResource(R.string.git_panel_section_repos),
+            footer = stringResource(R.string.git_panel_repos_footer),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                Row {
+                    TextButton(onClick = {
+                        repos = GitPanelService.discoverRepos(context.applicationContext.filesDir)
+                        selected = null
+                        summary = null
+                        output = null
+                    }) { Text(stringResource(R.string.git_panel_rescan)) }
+                }
+                if (repos.isEmpty()) {
+                    Text(stringResource(R.string.git_panel_no_repos))
+                } else {
+                    for (repo in repos) {
+                        val active = repo.name == selected
+                        TextButton(
+                            enabled = !busy,
+                            onClick = {
+                                selected = repo.name
+                                summary = null
+                                output = null
+                                run(GitPanelPolicy.ReadOnlyCommand.STATUS)
+                            },
+                        ) {
+                            Text((if (active) "● " else "○ ") + repo.name.take(8))
+                        }
+                    }
+                }
+            }
+        }
+
+        SettingsSection(
+            header = stringResource(R.string.git_panel_section_read),
+            footer = stringResource(R.string.git_panel_read_footer),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                if (selected == null) {
+                    Text(stringResource(R.string.git_panel_pick_repo))
+                } else {
+                    summary?.let { Text(it, modifier = Modifier.padding(bottom = 8.dp)) }
+                    Row {
+                        Button(enabled = !busy, onClick = { run(GitPanelPolicy.ReadOnlyCommand.STATUS) }) {
+                            Text(stringResource(R.string.git_panel_status))
+                        }
+                        TextButton(enabled = !busy, onClick = { run(GitPanelPolicy.ReadOnlyCommand.DIFF_STAT) }) {
+                            Text(stringResource(R.string.git_panel_diff_stat))
+                        }
+                    }
+                    Row {
+                        TextButton(enabled = !busy, onClick = { run(GitPanelPolicy.ReadOnlyCommand.DIFF) }) {
+                            Text(stringResource(R.string.git_panel_diff))
+                        }
+                        TextButton(enabled = !busy, onClick = { run(GitPanelPolicy.ReadOnlyCommand.LOG) }) {
+                            Text(stringResource(R.string.git_panel_log))
+                        }
+                    }
+                }
+                if (busy) Text(stringResource(R.string.git_panel_loading))
+                output?.let { Text(it, modifier = Modifier.padding(top = 8.dp)) }
+            }
+        }
+    }
+}

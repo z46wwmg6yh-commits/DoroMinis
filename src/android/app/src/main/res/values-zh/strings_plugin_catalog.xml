@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Ultra 插件市场] 离线只读目录。 -->
+<resources>
+    <string name="plugin_catalog_settings_title">插件目录（离线）</string>
+    <string name="plugin_catalog_settings_subtitle">查看内置的插件预设参考清单</string>
+    <string name="plugin_catalog_title">插件目录</string>
+    <string name="plugin_catalog_section_list">内置预设</string>
+    <string name="plugin_catalog_search">筛选预设</string>
+    <string name="plugin_catalog_empty">内置目录读取失败。</string>
+    <string name="plugin_catalog_no_match">没有匹配的预设。</string>
+    <string name="plugin_catalog_network_tag">会联网</string>
+    <string name="plugin_catalog_local_tag">仅本地</string>
+    <string name="plugin_catalog_footer">这是随应用一起打包的只读参考清单。这里不下载远程目录、不安装插件、不执行命令、也不注册任何 MCP 服务器；标着「会联网」的预设如果日后你手动配置，会把数据发到设备之外。真正配置 MCP 服务器仍然走现有的 MCP 设置页。</string>
+</resources>

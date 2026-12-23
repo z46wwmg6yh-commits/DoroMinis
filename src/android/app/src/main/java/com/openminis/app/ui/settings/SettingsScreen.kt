@@ -28,6 +28,8 @@ import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Router
 import androidx.compose.material.icons.outlined.VpnLock
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.Commit
 import androidx.compose.material.icons.outlined.BatteryFull
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Dashboard
@@ -138,6 +140,12 @@ fun SettingsScreen(
     onUsageClick: () -> Unit = {},
     /** [Doro fusion] Per-run token usage reminder threshold (default 200k, 0 = off). */
     onTokenUsageReminderClick: () -> Unit = {},
+    /** [Doro fusion / Rikka] Session lifecycle hooks (default off, explicit authorization). */
+    onLifecycleHooksClick: () -> Unit = {},
+    /** [Doro fusion / Ultra] Read-only git panel. */
+    onGitPanelClick: () -> Unit = {},
+    /** [Doro fusion / Ultra] Offline read-only plugin catalog. */
+    onPluginCatalogClick: () -> Unit = {},
     onAppearanceClick: () -> Unit = {},
     onLogsClick: () -> Unit = {},
     // T219-2: Mount External Folders entry. Default no-op for any caller
@@ -211,6 +219,30 @@ fun SettingsScreen(
                     title = stringResource(R.string.token_usage_reminder_settings_title),
                     subtitle = stringResource(R.string.token_usage_reminder_settings_subtitle),
                     onClick = onTokenUsageReminderClick,
+                )
+                // [Doro fusion / Rikka] 生命周期钩子：默认关闭，需显式授权，只挂新建/删除会话两个事件。
+                SettingsItem(
+                    icon = Icons.Outlined.Bolt,
+                    iconColor = Color(0xFF007AFF),
+                    title = stringResource(R.string.lifecycle_hooks_settings_title),
+                    subtitle = stringResource(R.string.lifecycle_hooks_settings_subtitle),
+                    onClick = onLifecycleHooksClick,
+                )
+                // [Doro fusion / Ultra] Git 面板只读：状态/差异/提交历史，写入操作未实现。
+                SettingsItem(
+                    icon = Icons.Outlined.Commit,
+                    iconColor = Color(0xFF007AFF),
+                    title = stringResource(R.string.git_panel_settings_title),
+                    subtitle = stringResource(R.string.git_panel_settings_subtitle),
+                    onClick = onGitPanelClick,
+                )
+                // [Doro fusion / Ultra] 插件目录离线只读：内置参考清单，不下载不安装不执行。
+                SettingsItem(
+                    icon = Icons.Outlined.Extension,
+                    iconColor = Color(0xFF007AFF),
+                    title = stringResource(R.string.plugin_catalog_settings_title),
+                    subtitle = stringResource(R.string.plugin_catalog_settings_subtitle),
+                    onClick = onPluginCatalogClick,
                     showDivider = false,
                 )
             }

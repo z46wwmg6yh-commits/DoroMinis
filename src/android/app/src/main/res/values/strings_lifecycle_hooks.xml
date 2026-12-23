@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Rikka lifecycle hooks] Settings page + entries. -->
+<resources>
+    <string name="lifecycle_hooks_settings_title">Lifecycle hooks</string>
+    <string name="lifecycle_hooks_settings_subtitle">Run one shell command when a session starts or is deleted (off by default)</string>
+    <string name="lifecycle_hooks_title">Lifecycle hooks</string>
+    <string name="lifecycle_hooks_section_commands">Commands</string>
+    <string name="lifecycle_hooks_enable">Enable lifecycle hooks</string>
+    <string name="lifecycle_hooks_start_field">Command when a new session is created</string>
+    <string name="lifecycle_hooks_end_field">Command when a session is deleted</string>
+    <string name="lifecycle_hooks_authorize">I authorize these commands to run in the sandbox</string>
+    <string name="lifecycle_hooks_authorize_hint">Without this box nothing runs. Editing either command clears the box again, so you always confirm the text that will actually run.</string>
+    <string name="lifecycle_hooks_save">Save</string>
+    <string name="lifecycle_hooks_saved">Saved</string>
+    <string name="lifecycle_hooks_invalid">Each command must be one line of at most 512 characters</string>
+    <string name="lifecycle_hooks_footer">Off by default: nothing runs until you enable the switch, type a command and tick the authorization box. Only the two session events above trigger a hook; no other action in the app does. Each run is one sandbox shell script with a 20 second limit.</string>
+    <string name="lifecycle_hooks_section_run">Try it</string>
+    <string name="lifecycle_hooks_run_now">Run the start command once now</string>
+    <string name="lifecycle_hooks_running">Running…</string>
+    <string name="lifecycle_hooks_not_run">Not run: the feature is off, not authorized, or the start command is empty.</string>
+    <string name="lifecycle_hooks_run_footer">Only the two session events above exist here; there is no turn/response hook. Each run is one sandbox shell script with a 20 second limit. The script can read the sandbox workspace and reach the network with the device, so only paste commands you wrote or trust. Command text is never logged; automatic runs store no output.</string>
+</resources>
