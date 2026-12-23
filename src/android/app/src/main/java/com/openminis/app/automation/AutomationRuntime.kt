@@ -35,8 +35,13 @@ import com.openminis.app.logging.AppLogger
  *    force-stopped the broadcast listener is gone; the single TIME alarm is
  *    the only thing the system holds, and it is cancelled with the switch and
  *    re-armed at the next app start (or settings change);
- *  - no Wi-Fi, foreground-app or notification-listener source in this build
- *    — those triggers are saved but never fired here;
+ *  - foreground-app and notification rules fire only from hooks in the app's
+ *    OPTIONAL accessibility service and notification-listener service (the
+ *    user must have enabled them; nothing fires while they are off), and the
+ *    notification hook keeps NO notification text — only the rule's own
+ *    parameter is stored in the run record;
+ *  - no Wi-Fi source in this build (needs location permission): Wi-Fi rules
+ *    are saved but never fired;
  *  - no shell, no model call, no file write outside prefs, no network, no
  *    session opening, no permission request;
  *  - unregistering (switch off) stops everything immediately.
@@ -52,6 +57,8 @@ object AutomationRuntime {
     private var receiver: BroadcastReceiver? = null
     /** Last battery percent seen, so one level does not run rules twice. */
     @Volatile private var lastBatteryPercent: Int = -1
+    /** Last foreground package reported by the accessibility hook. */
+    @Volatile private var lastForegroundPackage: String = ""
 
     /** Called once from MinisApp.onCreate after the DB is up. */
     fun install(context: Context) {
@@ -211,6 +218,76 @@ object AutomationRuntime {
             AutomationTimeScheduler.reschedule(ctx)
         }.onFailure {
             AppLogger.warning(TAG, "time alarm failed: ${it.javaClass.simpleName}: ${it.message}")
+        }
+    }
+
+    /**
+     * Hook for the optional accessibility service: called on every window
+     * state change with the foreground package. Fires FOREGROUND_APP rules
+     * whose parameter equals that package. Consecutive events for the same
+     * package are ignored, and nothing happens while the switch is off.
+     */
+    fun onForegroundPackage(context: Context, packageName: String) {
+        val ctx = context.applicationContext
+        if (appContext == null) appContext = ctx
+        runCatching {
+            if (!AutomationExecutionStore.isRunnerEnabled(ctx)) return
+            val pkg = packageName.trim()
+            if (pkg.isEmpty() || pkg.length > AutomationRulePolicy.MAX_PARAM) return
+            if (pkg == lastForegroundPackage) return
+            lastForegroundPackage = pkg
+            val event = AutomationEventSimulator.SimulatedEvent(AutomationTrigger.FOREGROUND_APP, pkg)
+            if (AutomationEventSimulator.validateEvent(event) != null) return
+            val rules = AutomationRuleStore.load(ctx)
+            val now = System.currentTimeMillis()
+            val plan = AutomationExecutionPolicy.plan(rules, event, AutomationExecutionStore.loadState(ctx), now)
+            if (plan.fire.isEmpty()) return
+            AutomationExecutionStore.saveState(ctx, plan.state)
+            for (rule in plan.fire) fireRule(ctx, rule, event, now)
+        }.onFailure {
+            AppLogger.warning(TAG, "foreground hook failed: ${it.javaClass.simpleName}: ${it.message}")
+        }
+    }
+
+    /**
+     * Hook for the optional notification-listener service: [haystack] is
+     * "package title text" kept in memory only. Rules whose parameter (a
+     * package name or keyword) is contained in it are fired; the run record
+     * stores the rule's own parameter, NEVER the notification text.
+     */
+    fun onNotificationPosted(context: Context, packageName: String, title: String, text: String) {
+        val ctx = context.applicationContext
+        if (appContext == null) appContext = ctx
+        runCatching {
+            if (packageName == ctx.packageName) return // never react to our own posts
+            if (!AutomationExecutionStore.isRunnerEnabled(ctx)) return
+            val haystack = (packageName + " " + title + " " + text).take(1024)
+            val rules = AutomationRuleStore.load(ctx)
+            val params = rules.asSequence()
+                .filter { it.enabled && it.trigger == AutomationTrigger.NOTIFICATION }
+                .filter { AutomationRulePolicy.validate(it) == null }
+                .map { it.param }
+                .filter { AutomationEventSimulator.matchesValue(AutomationTrigger.NOTIFICATION, it, haystack) }
+                .distinct()
+                .toList()
+            if (params.isEmpty()) return
+            val now = System.currentTimeMillis()
+            var state = AutomationExecutionStore.loadState(ctx)
+            for (p in params) {
+                val event = AutomationEventSimulator.SimulatedEvent(AutomationTrigger.NOTIFICATION, p)
+                // Restrict the rule list to rules with this exact parameter so
+                // an overlapping shorter keyword cannot fire a second time.
+                val subset = rules.filter {
+                    it.trigger == AutomationTrigger.NOTIFICATION && it.param.equals(p, ignoreCase = true)
+                }
+                val plan = AutomationExecutionPolicy.plan(subset, event, state, now)
+                if (plan.fire.isEmpty()) continue
+                state = plan.state
+                for (rule in plan.fire) fireRule(ctx, rule, event, now)
+            }
+            AutomationExecutionStore.saveState(ctx, state)
+        }.onFailure {
+            AppLogger.warning(TAG, "notification hook failed: ${it.javaClass.simpleName}: ${it.message}")
         }
     }
 

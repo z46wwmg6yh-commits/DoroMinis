@@ -96,6 +96,16 @@ class MinisAccessibilityService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
+        // [Doro fusion / automation runner] Window changes feed FOREGROUND_APP
+        // automation rules. That runtime does nothing while its switch is off.
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            val fgPkg = event.packageName?.toString()
+            if (!fgPkg.isNullOrBlank()) {
+                try {
+                    com.openminis.app.automation.AutomationRuntime.onForegroundPackage(applicationContext, fgPkg)
+                } catch (_: Throwable) {}
+            }
+        }
         val rec = RecordedEvent(
             type = AccessibilityEvent.eventTypeToString(event.eventType),
             packageName = event.packageName?.toString(),

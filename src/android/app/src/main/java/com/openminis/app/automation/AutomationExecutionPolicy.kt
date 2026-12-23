@@ -13,23 +13,29 @@ import java.util.Locale
  * by the per-rule cooldown or the daily caps. No Android, no clock, no I/O:
  * the caller passes `nowMs` and persists the returned [State].
  *
- * Only [LIVE_TRIGGERS] can fire in this build — the three dynamic-receiver
- * broadcasts (charging / battery / screen) and daily TIME rules driven by the
- * runner's single AlarmManager alarm. A rule for any other trigger stays a
- * saved note and is never run here.
+ * Only [LIVE_TRIGGERS] can fire in this build — the dynamic-receiver
+ * broadcasts (charging / battery / screen), daily TIME rules driven by the
+ * runner's single AlarmManager alarm, and the optional accessibility /
+ * notification-listener hooks (foreground app / notification). A rule for any
+ * other trigger (currently only WIFI) stays a saved note and is never run.
  */
 object AutomationExecutionPolicy {
 
     /**
      * Trigger kinds with a real event source in this build: the three
-     * in-process system broadcasts plus the daily TIME rule, which the runner
-     * drives with one AlarmManager alarm (AutomationTimeScheduler).
+     * in-process system broadcasts, the daily TIME rule (one AlarmManager
+     * alarm, AutomationTimeScheduler), and the two hooks into the app's
+     * OPTIONAL accessibility / notification-listener services
+     * (FOREGROUND_APP / NOTIFICATION — they only fire while the user has that
+     * service enabled). WIFI is the only saved-but-not-watched trigger left.
      */
     val LIVE_TRIGGERS: Set<AutomationTrigger> = setOf(
         AutomationTrigger.TIME,
         AutomationTrigger.CHARGING,
         AutomationTrigger.BATTERY_LEVEL,
         AutomationTrigger.SCREEN,
+        AutomationTrigger.FOREGROUND_APP,
+        AutomationTrigger.NOTIFICATION,
     )
 
     /** Minimum gap between two fires of the same rule. */

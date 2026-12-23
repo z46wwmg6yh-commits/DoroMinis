@@ -35,16 +35,12 @@ class AutomationExecutionPolicyTest {
         AutomationEventSimulator.SimulatedEvent(trigger, value)
 
     @Test
-    fun liveTriggersAreExactlyTimeChargingBatteryAndScreen() {
+    fun liveTriggersAreAllButWifi() {
         assertEquals(
-            setOf(
-                AutomationTrigger.TIME,
-                AutomationTrigger.CHARGING,
-                AutomationTrigger.BATTERY_LEVEL,
-                AutomationTrigger.SCREEN,
-            ),
+            AutomationTrigger.entries.toSet() - AutomationTrigger.WIFI,
             AutomationExecutionPolicy.LIVE_TRIGGERS,
         )
+        assertEquals(setOf(AutomationTrigger.WIFI), AutomationTrigger.entries.toSet() - AutomationExecutionPolicy.LIVE_TRIGGERS)
     }
 
     @Test

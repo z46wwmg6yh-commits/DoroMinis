@@ -6,7 +6,7 @@
     <string name="automation_rules_title">条件自动化规则</string>
     <string name="automation_rules_section_list">已保存的规则</string>
     <string name="automation_rules_section_edit">新建或编辑规则</string>
-    <string name="automation_rules_footer">在上方的「执行器」开关打开之前，规则仍然只是保存的文本。执行器是应用进程内的动态广播接收器外加一个每日定时闹钟，默认关闭；本版监听充电、电量、屏幕亮灭和每日固定时间，动作只有写本地运行记录或发本地通知。</string>
+    <string name="automation_rules_footer">在上方的「执行器」开关打开之前，规则仍然只是保存的文本。执行器是应用进程内的动态广播接收器外加一个每日定时闹钟，默认关闭；本版可由充电、电量、屏幕亮灭、每日固定时间，以及（开启无障碍或通知使用权时的）前台应用和通知触发，动作只有写本地运行记录或发本地通知。</string>
     <string name="automation_rules_note">保存只写文本。新建或编辑后的规则一律先处于关闭状态，打开开关前会重新校验一遍。</string>
     <string name="automation_rules_count">已启用：%1$s</string>
     <string name="automation_rules_empty">还没有保存任何规则。</string>

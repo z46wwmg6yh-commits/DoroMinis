@@ -40,6 +40,22 @@ class MinisNotificationListenerService : NotificationListenerService() {
         // until the listener has actually observed its own post.
         val key = postKey(sbn.packageName, sbn.id)
         postedLatches.remove(key)?.countDown()
+        // [Doro fusion / automation runner] Feed NOTIFICATION automation rules.
+        // Ongoing/foreground-service notifications and our own posts are
+        // ignored; the runtime stores only the matching rule's own parameter,
+        // never the notification title or text.
+        try {
+            val n = sbn.notification
+            val ongoing = (n.flags and android.app.Notification.FLAG_ONGOING_EVENT) != 0
+            if (!ongoing && sbn.packageName != packageName) {
+                val extras = n.extras
+                val title = extras?.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString().orEmpty()
+                val text = extras?.getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString().orEmpty()
+                com.openminis.app.automation.AutomationRuntime.onNotificationPosted(
+                    applicationContext, sbn.packageName ?: "", title, text,
+                )
+            }
+        } catch (_: Throwable) {}
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {}
