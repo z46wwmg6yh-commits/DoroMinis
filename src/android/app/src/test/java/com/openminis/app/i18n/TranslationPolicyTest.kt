@@ -11,7 +11,7 @@ import org.junit.Test
 
 /** No Context, repository loading, credentials, sockets or user model data. */
 class TranslationPolicyTest {
-    private val provider = ProviderInstance("p", "Example", ProviderType.openai, ProviderCredential.apiKey)
+    private val provider = ProviderInstance("p", "Example", ProviderType.openAI, ProviderCredential.apiKey)
     private val entry = ModelEntry("p", LLMModel("text", "Text", "OpenAI"), uuid = "entry")
 
     @Test fun explicitSelectionWinsOverOrder() {
