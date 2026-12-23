@@ -24,7 +24,12 @@ import com.openminis.app.automation.AutomationEventSimulator
 import com.openminis.app.automation.AutomationRule
 import com.openminis.app.automation.AutomationRulePolicy
 import com.openminis.app.automation.AutomationRuleStore
+import com.openminis.app.automation.AutomationSimHistoryPolicy
+import com.openminis.app.automation.AutomationSimHistoryStore
 import com.openminis.app.automation.AutomationTrigger
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * [Doro fusion / Ultra conditional automation] Single-page rule editor.
@@ -333,7 +338,80 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
                             stringResource(R.string.automation_sim_no_action),
                             modifier = Modifier.padding(top = 8.dp),
                         )
+                        // [Doro fusion] Explicit save of THIS preview as a frozen
+                        // snapshot. Never automatic: only this tap writes.
+                        Button(
+                            modifier = Modifier.padding(top = 8.dp),
+                            onClick = {
+                                val frozen = AutomationEventSimulator.preview(
+                                    rules,
+                                    AutomationEventSimulator.SimulatedEvent(simTrigger, simValue),
+                                )
+                                val record = AutomationSimHistoryPolicy.snapshot(
+                                    frozen,
+                                    System.currentTimeMillis(),
+                                )
+                                if (record != null) {
+                                    simHistory = AutomationSimHistoryStore.save(context, record)
+                                }
+                            },
+                        ) { Text(stringResource(R.string.automation_sim_save_result)) }
                     }
+                }
+            }
+        }
+
+        // [Doro fusion / Ultra conditional automation] Read-only review of the
+        // snapshots the user chose to save above. Frozen text: nothing is
+        // recomputed, executed or sent anywhere; no service or listener exists.
+        SettingsSection(
+            header = stringResource(R.string.automation_sim_history_section),
+            footer = stringResource(R.string.automation_sim_history_footer),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                if (simHistory.isEmpty()) {
+                    Text(stringResource(R.string.automation_sim_history_empty))
+                }
+                for (record in simHistory) {
+                    Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                        Text(simStamp(record.savedAtMs))
+                        Text(
+                            triggerLabel(record.trigger) +
+                                (if (record.value.isBlank()) "" else " · " + record.value),
+                        )
+                        Text(
+                            stringResource(
+                                R.string.automation_sim_history_result,
+                                record.matchedRules,
+                                record.totalRules,
+                            ),
+                        )
+                        for (row in record.rows) {
+                            Text(
+                                (if (row.reason == AutomationEventSimulator.Reason.MATCH) "✓ " else "✗ ") +
+                                    row.name + " — " + simReasonLabel(row.reason),
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                        }
+                        if (record.rows.size < record.totalRules) {
+                            Text(
+                                stringResource(
+                                    R.string.automation_sim_history_truncated,
+                                    record.rows.size,
+                                ),
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                        }
+                    }
+                }
+                if (simHistory.isNotEmpty()) {
+                    OutlinedButton(
+                        modifier = Modifier.padding(top = 12.dp),
+                        onClick = {
+                            AutomationSimHistoryStore.clear(context)
+                            simHistory = emptyList()
+                        },
+                    ) { Text(stringResource(R.string.automation_sim_history_clear)) }
                 }
             }
         }

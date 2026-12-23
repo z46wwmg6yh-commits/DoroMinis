@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Ultra conditional automation] Saved simulation snapshots: explicit save, read-only review, nothing runs. -->
+<resources>
+    <string name="automation_sim_save_result">Save this result</string>
+    <string name="automation_sim_history_section">Saved simulation results</string>
+    <string name="automation_sim_history_footer">Only the results you saved with the button above appear here. Each one is a frozen copy of that preview (event kind, the value you typed, how many rules would have matched and the first verdict lines), kept in this app private settings, newest first, at most 5. Nothing is re-checked later, no service, alarm, listener or permission is added, no rule is run, no session is opened and nothing is sent to a model. Deleting a saved result here does not touch your rules.</string>
+    <string name="automation_sim_history_empty">No saved results yet. Tap Save this result above to keep a frozen copy.</string>
+    <string name="automation_sim_history_result">Matched %1$d of %2$d rules when saved</string>
+    <string name="automation_sim_history_truncated">Only the first %1$d verdict lines were kept</string>
+    <string name="automation_sim_history_clear">Clear saved results</string>
+</resources>

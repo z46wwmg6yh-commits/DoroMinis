@@ -39,7 +39,9 @@ import kotlinx.coroutines.launch
  *  - a "run now" button that executes the chosen event's command once, on
  *    purpose, and shows the bounded output.
  *
- * There is no list of past runs, no output log and no chat/response hook here.
+ * There is no output log and no chat/response hook here: the read-only list at
+ * the bottom only keeps the status head line of taps on that run button, and
+ * automatic hook fires store nothing.
  */
 @Composable
 fun LifecycleHooksScreen(onBack: () -> Unit) {
@@ -54,6 +56,19 @@ fun LifecycleHooksScreen(onBack: () -> Unit) {
     var saved by remember { mutableStateOf(false) }
     var testOutput by remember { mutableStateOf<String?>(null) }
     var testing by remember { mutableStateOf(false) }
+    // [Doro fusion / Rikka] read-only list of EXPLICIT manual runs below.
+    // Written only after the run-now tap; never by automatic hook fires.
+    var runs by remember { mutableStateOf(LifecycleRunHistoryStore.load(context)) }
+
+    // Local timestamp rendering for the manual-run list (display only).
+    fun runStamp(ms: Long): String =
+        SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(ms))
+
+    fun runEventLabel(wire: String): String = when (wire) {
+        LifecycleHookPolicy.Event.START.wire -> context.getString(R.string.lifecycle_run_history_event_start)
+        LifecycleHookPolicy.Event.END.wire -> context.getString(R.string.lifecycle_run_history_event_end)
+        else -> wire
+    }
 
     SettingsScaffold(title = stringResource(R.string.lifecycle_hooks_title), onBack = onBack) {
         SettingsSection(
@@ -138,6 +153,17 @@ fun LifecycleHooksScreen(onBack: () -> Unit) {
                                 LifecycleHooks.runNow(context, LifecycleHookPolicy.Event.START)
                             }
                             testing = false
+                            // [Doro fusion] Explicit manual run only: keep a bounded
+                            // status head for the read-only list below. Automatic
+                            // hook fires never reach this code path.
+                            runs = LifecycleRunHistoryStore.save(
+                                context,
+                                LifecycleRunHistoryPolicy.record(
+                                    LifecycleHookPolicy.Event.START,
+                                    System.currentTimeMillis(),
+                                    testOutput.orEmpty(),
+                                ),
+                            )
                         }
                     },
                 ) {
@@ -148,6 +174,39 @@ fun LifecycleHooksScreen(onBack: () -> Unit) {
                 }
                 testOutput?.let {
                     Text(it, modifier = Modifier.padding(top = 8.dp))
+                }
+            }
+        }
+
+        // [Doro fusion / Rikka lifecycle hooks] Read-only list of the manual
+        // runs above. It shows only the status head line, never the script
+        // output body and never the command text; nothing here executes.
+        SettingsSection(
+            header = stringResource(R.string.lifecycle_run_history_section),
+            footer = stringResource(R.string.lifecycle_run_history_footer),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                if (runs.isEmpty()) {
+                    Text(stringResource(R.string.lifecycle_run_history_empty))
+                }
+                for (run in runs) {
+                    Text(
+                        runStamp(run.atMs) + " · " + runEventLabel(run.eventWire),
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    Text(
+                        run.outcome.ifEmpty { stringResource(R.string.lifecycle_run_history_no_status) },
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+                if (runs.isNotEmpty()) {
+                    OutlinedButton(
+                        modifier = Modifier.padding(top = 12.dp),
+                        onClick = {
+                            LifecycleRunHistoryStore.clear(context)
+                            runs = emptyList()
+                        },
+                    ) { Text(stringResource(R.string.lifecycle_run_history_clear)) }
                 }
             }
         }

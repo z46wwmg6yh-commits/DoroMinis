@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Rikka lifecycle hooks] Read-only list of explicit manual runs. No new event, no execution. -->
+<resources>
+    <string name="lifecycle_run_history_section">Recent manual runs</string>
+    <string name="lifecycle_run_history_footer">Only the taps on the run button above are listed here, at most 10, newest first. Each line stores just the date, which event you tried and the status head (exit code and duration, or why nothing ran) in this app private settings. The command text, the script output body and the automatic session hooks are not recorded. There is no response or per-turn hook, nothing runs in the background, and clearing this list does not change your commands or the authorization box.</string>
+    <string name="lifecycle_run_history_empty">Nothing recorded yet. A line appears here after you tap the run button above.</string>
+    <string name="lifecycle_run_history_no_status">No status recorded</string>
+    <string name="lifecycle_run_history_event_start">Start event (new session)</string>
+    <string name="lifecycle_run_history_event_end">End event (session deleted)</string>
+    <string name="lifecycle_run_history_clear">Clear this list</string>
+</resources>
