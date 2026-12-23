@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Rikka artifacts center] Local snapshot version compare + export (app private, read-only on user files). -->
+<resources>
+    <string name="artifact_version_section">Local versions (compare and export)</string>
+    <string name="artifact_version_section_footer">A version record is only the metadata of a snapshot you already took (path, size, time, SHA-256). Records are stored in the app private folder and at most 8 per root are kept. Original project and session files are never written, renamed, deleted or rolled back, so a comparison can show that files differ but cannot restore them.</string>
+    <string name="artifact_version_save">Save current snapshot as local version</string>
+    <string name="artifact_version_saving">Saving…</string>
+    <string name="artifact_version_saved">Saved as %1$s</string>
+    <string name="artifact_version_save_failed">Could not save the version record (too large or the private folder is not writable).</string>
+    <string name="artifact_version_need_snapshot">Take a snapshot above first.</string>
+    <string name="artifact_version_list_header">Saved versions of this root (%1$d)</string>
+    <string name="artifact_version_none">No local version record for this root yet.</string>
+    <string name="artifact_version_item">○ %1$s · %2$d files · %3$s</string>
+    <string name="artifact_version_item_active">● %1$s · %2$d files · %3$s</string>
+    <string name="artifact_version_baseline">Baseline: %1$s</string>
+    <string name="artifact_version_pick_baseline">Pick a saved version above as the baseline.</string>
+    <string name="artifact_version_compare">Compare current snapshot with baseline</string>
+    <string name="artifact_version_comparing">Comparing…</string>
+    <string name="artifact_version_compare_failed">Comparison failed: %1$s</string>
+    <string name="artifact_version_diff_header">Baseline %1$s → current %2$s</string>
+    <string name="artifact_version_diff_counts">Added %1$d · removed %2$d · modified %3$d · unchanged %4$d · unknown %5$d</string>
+    <string name="artifact_version_diff_partial">At least one side was truncated or has an incomplete digest, so files listed as unchanged are not proven identical.</string>
+    <string name="artifact_version_diff_no_change">No visible change between the two snapshots.</string>
+    <string name="artifact_version_diff_lines_header">Changes (%1$d)</string>
+    <string name="artifact_version_export">Export comparison text to the app private folder</string>
+    <string name="artifact_version_exporting">Exporting…</string>
+    <string name="artifact_version_exported">Exported to %1$s (at most 20 exports are kept).</string>
+    <string name="artifact_version_export_failed">Export refused: the text is too large or the private folder is not writable.</string>
+    <string name="artifact_version_export_need_diff">Run a comparison first.</string>
+    <string name="artifact_version_export_note">The export stays on this device in the app private folder. Nothing is uploaded, shared or sent to a model, and no original file is modified.</string>
+</resources>

@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.openminis.app.R
+import com.openminis.app.trace.AgentSupervisionPolicy
 import com.openminis.app.trace.AgentTracePolicy
 import com.openminis.app.trace.AgentTraceReader
 import com.openminis.app.trace.AgentTraceStore
@@ -199,6 +200,25 @@ fun AgentTraceScreen(onBack: () -> Unit) {
                             ),
                         )
                     }
+                    val supervision = AgentSupervisionPolicy.evaluate(current.events)
+                    Text(
+                        stringResource(R.string.supervision_header),
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                    if (supervision.findings.isEmpty()) {
+                        Text(stringResource(R.string.supervision_none), modifier = Modifier.padding(top = 4.dp))
+                    } else {
+                        supervision.findings.forEach { finding ->
+                            Text(
+                                AgentSupervisionPolicy.findingLine(finding),
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
+                    }
+                    Text(
+                        stringResource(R.string.supervision_note),
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
                     Text(
                         stringResource(R.string.trace_events_header, current.events.size),
                         modifier = Modifier.padding(top = 12.dp),

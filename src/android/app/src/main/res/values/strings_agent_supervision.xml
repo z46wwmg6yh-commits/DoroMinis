@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Ultra multi-agent supervision] Read-only advisory hints on one trace. -->
+<resources>
+    <string name="supervision_header">Supervision hints (read-only, advisory)</string>
+    <string name="supervision_none">No pattern crossed the observation thresholds in this trace.</string>
+    <string name="supervision_note">Advisory only: these hints never pause, retry, stop or spawn anything and never change permissions. A hint is not proof of a fault, and no hint is not proof that the run was healthy.</string>
+</resources>

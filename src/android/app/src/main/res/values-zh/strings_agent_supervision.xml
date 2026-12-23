@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro 融合 / Ultra 多代理监督] 单条追踪上的只读监督提示。 -->
+<resources>
+    <string name="supervision_header">监督提示（只读建议）</string>
+    <string name="supervision_none">这条追踪里没有越过观察阈值的模式。</string>
+    <string name="supervision_note">仅为建议：这些提示不会暂停、重试、停止或派生任何任务，也不会改变权限。有提示不等于一定有错，没有提示也不等于运行健康。</string>
+</resources>

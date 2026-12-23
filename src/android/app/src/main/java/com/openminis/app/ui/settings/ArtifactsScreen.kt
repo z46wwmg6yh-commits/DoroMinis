@@ -27,14 +27,22 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * [Doro fusion / Rikka artifacts center] READ-ONLY snapshot page.
+ * [Doro fusion / Rikka artifacts center] READ-ONLY snapshot page with a local
+ * version compare slice.
  *
  * The user picks an existing project root or session workspace and explicitly
  * asks for a snapshot. The page lists current files with size, mtime and a
- * SHA-256 digest, bounded by ArtifactSnapshotPolicy. There is no write,
- * delete, rollback, version history or export button, no database table and
- * no network call. A listed file is only a file present now — the page says
- * so instead of calling old files results of the latest conversation.
+ * SHA-256 digest, bounded by ArtifactSnapshotPolicy. The snapshot itself is
+ * still never written, and no original file is ever written, renamed, deleted
+ * or rolled back; there is no database table and no network call.
+ *
+ * The local version slice only records the metadata of a snapshot the user
+ * took into the app private folder (at most 8 records per root, oldest
+ * pruned), compares the current snapshot against one chosen baseline, and can
+ * write that comparison as a plain-text file into the app private exports
+ * folder (at most 20 kept). A comparison proves files differ; it cannot
+ * restore them. A listed file is only a file present now — the page says so
+ * instead of calling old files results of the latest conversation.
  */
 @Composable
 fun ArtifactsScreen(onBack: () -> Unit) {
@@ -48,6 +56,12 @@ fun ArtifactsScreen(onBack: () -> Unit) {
     var loadingRoots by remember { mutableStateOf(true) }
     var scanning by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var versions by remember { mutableStateOf<List<ArtifactVersionStore.VersionMeta>>(emptyList()) }
+    var baselineFile by remember { mutableStateOf<String?>(null) }
+    var diff by remember { mutableStateOf<ArtifactVersionPolicy.SnapshotDiff?>(null) }
+    var versionBusy by remember { mutableStateOf(false) }
+    var versionMessage by remember { mutableStateOf<String?>(null) }
+    var exportPath by remember { mutableStateOf<String?>(null) }
 
     fun loadRoots() {
         scope.launch {
@@ -93,7 +107,88 @@ fun ArtifactsScreen(onBack: () -> Unit) {
         }
     }
 
+    fun loadVersions(root: ArtifactSnapshotService.RootRef) {
+        scope.launch {
+            val list = runCatching {
+                withContext(Dispatchers.IO) { ArtifactVersionStore.listVersions(filesDir, root) }
+            }.getOrDefault(emptyList())
+            versions = list
+            if (baselineFile == null || list.none { it.fileName == baselineFile }) {
+                baselineFile = list.firstOrNull()?.fileName
+            }
+        }
+    }
+
+    fun saveVersion(root: ArtifactSnapshotService.RootRef, snap: ArtifactSnapshotPolicy.Snapshot) {
+        scope.launch {
+            versionBusy = true
+            versionMessage = null
+            val saved = runCatching {
+                withContext(Dispatchers.IO) { ArtifactVersionStore.saveVersion(filesDir, root, snap) }
+            }.getOrNull()
+            versionMessage = if (saved != null) {
+                context.getString(R.string.artifact_version_saved, saved)
+            } else {
+                context.getString(R.string.artifact_version_save_failed)
+            }
+            versionBusy = false
+            loadVersions(root)
+        }
+    }
+
+    fun compareWithBaseline(
+        root: ArtifactSnapshotService.RootRef,
+        baseline: String,
+        current: ArtifactSnapshotPolicy.Snapshot,
+    ) {
+        scope.launch {
+            versionBusy = true
+            versionMessage = null
+            exportPath = null
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    val base = ArtifactVersionStore.loadSnapshot(filesDir, root, baseline)
+                        ?: return@withContext null
+                    ArtifactVersionPolicy.diff(base, current)
+                }
+            }
+            result.onSuccess { computed ->
+                diff = computed
+                if (computed == null) {
+                    versionMessage = context.getString(R.string.artifact_version_compare_failed, baseline)
+                }
+            }.onFailure {
+                diff = null
+                versionMessage = context.getString(
+                    R.string.artifact_version_compare_failed,
+                    it::class.simpleName ?: "error",
+                )
+            }
+            versionBusy = false
+        }
+    }
+
+    fun exportComparison(d: ArtifactVersionPolicy.SnapshotDiff) {
+        scope.launch {
+            versionBusy = true
+            versionMessage = null
+            val text = ArtifactVersionPolicy.renderText(d)
+            val file = runCatching {
+                withContext(Dispatchers.IO) { ArtifactVersionStore.exportDiffText(filesDir, text) }
+            }.getOrNull()
+            exportPath = file?.absolutePath
+            if (file == null) versionMessage = context.getString(R.string.artifact_version_export_failed)
+            versionBusy = false
+        }
+    }
+
     LaunchedEffect(Unit) { loadRoots() }
+    LaunchedEffect(selected) {
+        diff = null
+        exportPath = null
+        versionMessage = null
+        selected?.let { loadVersions(it) }
+    }
 
     SettingsScaffold(title = stringResource(R.string.artifact_center_title), onBack = onBack) {
         SettingsSection(
@@ -193,6 +288,148 @@ fun ArtifactsScreen(onBack: () -> Unit) {
                                 else ->
                                     Text(stringResource(R.string.artifact_center_hash_full, ArtifactSnapshotPolicy.shortDigest(entry.sha256, 16)))
                             }
+                        }
+                    }
+                }
+            }
+        }
+
+        SettingsSection(
+            header = stringResource(R.string.artifact_version_section),
+            footer = stringResource(R.string.artifact_version_section_footer),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                if (versionMessage != null) Text(versionMessage ?: "")
+                val currentRoot = selected
+                val snap = snapshot
+                if (currentRoot == null) {
+                    Text(stringResource(R.string.artifact_version_need_snapshot))
+                } else {
+                    Button(
+                        enabled = snap != null && !versionBusy,
+                        onClick = { if (snap != null) saveVersion(currentRoot, snap) },
+                    ) {
+                        Text(
+                            stringResource(
+                                if (versionBusy) R.string.artifact_version_saving else R.string.artifact_version_save,
+                            ),
+                        )
+                    }
+                    Text(
+                        stringResource(R.string.artifact_version_list_header, versions.size),
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                    if (versions.isEmpty()) Text(stringResource(R.string.artifact_version_none))
+                    for (version in versions) {
+                        val active = version.fileName == baselineFile
+                        TextButton(
+                            enabled = !versionBusy,
+                            onClick = {
+                                baselineFile = version.fileName
+                                diff = null
+                                exportPath = null
+                            },
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (active) R.string.artifact_version_item_active else R.string.artifact_version_item,
+                                    ArtifactSnapshotPolicy.formatTimestamp(version.generatedAt),
+                                    version.entryCount,
+                                    ArtifactSnapshotPolicy.shortDigest(version.digest),
+                                ),
+                            )
+                        }
+                    }
+                    val baseline = baselineFile
+                    if (baseline == null) {
+                        Text(
+                            stringResource(R.string.artifact_version_pick_baseline),
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    } else {
+                        val baselineMeta = versions.firstOrNull { it.fileName == baseline }
+                        Text(
+                            stringResource(
+                                R.string.artifact_version_baseline,
+                                ArtifactSnapshotPolicy.formatTimestamp(baselineMeta?.generatedAt ?: 0L),
+                            ),
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                        Button(
+                            enabled = snap != null && !versionBusy,
+                            modifier = Modifier.padding(top = 8.dp),
+                            onClick = {
+                                if (snap != null) {
+                                    compareWithBaseline(currentRoot, baseline, snap)
+                                }
+                            },
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (versionBusy) R.string.artifact_version_comparing else R.string.artifact_version_compare,
+                                ),
+                            )
+                        }
+                    }
+                    if (snap == null) {
+                        Text(
+                            stringResource(R.string.artifact_version_need_snapshot),
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                    val currentDiff = diff
+                    if (currentDiff != null) {
+                        Text(
+                            stringResource(
+                                R.string.artifact_version_diff_header,
+                                ArtifactSnapshotPolicy.formatTimestamp(currentDiff.beforeGeneratedAt),
+                                ArtifactSnapshotPolicy.formatTimestamp(currentDiff.afterGeneratedAt),
+                            ),
+                            modifier = Modifier.padding(top = 12.dp),
+                        )
+                        Text(
+                            stringResource(
+                                R.string.artifact_version_diff_counts,
+                                currentDiff.added,
+                                currentDiff.removed,
+                                currentDiff.modified,
+                                currentDiff.unchanged,
+                                currentDiff.unknown,
+                            ),
+                        )
+                        if (currentDiff.partial) {
+                            Text(stringResource(R.string.artifact_version_diff_partial))
+                        }
+                        val lines = ArtifactVersionPolicy.renderLines(currentDiff)
+                        if (lines.isEmpty()) {
+                            Text(stringResource(R.string.artifact_version_diff_no_change))
+                        } else {
+                            Text(
+                                stringResource(R.string.artifact_version_diff_lines_header, lines.size),
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                            lines.take(200).forEach { line ->
+                                Text(line, modifier = Modifier.padding(top = 4.dp))
+                            }
+                        }
+                        Button(
+                            enabled = !versionBusy,
+                            modifier = Modifier.padding(top = 12.dp),
+                            onClick = { exportComparison(currentDiff) },
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (versionBusy) R.string.artifact_version_exporting else R.string.artifact_version_export,
+                                ),
+                            )
+                        }
+                        Text(
+                            stringResource(R.string.artifact_version_export_note),
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                        val exported = exportPath
+                        if (exported != null) {
+                            Text(stringResource(R.string.artifact_version_exported, exported))
                         }
                     }
                 }
