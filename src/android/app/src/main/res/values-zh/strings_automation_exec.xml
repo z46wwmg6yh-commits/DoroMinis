@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Ultra 条件自动化] 执行器 v1：总开关默认关，动作只有写本地运行记录或发本地通知。 -->
+<resources>
+    <string name="automation_exec_section">自动化执行器</string>
+    <string name="automation_exec_switch">运行匹配的规则</string>
+    <string name="automation_exec_switch_hint">默认关闭。打开后，只要 Minis 应用进程还活着，就监听开始充电、电量、屏幕亮灭这三个系统事件。</string>
+    <string name="automation_exec_confirm_text">确定打开执行器？打开后，已启用且匹配的规则会在 Minis 存活期间生效：写一条本地运行记录，或发一条本地通知。没有 shell、不调用模型、不改文件、不联网。每条规则有 60 秒冷却和每日次数上限。</string>
+    <string name="automation_exec_confirm_button">确认打开执行器</string>
+    <string name="automation_exec_cancel">取消</string>
+    <string name="automation_exec_footer">执行器是应用进程内的动态系统广播接收器：没有后台服务、没有定时闹钟、没有开机广播、不申请额外权限。关掉开关就立刻注销接收器。本版只监听充电、电量、屏幕亮灭；固定时间、Wi-Fi、前台应用、通知这几类规则仍只保存、暂不触发。</string>
+    <string name="automation_exec_action_section">匹配后的动作</string>
+    <string name="automation_exec_action_log">写入本地运行记录</string>
+    <string name="automation_exec_action_notify">发送本地通知</string>
+    <string name="automation_exec_action_note_hint">下方备注会写进运行记录或作为通知正文，不会发往任何地方。</string>
+    <string name="automation_exec_runs_section">最近运行</string>
+    <string name="automation_exec_runs_footer">执行器每触发一条规则记一行，最新在前，最多 20 条，保存在本应用私有设置里。清空这个列表不会影响你的规则和总开关。</string>
+    <string name="automation_exec_runs_empty">还没有运行记录。</string>
+    <string name="automation_exec_runs_clear">清空运行记录</string>
+    <string name="automation_exec_outcome_logged">已记录</string>
+    <string name="automation_exec_outcome_notified">已发通知</string>
+    <string name="automation_exec_outcome_notify_unavailable">通知权限不可用，未发送</string>
+    <string name="automation_exec_outcome_error">动作失败</string>
+    <string name="automation_exec_notif_title">自动化：%1$s</string>
+    <string name="automation_exec_notif_channel_name">自动化规则</string>
+    <string name="automation_exec_notif_channel_desc">保存的自动化规则命中受监听事件时发出的本地通知。</string>
+</resources>

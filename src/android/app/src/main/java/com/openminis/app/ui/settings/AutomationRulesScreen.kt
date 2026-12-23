@@ -1,5 +1,6 @@
 package com.openminis.app.ui.settings
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -282,7 +284,7 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
                     stringResource(R.string.automation_rules_trigger) + ": " + triggerLabel(trigger),
                     modifier = Modifier.padding(top = 8.dp),
                 )
-                Row(Modifier.padding(top = 4.dp)) {
+                Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState())) {
                     for (t in AutomationTrigger.entries) {
                         OutlinedButton(
                             modifier = Modifier.padding(end = 6.dp, top = 4.dp),
@@ -301,7 +303,7 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
                     stringResource(R.string.automation_exec_action_section) + ": " + actionLabel(actionType),
                     modifier = Modifier.padding(top = 8.dp),
                 )
-                Row(Modifier.padding(top = 4.dp)) {
+                Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState())) {
                     for (a in AutomationActionType.entries) {
                         OutlinedButton(
                             modifier = Modifier.padding(end = 6.dp, top = 4.dp),
@@ -374,7 +376,7 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
                     stringResource(R.string.automation_sim_trigger) + ": " + triggerLabel(simTrigger),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Row(Modifier.padding(top = 4.dp)) {
+                Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState())) {
                     for (t in AutomationTrigger.entries) {
                         OutlinedButton(
                             modifier = Modifier.padding(end = 6.dp, top = 4.dp),

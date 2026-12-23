@@ -2,11 +2,11 @@
 <!-- [Doro fusion / Ultra 条件自动化] 只保存规则，不执行。 -->
 <resources>
     <string name="automation_rules_settings_title">条件自动化规则</string>
-    <string name="automation_rules_settings_subtitle">带校验的触发器规则列表（不注册后台服务，不自动执行）</string>
+    <string name="automation_rules_settings_subtitle">带校验的触发器规则列表；可选本地执行器（默认关）只写运行记录或发本地通知</string>
     <string name="automation_rules_title">条件自动化规则</string>
     <string name="automation_rules_section_list">已保存的规则</string>
     <string name="automation_rules_section_edit">新建或编辑规则</string>
-    <string name="automation_rules_footer">本页只保存规则。不注册后台服务、定时闹钟、通知监听或前台应用监听，不申请任何权限，也不会执行任何规则。规则目前只是你自己留存的一条笔记，等后续批次接入真实事件源再说。</string>
+    <string name="automation_rules_footer">在下方的「执行器」开关打开之前，规则仍然只是保存的文本。执行器是应用进程内的动态广播接收器，默认关闭；本版只监听充电、电量、屏幕亮灭，动作只有写本地运行记录或发本地通知。</string>
     <string name="automation_rules_note">保存只写文本。新建或编辑后的规则一律先处于关闭状态，打开开关前会重新校验一遍。</string>
     <string name="automation_rules_count">已启用：%1$s</string>
     <string name="automation_rules_empty">还没有保存任何规则。</string>
@@ -15,7 +15,7 @@
     <string name="automation_rules_delete_confirm">再点一次确认删除</string>
     <string name="automation_rules_name">规则名称</string>
     <string name="automation_rules_trigger">触发条件</string>
-    <string name="automation_rules_action">要做的事（只是备注，不会被执行）</string>
+    <string name="automation_rules_action">动作备注（会写进运行记录或作为通知正文；不会发往任何地方）</string>
     <string name="automation_rules_add">添加规则</string>
     <string name="automation_rules_save">保存修改</string>
     <string name="automation_rules_cancel_edit">取消编辑</string>
