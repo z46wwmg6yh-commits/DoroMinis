@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Ultra] 会话权限三档：在工具分发入口真实生效的安全门。 -->
+<resources>
+    <string name="session_permission_settings_title">会话权限</string>
+    <string name="session_permission_settings_subtitle">工具调用前三档安全门（默认档不增加任何检查）</string>
+    <string name="session_permission_title">会话权限</string>
+    <string name="session_permission_section_tier">权限档位</string>
+    <string name="session_permission_mode_read_only_title">只读</string>
+    <string name="session_permission_mode_read_only_desc">只允许只读工具：file_read、read_image、memory_get、ui_read、web_search、translate_text 以及提问卡。其余调用在执行前一律拒绝：命令执行、文件写入与编辑、记忆写入、浏览器、屏幕操作、设备工具、子代理派发和目标记录。提问卡仍然可用。</string>
+    <string name="session_permission_mode_confirm_title">改状态前先问我</string>
+    <string name="session_permission_mode_confirm_desc">只读工具照常运行。其他工具会走宿主提问卡弹确认，只有你明确点允许才会执行；拒绝、超时、关闭或按停止都算未批准，不会执行。</string>
+    <string name="session_permission_mode_standard_title">标准（默认）</string>
+    <string name="session_permission_mode_standard_desc">不增加额外检查，与本设置存在之前的宿主行为完全一致，包括原有提问卡与屏幕动作安全守卫。</string>
+    <string name="session_permission_saved">已保存</string>
+    <string name="session_permission_footer">档位保存在本机单个配置项里，在工具分发入口每次调用前读取，改完从下一次调用开始生效。标准档完全不增加检查：不选择就不改变任何行为。更严格的档位只会拒绝或询问，不会放开任何能力；原有提问卡与屏幕动作安全守卫照旧运行。不新增数据库表，不注册服务，不外发任何数据。</string>
+    <string name="session_permission_confirm_question">允许 %1$s 在这个会话里运行吗？</string>
+    <string name="session_permission_confirm_impact">这个工具可能改文件、执行命令或在本机产生实际操作，只有在这里点允许才会运行。</string>
+</resources>

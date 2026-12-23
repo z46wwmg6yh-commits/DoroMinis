@@ -195,6 +195,10 @@ object Routes {
     const val MULTI_AGENT = "multi_agent"
     /** [Doro fusion / Ultra] Saved automation rules (no service, nothing runs). */
     const val AUTOMATION_RULES = "automation_rules"
+    /** [Doro fusion / Ultra] Session permission tier (real gate at tool dispatch). */
+    const val SESSION_PERMISSION = "session_permission"
+    /** [Doro fusion / Ultra] Local goal note tool and stored notes. */
+    const val GOAL_PLAN = "goal_plan"
     const val WORKFLOWS = "workflows"
     /** [P4/hub] Device hub (nanoMuse) settings. */
     const val HUB = "device_hub"
@@ -731,6 +735,8 @@ fun AppNavigation(
                 onArtifactsCenterClick = { navController.safeNavigate(Routes.ARTIFACTS_CENTER) },
                 onMultiAgentClick = { navController.safeNavigate(Routes.MULTI_AGENT) },
                 onAutomationRulesClick = { navController.safeNavigate(Routes.AUTOMATION_RULES) },
+                onSessionPermissionClick = { navController.safeNavigate(Routes.SESSION_PERMISSION) },
+                onGoalPlanClick = { navController.safeNavigate(Routes.GOAL_PLAN) },
                 onAppearanceClick = { navController.safeNavigate(Routes.APPEARANCE) },
                 onBackgroundClick = { navController.safeNavigate(Routes.BACKGROUND) },
                 onLogsClick = { navController.safeNavigate(Routes.LOGS) },
@@ -1552,6 +1558,18 @@ fun AppNavigation(
 
         composable(Routes.AUTOMATION_RULES) {
             com.openminis.app.ui.settings.AutomationRulesScreen(
+                onBack = { navController.safePopBackStack() },
+            )
+        }
+
+        composable(Routes.SESSION_PERMISSION) {
+            com.openminis.app.ui.settings.SessionPermissionScreen(
+                onBack = { navController.safePopBackStack() },
+            )
+        }
+
+        composable(Routes.GOAL_PLAN) {
+            com.openminis.app.ui.settings.GoalPlanScreen(
                 onBack = { navController.safePopBackStack() },
             )
         }

@@ -155,6 +155,10 @@ fun SettingsScreen(
     onMultiAgentClick: () -> Unit = {},
     /** [Doro fusion / Ultra] Saved automation rules (no service, nothing runs). */
     onAutomationRulesClick: () -> Unit = {},
+    /** [Doro fusion / Ultra] Session permission tier (real gate at tool dispatch). */
+    onSessionPermissionClick: () -> Unit = {},
+    /** [Doro fusion / Ultra] Local goal note tool and stored notes. */
+    onGoalPlanClick: () -> Unit = {},
     onAppearanceClick: () -> Unit = {},
     onLogsClick: () -> Unit = {},
     // T219-2: Mount External Folders entry. Default no-op for any caller
@@ -284,6 +288,22 @@ fun SettingsScreen(
                     title = stringResource(R.string.automation_rules_settings_title),
                     subtitle = stringResource(R.string.automation_rules_settings_subtitle),
                     onClick = onAutomationRulesClick,
+                )
+                // [Doro fusion / Ultra] 会话权限三档：在工具分发入口真实生效的安全门。
+                SettingsItem(
+                    icon = Icons.Outlined.Shield,
+                    iconColor = Color(0xFF007AFF),
+                    title = stringResource(R.string.session_permission_settings_title),
+                    subtitle = stringResource(R.string.session_permission_settings_subtitle),
+                    onClick = onSessionPermissionClick,
+                )
+                // [Doro fusion / Ultra] 目标计划：本地记录 + 聊天内显式工具，不自动续跑。
+                SettingsItem(
+                    icon = Icons.Outlined.Psychology,
+                    iconColor = Color(0xFF007AFF),
+                    title = stringResource(R.string.goal_plan_settings_title),
+                    subtitle = stringResource(R.string.goal_plan_settings_subtitle),
+                    onClick = onGoalPlanClick,
                     showDivider = false,
                 )
             }

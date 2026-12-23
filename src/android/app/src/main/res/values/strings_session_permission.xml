@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Ultra] Session permission tier: real gate at the tool dispatch entry. -->
+<resources>
+    <string name="session_permission_settings_title">Session permission</string>
+    <string name="session_permission_settings_subtitle">Three-tier tool gate checked before every tool call (default adds no check)</string>
+    <string name="session_permission_title">Session permission</string>
+    <string name="session_permission_section_tier">Permission tier</string>
+    <string name="session_permission_mode_read_only_title">Read only</string>
+    <string name="session_permission_mode_read_only_desc">Only the read-only tools may run: file_read, read_image, memory_get, ui_read, web_search, translate_text and the ask card. Everything else is refused before it executes: shell, file writes and edits, memory writes, browser, screen actions, device tools, delegation and the goal note. The ask card is still available.</string>
+    <string name="session_permission_mode_confirm_title">Ask before state changes</string>
+    <string name="session_permission_mode_confirm_desc">Read-only tools run as usual. Any other tool shows a confirmation card built from the same ask pipeline; it runs only when you explicitly allow it. Deny, timeout, dismissal or Stop means the call is not executed.</string>
+    <string name="session_permission_mode_standard_title">Standard (default)</string>
+    <string name="session_permission_mode_standard_desc">No extra check. Exactly the behaviour of the app before this setting existed, including the existing ask card and the screen action safety guard.</string>
+    <string name="session_permission_saved">Saved</string>
+    <string name="session_permission_footer">Stored on this device as one preference value and read at the tool dispatch entry before every call, so a change applies from the next call. Standard adds no check at all: nothing changes until you choose a tier. A stricter tier can only refuse or ask, never grant a capability, and the existing ask card and screen action safety guard keep running unchanged. No database table, no service, nothing sent anywhere.</string>
+    <string name="session_permission_confirm_question">Allow %1$s to run in this conversation?</string>
+    <string name="session_permission_confirm_impact">This tool can change files, run commands or act on this device. It runs only if you allow it here.</string>
+</resources>

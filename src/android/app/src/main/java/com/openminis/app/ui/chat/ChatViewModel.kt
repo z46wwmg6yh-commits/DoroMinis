@@ -2596,6 +2596,7 @@ class ChatViewModel(
             screenEnabled = com.openminis.app.tools.AgentToolSwitch.SCREEN.isEnabled(context),
             webSearchEnabled = com.openminis.app.tools.WebSearchSettings.toolEnabled(context),
             translateEnabled = com.openminis.app.i18n.TranslationPrefs.isEnabled(context),
+            goalPlanEnabled = com.openminis.app.tools.AgentToolSwitch.GOAL.isEnabled(context),
         )
 
     /**
@@ -14307,6 +14308,20 @@ class ChatViewModel(
         // bridge, which is now where checkPermission runs.
         val toolTitle = try { JSONObject(argsJson).optString("tool_title", name) } catch (_: Exception) { name }
 
+        // [Doro fusion / Ultra] Session permission tier gate (Settings › Session
+        // permission). Runs FIRST, before the per-tool dispatch and before every
+        // existing host gate, and can only refuse or ask: STANDARD (the default)
+        // returns null without doing anything, so an untouched install keeps the
+        // exact previous path, and the UserAsk card / P5 UI safety guard still
+        // run afterwards for every call that gets through.
+        com.openminis.app.security.SessionPermissionGate.check(
+            context = context,
+            sessionId = activeSessionId,
+            toolId = toolId,
+            toolName = name,
+            toolTitle = toolTitle,
+        )?.let { return it }
+
         return when (name) {
             FileReadTool.NAME -> {
                 val result = FileReadTool.execute(argsJson, fsSessionId, context)
@@ -14476,6 +14491,15 @@ class ChatViewModel(
             } else {
                 com.openminis.app.tools.UiActionTool.execute(context, argsJson, activeSessionId)
             }
+            // [Doro fusion / Ultra] Local goal note: stores text for this
+            // conversation only. No schedule, no auto continuation, no claim of
+            // completion — see GoalPlanTool. Off unless its switch is on.
+            com.openminis.app.tools.GoalPlanTool.NAME ->
+                if (!com.openminis.app.tools.AgentToolSwitch.GOAL.isEnabled(context)) {
+                    toolDisabledResult(name)
+                } else {
+                    com.openminis.app.tools.GoalPlanTool.execute(context, activeSessionId, argsJson)
+                }
             else -> {
                 if (com.openminis.app.device.DeviceTools.handles(name)) {
                     if (!com.openminis.app.tools.AgentToolSwitch.DEVICE.isEnabled(context)) {

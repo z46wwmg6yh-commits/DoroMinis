@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Ultra] 目标计划：只保存文本，不自动续跑也不验证完成。 -->
+<resources>
+    <string name="goal_plan_settings_title">目标计划</string>
+    <string name="goal_plan_settings_subtitle">会话内的本地目标记录（只存文本，不自动续跑）</string>
+    <string name="goal_plan_title">目标计划</string>
+    <string name="goal_plan_section_tool">聊天内工具</string>
+    <string name="goal_plan_section_plans">已存目标记录</string>
+    <string name="goal_plan_tool_switch">允许在聊天里使用 goal_plan 工具</string>
+    <string name="goal_plan_tool_hint">默认关闭。开启后模型可以为当前会话保存、读取、标记和清除一份简短目标记录：一行目标和最多 12 个步骤。这个工具只存文本、只回文本，不会排定时、不会自动续跑下一轮、不会执行任何步骤，也不会验证完成：标记完成只是模型的声明，仍要对照真实结果核对。</string>
+    <string name="goal_plan_count">已存会话数：%1$d</string>
+    <string name="goal_plan_empty">还没有保存任何目标记录。</string>
+    <string name="goal_plan_progress">已标记步骤：%1$s（未验证）</string>
+    <string name="goal_plan_session">会话 %1$s · 更新于 %2$s</string>
+    <string name="goal_plan_clear_all">清除全部目标记录</string>
+    <string name="goal_plan_clear_all_confirm">再点一次确认清除全部目标记录</string>
+    <string name="goal_plan_footer">目标记录只存在本机配置里：不新增数据库表、不注册后台任务、不发起任何网络请求。这一页不能执行也不能验证任何步骤，应用也不会自己继续跑会话。</string>
+</resources>

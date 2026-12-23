@@ -34,6 +34,10 @@ enum class AgentToolSwitch(val key: String, val defaultValue: Boolean) {
 
     /** [T-port-user-ask] user_ask - on by default, as on iOS (UserAskSettings.defaultEnabled). */
     USER_ASK(com.openminis.app.agent.userask.UserAskSettingsSpec.ENABLED_KEY, com.openminis.app.agent.userask.UserAskSettingsSpec.DEFAULT_ENABLED),
+
+    /** [Doro fusion / Ultra] goal_plan - local goal note for this conversation only.
+     *  OFF by default: it is a new tool the model sees, so the user turns it on. */
+    GOAL("agent.tools.goal.enabled", false),
     ;
 
     fun isEnabled(context: Context): Boolean =
@@ -58,6 +62,7 @@ enum class AgentToolSwitch(val key: String, val defaultValue: Boolean) {
             "subagent_task", "delegate_task", "agent_status" -> AGENTS
             com.openminis.app.agent.userask.UserAskPromptText.TOOL_NAME -> USER_ASK
             "ui_read", "ui_action" -> SCREEN
+            com.openminis.app.tools.GoalPlanTool.NAME -> GOAL
             else -> if (com.openminis.app.device.DeviceTools.handles(toolName)) DEVICE else null
         }
 

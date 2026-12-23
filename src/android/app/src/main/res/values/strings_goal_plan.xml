@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Ultra] Local goal note: text only, nothing runs or continues. -->
+<resources>
+    <string name="goal_plan_settings_title">Goal plan</string>
+    <string name="goal_plan_settings_subtitle">Local goal note for a conversation (text only, no auto continuation)</string>
+    <string name="goal_plan_title">Goal plan</string>
+    <string name="goal_plan_section_tool">Chat tool</string>
+    <string name="goal_plan_section_plans">Stored goal notes</string>
+    <string name="goal_plan_tool_switch">Allow the goal_plan tool in chat</string>
+    <string name="goal_plan_tool_hint">Off by default. When on, the model can save, read, mark and clear one short goal note for the current conversation: a one-line objective and up to 12 steps. The tool only stores and returns text. It never schedules or continues a turn, never runs a step, and never verifies anything: a marked step is only the model claim. Anything marked done still has to be checked against a real result.</string>
+    <string name="goal_plan_count">Stored conversations: %1$d</string>
+    <string name="goal_plan_empty">No goal notes stored yet.</string>
+    <string name="goal_plan_progress">Steps marked: %1$s (unverified)</string>
+    <string name="goal_plan_session">Conversation %1$s · updated %2$s</string>
+    <string name="goal_plan_clear_all">Clear all goal notes</string>
+    <string name="goal_plan_clear_all_confirm">Tap again to clear all goal notes</string>
+    <string name="goal_plan_footer">Goal notes are kept in this device preferences only: no database table, no background work, no network call. This page cannot run or verify a step, and the app never continues a conversation by itself.</string>
+</resources>

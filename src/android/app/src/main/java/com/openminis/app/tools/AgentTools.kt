@@ -64,6 +64,9 @@ object AgentTools {
         // own switch lives in Settings → Web search, and execute() re-checks it.
         webSearchEnabled: Boolean = false,
         translateEnabled: Boolean = false,
+        // [Doro fusion / Ultra] goal_plan: local goal note tool, off by default,
+        // own switch (Settings -> Goal plan). Never offered to a helper.
+        goalPlanEnabled: Boolean = false,
     ): List<AgentToolDefinition> = buildList {
         add(shellExecuteDefinition())
         add(FileReadTool.definition())
@@ -93,6 +96,7 @@ object AgentTools {
         }
         if (webSearchEnabled) add(WebSearchTool.definition())
         if (translateEnabled) add(TranslateTextTool.definition())
+        if (goalPlanEnabled && !isHelper) add(com.openminis.app.tools.GoalPlanTool.definition())
     }
 
     /**
