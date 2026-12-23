@@ -2171,6 +2171,18 @@ class ChatViewModel(
     private var lastTurnWasCancelled = false
 
     /**
+     * [Doro fusion / token-usage reminder] Per-run tally of REAL reported
+     * token usage plus the once-per-run latch. Fed from the merged
+     * `attemptUsage` inside the stream loop, reset when a run starts
+     * (isStreaming false -> true) and asked once when the run ends
+     * (true -> false, the same chokepoint [publishContextUsage] uses).
+     *
+     * It only ever prints a notice: nothing reads it to stop or shorten a
+     * run, and its number is never converted into money.
+     */
+    private val tokenUsageReminderGate = TokenUsageReminderGate()
+
+    /**
      * Publish context pressure for the turn that just produced [usedTokens].
      *
      * @param crossingOnly when true this is a MID-loop observation, which
@@ -2219,6 +2231,53 @@ class ChatViewModel(
             "[ContextUsage] hint gen=$contextHintGeneration tier=${usage.tier} " +
                 "${usage.percent}% (${usage.usedTokens}/${usage.windowTokens}) " +
                 "crossingOnly=$crossingOnly crossed=$crossed",
+        )
+    }
+
+    /**
+     * [Doro fusion / token-usage reminder] Once-per-run notice when the run
+     * really reported enough token usage to cross the persisted threshold.
+     *
+     * Called from the run-end `isStreaming` edge, right after the cancel
+     * guard — the one place every send/retry /rerun/resume/error unwind
+     * reaches, so no exit path can be missed and none can fire twice.
+     *
+     * Truthfulness rules (see [TokenUsageReminderPolicy]):
+     *  - cancelled runs are already filtered by the caller;
+     *  - a run that ended paused/interrupted ([canResume]) or with an inline
+     *    error on its last assistant message counts as FAILED here and shows
+     *    nothing — the notice must never read as "the run succeeded";
+     *  - the number is the provider-reported usage this host already merged
+     *    and persisted for the run's attempts; when nothing was reported the
+     *    gate stays silent instead of estimating;
+     *  - headless helper VMs (sub-agent turns) are skipped: they have no
+     *    transcript the user reads, and their usage is reported again by the
+     *    parent's own request that carries their result.
+     */
+    private fun remindTokenUsageIfNeeded() {
+        if (isHelper) return
+        val lastAssistant = _messages.value.lastOrNull { it.role == "assistant" }
+        val failed = _canResume.value || lastAssistant?.error != null
+        val reminder = tokenUsageReminderGate.endRun(cancelled = false, failed = failed)
+        if (reminder == null) {
+            AppLogger.info(
+                TAG,
+                "[TokenReminder] no notice run=${tokenUsageReminderGate.runTokens} " +
+                    "threshold=${tokenUsageReminderGate.thresholdTokens} failed=$failed",
+            )
+            return
+        }
+        appendSystemInfo(
+            context.getString(
+                R.string.token_usage_reminder_notice,
+                reminder.runThousands,
+                reminder.thresholdThousands,
+            ),
+            "token_usage",
+        )
+        AppLogger.info(
+            TAG,
+            "[TokenReminder] notice run=${reminder.runTokens} threshold=${reminder.thresholdTokens}",
         )
     }
 
@@ -5974,13 +6033,24 @@ class ChatViewModel(
             var wasStreaming = false
             isStreaming.collect { streaming ->
                 val justFinished = wasStreaming && !streaming
+                // [Doro fusion / token-usage reminder] A run is BEGINNING:
+                // snapshot the configured threshold and zero the tally. Doing
+                // it on the edge covers every send/retry/resume entry point
+                // that flips isStreaming, so no entry point can be missed.
+                if (!wasStreaming && streaming) {
+                    tokenUsageReminderGate.beginRun(
+                        com.openminis.app.data.TokenUsageReminderPrefs.warnAt(context),
+                    )
+                }
                 wasStreaming = streaming
                 if (!justFinished) return@collect
                 if (lastTurnWasCancelled) {
+                    tokenUsageReminderGate.discardRun()
                     lastTurnWasCancelled = false
                     return@collect
                 }
                 publishContextUsage(crossingOnly = false)
+                remindTokenUsageIfNeeded()
                 // [P3/advanced-memory] Idle consolidation is only scheduled for
                 // the real chat session after a successful completion.
                 if (_memoryEnabled.value && !isHelper && !canResume.value && realSessionId.isNotBlank()) {
@@ -11976,6 +12046,11 @@ class ChatViewModel(
                         )
                     }
                     attemptUsage = null
+                    // [Doro fusion / token-usage reminder] A new model request
+                    // is starting (this agent-loop turn, or a retry/fallback of
+                    // it). Settle the previous request's reported usage into the
+                    // run tally before this one starts reporting its own.
+                    tokenUsageReminderGate.beginAttempt()
                     turnChunks.collect { chunk ->
                 // [T-STALL-DIAG] Mark first byte back from the provider and log
                 // the time-to-first-chunk once per turn.
@@ -12314,6 +12389,11 @@ class ChatViewModel(
                         // dropped the input and cache from message_start.
                         attemptUsage = com.openminis.app.usage.UsageChunkMerger.merge(attemptUsage, chunk.usage)
                         lastUsage = attemptUsage
+                        // [Doro fusion / token-usage reminder] Record what this
+                        // attempt has really reported so far (merged, so the
+                        // Anthropic input-then-output split is one figure and a
+                        // cache-read turn is not under-counted).
+                        tokenUsageReminderGate.observeAttemptUsage(attemptUsage)
                         // Update context token count for next turn's dynamicMaxTokens()
                         // and publish to _lastTurnContextTokens so the ContextPolicy
                         // gate in [checkContextBeforeSend] can see the latest pressure

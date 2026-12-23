@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / token-usage reminder] Settings page + in-chat notice. -->
+<resources>
+    <string name="token_usage_reminder_settings_title">Token usage reminder</string>
+    <string name="token_usage_reminder_settings_subtitle">Local heads-up when one run reports a lot of tokens (0 = off)</string>
+    <string name="token_usage_reminder_field">Threshold in tokens</string>
+    <string name="token_usage_reminder_hint">Default 200000. Enter 0 to turn the reminder off.</string>
+    <string name="token_usage_reminder_save">Save</string>
+    <string name="token_usage_reminder_saved">Saved</string>
+    <string name="token_usage_reminder_invalid">Enter a whole number from 0 to 10000000</string>
+    <string name="token_usage_reminder_status_off">Reminder is off</string>
+    <string name="token_usage_reminder_status_on">Current threshold: %1$d tokens (about %2$dk)</string>
+    <string name="token_usage_reminder_footer">A local notice is shown at most once per run, after the run ends, and only when the tokens the provider really reported for that run reach this threshold. It counts input, cache and output tokens together; it is not a price, not a bill, and it never stops, shortens or blocks a run. Cancelled or failed runs show no notice. Nothing here is sent anywhere.</string>
+    <string name="token_usage_reminder_notice">About %1$dk tokens used in this run (threshold %2$dk). This is only a reminder — the run was not stopped and nothing here is billed.</string>
+</resources>

@@ -179,6 +179,8 @@ object Routes {
     const val TRANSLATION = "translation_settings"
     const val PROJECTS = "projects"
     const val RUNTIME_LIMITS = "runtime_limits"
+    /** [Doro fusion] Per-run token usage reminder threshold. */
+    const val TOKEN_USAGE_REMINDER = "token_usage_reminder"
     const val WORKFLOWS = "workflows"
     /** [P4/hub] Device hub (nanoMuse) settings. */
     const val HUB = "device_hub"
@@ -707,6 +709,7 @@ fun AppNavigation(
                 onSystemPermissionsClick = { navController.safeNavigate(Routes.SYSTEM_PERMISSIONS) },
                 onDeviceToolsPermissionsClick = { navController.safeNavigate(Routes.DEVICE_TOOL_PERMISSIONS) },
                 onUsageClick = { navController.safeNavigate(Routes.USAGE_STATS) },
+                onTokenUsageReminderClick = { navController.safeNavigate(Routes.TOKEN_USAGE_REMINDER) },
                 onAppearanceClick = { navController.safeNavigate(Routes.APPEARANCE) },
                 onBackgroundClick = { navController.safeNavigate(Routes.BACKGROUND) },
                 onLogsClick = { navController.safeNavigate(Routes.LOGS) },
@@ -1480,6 +1483,12 @@ fun AppNavigation(
 
         composable(Routes.RUNTIME_LIMITS) {
             com.openminis.app.ui.settings.RuntimeLimitsScreen(
+                onBack = { navController.safePopBackStack() },
+            )
+        }
+
+        composable(Routes.TOKEN_USAGE_REMINDER) {
+            com.openminis.app.ui.settings.TokenUsageReminderScreen(
                 onBack = { navController.safePopBackStack() },
             )
         }

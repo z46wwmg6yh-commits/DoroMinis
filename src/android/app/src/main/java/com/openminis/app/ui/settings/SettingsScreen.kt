@@ -44,6 +44,7 @@ import androidx.compose.material.icons.outlined.FrontHand
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Handyman
@@ -135,6 +136,8 @@ fun SettingsScreen(
     // DoroMinis P1: device tool (30 Shizuku/device tools) permission guide.
     onDeviceToolsPermissionsClick: () -> Unit = {},
     onUsageClick: () -> Unit = {},
+    /** [Doro fusion] Per-run token usage reminder threshold (default 200k, 0 = off). */
+    onTokenUsageReminderClick: () -> Unit = {},
     onAppearanceClick: () -> Unit = {},
     onLogsClick: () -> Unit = {},
     // T219-2: Mount External Folders entry. Default no-op for any caller
@@ -200,6 +203,14 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_token_usage),
                     subtitle = stringResource(R.string.settings_token_usage_subtitle),
                     onClick = onUsageClick,
+                )
+                // [Doro fusion] Token 用量提醒阈值：只管本地提示，不拦任务、不折钱。
+                SettingsItem(
+                    icon = Icons.Outlined.Notifications,
+                    iconColor = Color(0xFF007AFF),
+                    title = stringResource(R.string.token_usage_reminder_settings_title),
+                    subtitle = stringResource(R.string.token_usage_reminder_settings_subtitle),
+                    onClick = onTokenUsageReminderClick,
                     showDivider = false,
                 )
             }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / token-usage reminder] 设置页 + 对话内提醒文案。 -->
+<resources>
+    <string name="token_usage_reminder_settings_title">Token 用量提醒</string>
+    <string name="token_usage_reminder_settings_subtitle">一次运行用量达到阈值时在对话里提醒（0 = 关闭）</string>
+    <string name="token_usage_reminder_field">提醒阈值（tokens）</string>
+    <string name="token_usage_reminder_hint">默认 200000；填 0 关闭提醒。</string>
+    <string name="token_usage_reminder_save">保存</string>
+    <string name="token_usage_reminder_saved">已保存</string>
+    <string name="token_usage_reminder_invalid">请输入 0–10000000 之间的整数</string>
+    <string name="token_usage_reminder_status_off">提醒已关闭</string>
+    <string name="token_usage_reminder_status_on">当前阈值：%1$d tokens（约 %2$dk）</string>
+    <string name="token_usage_reminder_footer">提醒只在一次运行结束后、且该运行真实上报的 token 数达到阈值时才显示一条，同一轮不会重复。统计口径是输入、缓存与输出 tokens 相加；它不是价格、不是账单，也不会停止、截断或阻止任何运行。被取消或失败的运行不显示提醒。此设置与提醒都在本地，不发送到任何地方。</string>
+    <string name="token_usage_reminder_notice">本轮已使用约 %1$dk tokens（提醒阈值 %2$dk）。这只是提醒——任务没有被中止，这里也不会产生扣费。</string>
+</resources>
