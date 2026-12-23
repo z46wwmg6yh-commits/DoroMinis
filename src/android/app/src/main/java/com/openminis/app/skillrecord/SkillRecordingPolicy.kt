@@ -207,7 +207,7 @@ object SkillRecordingPolicy {
     fun canReplay(policy: Policy, foregroundPackage: String?, stepCount: Int): Decision {
         val p = normalize(policy)
         val pkg = normalizePkg(foregroundPackage)
-        val blockers = lifecycleBlockers(p, pkg)
+        val blockers = lifecycleBlockers(p, pkg).toMutableList()
         if (stepCount < MIN_STEPS) blockers.add(Blocker.NO_STEPS)
         if (stepCount > p.maxSteps) blockers.add(Blocker.STEP_LIMIT)
         return Decision(blockers.isEmpty(), blockers, pkg)

@@ -20,6 +20,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.openminis.app.R
+import com.openminis.app.MinisApp
+import com.openminis.app.agent.GroupChatPolicy
+import com.openminis.app.data.GroupChatPrefs
 import com.openminis.app.agent.MultiAgentPolicy
 import com.openminis.app.agent.jobs.SubAgentModelChoice
 import com.openminis.app.data.MultiAgentPrefs
