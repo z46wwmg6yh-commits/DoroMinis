@@ -210,8 +210,9 @@ object AutomationRuntime {
         } else {
             null
         }
-        val wm = ctx.applicationContext.getSystemService(WifiManager::class.java)
-        val legacy: String? = wm?.connectionInfo?.ssid
+        val legacy: String? = runCatching {
+            ctx.applicationContext.getSystemService(WifiManager::class.java)?.connectionInfo?.ssid
+        }.getOrNull()
         val raw: String? = fromCaps?.takeIf { it.isNotBlank() } ?: legacy
         val s = raw?.trim().orEmpty().trim('"')
         if (s.isEmpty() || s.length > AutomationRulePolicy.MAX_PARAM) return null
