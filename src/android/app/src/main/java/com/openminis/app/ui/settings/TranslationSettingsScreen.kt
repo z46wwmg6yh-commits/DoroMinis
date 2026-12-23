@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -25,6 +26,11 @@ fun TranslationSettingsScreen(onBack: () -> Unit) {
     var enabled by remember { mutableStateOf(TranslationPrefs.isEnabled(context)) }
     var lang by remember { mutableStateOf(TranslationPrefs.lang(context)) }
     var saved by remember { mutableStateOf(false) }
+    var showPad by rememberSaveable { mutableStateOf(false) }
+    if (showPad) {
+        TranslateScreen(onBack = { showPad = false })
+        return
+    }
 
     SettingsScaffold(title = stringResource(R.string.translation_settings_title), onBack = onBack) {
         SettingsSection(footer = stringResource(R.string.translation_settings_footer)) {
@@ -34,6 +40,11 @@ fun TranslationSettingsScreen(onBack: () -> Unit) {
                 onCheckedChange = { enabled = it; TranslationPrefs.setEnabled(context, it); saved = false },
                 showDivider = false,
             )
+        }
+        SettingsSection {
+            Button(onClick = { showPad = true }, modifier = Modifier.padding(16.dp)) {
+                Text(stringResource(R.string.translate_pad_title))
+            }
         }
         SettingsSection(header = stringResource(R.string.translation_language)) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {

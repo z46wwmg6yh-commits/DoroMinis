@@ -478,6 +478,9 @@ dependencies {
     // Kotlinx Serialization
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
 
+    // Workflow acceptance: source rikka-ubuntu uses RE2/J for bounded, non-backtracking regex.
+    implementation("com.google.re2j:re2j:1.8")
+
     // Coil (image loading)
     implementation("io.coil-kt:coil-compose:2.7.0")
 

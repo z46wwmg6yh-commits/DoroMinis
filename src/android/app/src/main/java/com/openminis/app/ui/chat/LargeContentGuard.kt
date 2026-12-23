@@ -236,7 +236,7 @@ internal fun LargeContentGuard(
                 )
                 Unit
             }
-            DegradedStreamingTail(content)
+            ChatMessageBackplate { DegradedStreamingTail(content) }
             return
         }
     }
@@ -274,7 +274,8 @@ internal fun LargeContentGuard(
                 onDispose { com.openminis.app.diagnostics.ContentDiag.clearCurrentRender(msgId) }
             }
         }
-        renderer()
+        if (stableKey.startsWith("user:")) renderer()
+        else ChatMessageBackplate { renderer() }
         return
     }
 
@@ -290,7 +291,8 @@ internal fun LargeContentGuard(
     }
 
     if (expanded) {
-        renderer()
+        if (stableKey.startsWith("user:")) renderer()
+        else ChatMessageBackplate { renderer() }
     } else {
         LargeContentBadge(
             content = content,

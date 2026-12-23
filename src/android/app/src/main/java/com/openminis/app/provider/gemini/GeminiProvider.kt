@@ -52,6 +52,10 @@ class GeminiProvider(
     /** [T-net-android-phase3] Policy tag (prov:<instanceId>), set by ProviderFactory. */
     override var netTag: String? = null
 
+    /** Set only on an ephemeral translation provider; other callers retain diagnostics. */
+    var privateTranslationRequest: com.openminis.app.provider.PrivateTranslationRequest? = null
+    private val requestLog = com.openminis.app.provider.PrivateProviderLog { privateTranslationRequest != null }
+
     /**
      * [T-net-android-phase3] The client for this request: [baseClient] itself
      * unless Settings > Network routes this provider through the local entry
@@ -59,6 +63,7 @@ class GeminiProvider(
      * request without rebuilding the provider.
      */
     private val client: OkHttpClient get() = com.openminis.app.network.NetworkHttp.client(netTag, baseClient)
+        .let { routed -> privateTranslationRequest?.client(routed) ?: routed }
 
     override suspend fun sendMessageClamped(
         messages: List<LLMMessage>,
@@ -153,7 +158,7 @@ class GeminiProvider(
         val resent = GeminiThinkingRetry.thinkingConfigOf(second)
         // The other shape would send the same thing again: nothing to try.
         if (resent == sent) throw mapHttpError(400, errorBody)
-        com.openminis.app.logging.AppLogger.info(
+        requestLog.info(
             "Thinking",
             "[GeminiThinkingRetry] model=$modelId 400 on thinkingConfig " +
                 "${GeminiThinkingRetry.describe(sent)} -> retrying as $format ${GeminiThinkingRetry.describe(resent)}",
@@ -498,7 +503,7 @@ class GeminiProvider(
         // a reflection cross-check against this method's previous body (0 diffs across
         // 10 models x 7 levels) and pinned by ThinkingWireGeminiAnthropicSnapshotTest.
         val cfg = ThinkingRuleResolver.geminiThinkingConfig(model.id, level, format)
-        com.openminis.app.logging.AppLogger.info(
+        requestLog.info(
             "Thinking",
             "[resolve] provider=gemini model=${model.id} level=${level.name} " +
                 "keys=[${cfg?.keys()?.asSequence()?.sorted()?.joinToString(",") ?: ""}]",
@@ -554,7 +559,7 @@ class GeminiProvider(
             val bytes = try {
                 Base64.decode(b64, Base64.DEFAULT)
             } catch (e: Throwable) {
-                android.util.Log.d("ModelUseImage", "gemini inlineData base64 decode failed: ${e.message}")
+                requestLog.d("ModelUseImage", "gemini inlineData base64 decode failed: ${e.message}")
                 continue
             }
             val type = when {
@@ -563,7 +568,7 @@ class GeminiProvider(
                 mime.startsWith("video/") -> LLMMediaAttachment.MediaType.VIDEO
                 else -> LLMMediaAttachment.MediaType.IMAGE  // iOS fallback
             }
-            android.util.Log.d("ModelUseImage", "gemini inlineData received: mime=$mime bytes=${bytes.size}")
+            requestLog.d("ModelUseImage", "gemini inlineData received: mime=$mime bytes=${bytes.size}")
             out.add(LLMMediaAttachment(type, mime, bytes))
         }
         return out

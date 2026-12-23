@@ -93,6 +93,10 @@ class AnthropicProvider(
     /** [T-net-android-phase3] Policy tag (prov:<instanceId>), set by ProviderFactory. */
     override var netTag: String? = null
 
+    /** Set only on an ephemeral translation provider; other callers retain diagnostics. */
+    var privateTranslationRequest: com.openminis.app.provider.PrivateTranslationRequest? = null
+    private val requestLog = com.openminis.app.provider.PrivateProviderLog { privateTranslationRequest != null }
+
     /**
      * [T-net-android-phase3] The client for this request: [baseClient] itself
      * unless Settings > Network routes this provider through the local entry
@@ -100,6 +104,7 @@ class AnthropicProvider(
      * request without rebuilding the provider.
      */
     private val client: OkHttpClient get() = com.openminis.app.network.NetworkHttp.client(netTag, baseClient)
+        .let { routed -> privateTranslationRequest?.client(routed) ?: routed }
 
     override suspend fun sendMessageClamped(
         messages: List<LLMMessage>,
@@ -173,7 +178,7 @@ class AnthropicProvider(
             // see OpenAIProvider for the full rationale (release users never
             // reach debug.llmRequests, so retaining multi-MB request bodies
             // there is pure OOM risk for zero benefit).
-            if (com.openminis.app.BuildConfig.DEBUG) {
+            if (privateTranslationRequest == null && com.openminis.app.BuildConfig.DEBUG) {
                 com.openminis.app.debug.LLMRequestLog.add(
                     com.openminis.app.debug.LLMRequestLog.Entry(
                         provider = "anthropic",
@@ -186,12 +191,12 @@ class AnthropicProvider(
                     )
                 )
             }
-            android.util.Log.e("AnthropicProvider", "Stream failed: ${response.code} isOAuth=$isOAuth body=${errorBody.take(300)}")
+            requestLog.e("AnthropicProvider", "Stream failed: ${response.code} isOAuth=$isOAuth body=${errorBody.take(300)}")
             throw mapHttpError(response.code, errorBody)
         }
 
         // Log successful request (debug builds only — see above)
-        if (com.openminis.app.BuildConfig.DEBUG) {
+        if (privateTranslationRequest == null && com.openminis.app.BuildConfig.DEBUG) {
             com.openminis.app.debug.LLMRequestLog.add(
                 com.openminis.app.debug.LLMRequestLog.Entry(
                     provider = "anthropic",
@@ -233,8 +238,8 @@ class AnthropicProvider(
                 // shows the heaviest SSE hour had ZERO of the blocking GCs), but
                 // it is real per-token overhead on the hot streaming path and
                 // does not belong in a shipped build.
-                if (com.openminis.app.BuildConfig.DEBUG) {
-                    android.util.Log.d("ToolChain[Provider]", "RAW SSE: $payload")
+                if (privateTranslationRequest == null && com.openminis.app.BuildConfig.DEBUG) {
+                    requestLog.d("ToolChain[Provider]", "RAW SSE: $payload")
                 }
                 val eventType = event.safeOptString("type", "")
 
@@ -251,7 +256,7 @@ class AnthropicProvider(
                             currentToolId = contentBlock.safeOptString("id", "")
                             currentToolName = contentBlock.safeOptString("name", "")
                             toolInputBuffer.clear()
-                            android.util.Log.d("ToolChain[Provider]", "→ ToolUseStart id=$currentToolId name=$currentToolName")
+                            requestLog.d("ToolChain[Provider]", "→ ToolUseStart id=$currentToolId name=$currentToolName")
                             send(LLMStreamChunk.ToolUseStart(currentToolId!!, currentToolName!!))
                         }
                     }
@@ -271,8 +276,8 @@ class AnthropicProvider(
                                 if (partial.isNotEmpty() && currentToolId != null) {
                                     toolInputBuffer.append(partial)
                                     // [T-android-log-hotpath] Fires per tool-argument chunk.
-                                    if (com.openminis.app.logging.AppLogger.traceEnabled) {
-                                        android.util.Log.d("ToolChain[Provider]", "→ ToolInputDelta id=$currentToolId accumulated=${toolInputBuffer.length}chars")
+                                    if (requestLog.traceEnabled) {
+                                        requestLog.d("ToolChain[Provider]", "→ ToolInputDelta id=$currentToolId accumulated=${toolInputBuffer.length}chars")
                                     }
                                     send(LLMStreamChunk.ToolInputDelta(currentToolId!!, toolInputBuffer.toString()))
                                 }
@@ -286,7 +291,7 @@ class AnthropicProvider(
                             } catch (_: Exception) {
                                 JSONObject()
                             }
-                            android.util.Log.d("ToolChain[Provider]", "→ ToolCallComplete id=$currentToolId name=$currentToolName args=${args.toString().take(300)}")
+                            requestLog.d("ToolChain[Provider]", "→ ToolCallComplete id=$currentToolId name=$currentToolName args=${args.toString().take(300)}")
                             send(LLMStreamChunk.ToolCallComplete(currentToolId!!, currentToolName!!, args))
                             currentToolId = null
                             currentToolName = null
@@ -322,7 +327,7 @@ class AnthropicProvider(
                         val err = event.optJSONObject("error")
                         val errType = err?.safeOptString("type", "") ?: "error"
                         val errMessage = err?.safeOptString("message", "") ?: payload.take(500)
-                        android.util.Log.w(
+                        requestLog.w(
                             "AnthropicProvider",
                             "SSE error frame mid-stream: type=$errType message=${errMessage.take(200)}",
                         )
@@ -440,7 +445,7 @@ class AnthropicProvider(
         val thinkShape = ThinkingRuleResolver.anthropicThinkingShape(
             model.id, model.supportsReasoning, thinkingLevel, maxTokens,
         )
-        com.openminis.app.logging.AppLogger.info(
+        requestLog.info(
             "Thinking",
             "[resolve] provider=anthropic model=${model.id} level=${thinkingLevel.name} " +
                 "shape=[${thinkShape.keys.sorted().joinToString(",")}]" +
@@ -577,7 +582,7 @@ class AnthropicProvider(
                         }
                         if (kept.size != original.size) {
                             val dropped = original.size - kept.size
-                            android.util.Log.i(
+                            requestLog.i(
                                 "AnthropicProvider",
                                 "Stripped $dropped orphan tool_result block(s) from outbound payload (idx=$i)"
                             )

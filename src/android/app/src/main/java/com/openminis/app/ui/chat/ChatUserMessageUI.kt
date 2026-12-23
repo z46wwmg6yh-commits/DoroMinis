@@ -380,12 +380,14 @@ internal fun UserMessageBubble(
                     // a red withdraw button alongside. Mirrors iOS
                     // AIChatView.swift queued-bubble overlay.
                     val secondaryTextColor = ChatColors.secondaryText
-                    val userBubbleColor = ChatColors.userBubble
+                    val backplate = messageBackplateStyle()
+                    val userBubbleColor = if (backplate.active) backplate.background else ChatColors.userBubble
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        val textColor = if (isQueued) secondaryTextColor else MaterialTheme.colorScheme.onSurface
+                        val textColor = if (isQueued) secondaryTextColor
+                            else if (backplate.active) backplate.text else MaterialTheme.colorScheme.onSurface
                         val bubbleBg = if (isQueued) Color.Transparent else userBubbleColor
                         val shape = RoundedCornerShape(18.dp)
                         val dashedStroke = if (isQueued) {

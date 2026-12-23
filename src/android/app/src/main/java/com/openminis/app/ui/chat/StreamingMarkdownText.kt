@@ -206,7 +206,7 @@ private data class MdColors(
 private fun currentMdColors(): MdColors {
     val c = com.openminis.app.ui.theme.LocalChatPalette.current
     return MdColors(
-        text = c.primaryText,
+        text = LocalMessageTextColor.current ?: c.primaryText,
         codeText = c.codeBlockText,
         codeBg = c.codeBlockBg,
         inlineCodeText = c.inlineCodeText,

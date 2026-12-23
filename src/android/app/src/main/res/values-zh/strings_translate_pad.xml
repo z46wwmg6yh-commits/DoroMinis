@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="translate_pad_title">独立翻译</string>
+    <string name="translate_pad_privacy">只有点击“翻译”才会将原文和目标语言发送给上方供应商。本页不依赖 Agent 工具开关。原文与结果仅留在本页内存，不写入会话、偏好或请求日志。离页将取消请求，但供应商可能已经收到文本。</string>
+    <string name="translate_pad_using">供应商：%1$s\n模型：%2$s（%3$s）</string>
+    <string name="translate_pad_no_model">请选择已有且已启用的文本模型。隐藏、供应商缺失、暂不可用和非文本模型不列出；失效的已保存选择不会被自动替换。</string>
+    <string name="translate_pad_choose">选择专用翻译模型</string>
+    <string name="translate_pad_source">待翻译原文</string>
+    <string name="translate_pad_target">即将翻译为：%1$s</string>
+    <string name="translate_pad_run">翻译 · 发送给所选供应商</string>
+    <string name="translate_pad_working">正在翻译…</string>
+    <string name="translate_pad_cancel">取消请求</string>
+    <string name="translate_pad_cancelled">已取消。供应商可能已经收到文本。</string>
+    <string name="translate_pad_failed">翻译失败。请检查所选模型、授权与网络设置。不显示原始响应或错误详情。</string>
+    <string name="translate_pad_result">翻译结果</string>
+    <string name="translate_pad_close">关闭</string>
+</resources>

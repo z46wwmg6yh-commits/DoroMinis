@@ -1318,9 +1318,13 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
                         scrollState.scrollTo(max)
                     }
             }
+            val thinkingBackplate = messageBackplateStyle()
             Column(
                 modifier = Modifier
                     .padding(top = 6.dp)
+                    .then(if (thinkingBackplate.active) Modifier.background(
+                        thinkingBackplate.background, RoundedCornerShape(16.dp),
+                    ) else Modifier)
                     .heightIn(max = 300.dp)
                     .verticalScroll(scrollState),
             ) {

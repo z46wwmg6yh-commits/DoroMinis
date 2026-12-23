@@ -354,6 +354,8 @@ fun AppearanceScreen(
             }
         }
 
+        com.openminis.app.ui.chat.ChatBackgroundSettings()
+
         // -- Launch Session --
         // Same per-row icon treatment as the Theme section. Bolt = Auto
         // (system picks), History = Last Session (revisit), ChatBubble =

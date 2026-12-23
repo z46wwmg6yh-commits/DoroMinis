@@ -3,5 +3,5 @@
     <string name="translation_settings_title">翻译</string>
     <string name="translation_enable">启用 translate_text 工具</string>
     <string name="translation_language">目标语言</string>
-    <string name="translation_settings_footer">默认关闭。开启后 Agent 可以调用 translate_text，传入的文本会发送给当前翻译模型；未指定模型时使用默认聊天模型。不会自动翻译消息，只有调用工具时才会发出请求。</string>
+    <string name="translation_settings_footer">默认关闭，此开关只允许 Agent 调用 translate_text。独立翻译页仅在点击翻译时发送；其显式模型选择与翻译工具共用，绝不改主聊天默认模型。未保存选择时展示首个合法文本模型；已保存选择失效时拒绝翻译。不自动请求。</string>
 </resources>

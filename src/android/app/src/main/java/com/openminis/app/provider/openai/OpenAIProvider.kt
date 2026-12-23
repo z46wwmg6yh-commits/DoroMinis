@@ -681,6 +681,10 @@ class OpenAIProvider private constructor(
     /** [T-net-android-phase3] Policy tag (prov:<instanceId>), set by ProviderFactory. */
     override var netTag: String? = null
 
+    /** Set only on an ephemeral translation provider; other callers retain diagnostics. */
+    var privateTranslationRequest: com.openminis.app.provider.PrivateTranslationRequest? = null
+    private val requestLog = com.openminis.app.provider.PrivateProviderLog { privateTranslationRequest != null }
+
     /**
      * [T-net-android-phase3] The client for this request: [baseClient] itself
      * unless Settings > Network routes this provider through the local entry
@@ -688,6 +692,7 @@ class OpenAIProvider private constructor(
      * request without rebuilding the provider.
      */
     private val client: OkHttpClient get() = com.openminis.app.network.NetworkHttp.client(netTag, baseClient)
+        .let { routed -> privateTranslationRequest?.client(routed) ?: routed }
 
     /** Detect OpenRouter base URL. */
     private val isOpenRouter: Boolean = basePath.contains("openrouter.ai")
@@ -933,7 +938,7 @@ class OpenAIProvider private constructor(
             //
             // Special image-generation body — not Chat Completions, not the
             // normal Responses tool shape.
-            com.openminis.app.logging.AppLogger.info(
+            requestLog.info(
                 "OpenAIProvider",
                 "[ModelUseRoute] gpt-image-2 → route=codex-backend " +
                     "url=chatgpt.com/backend-api/codex/responses isOAuth=$isOAuth " +
@@ -1011,7 +1016,7 @@ class OpenAIProvider private constructor(
                     }
                     found
                 } ?: false)
-            com.openminis.app.logging.AppLogger.info(
+            requestLog.info(
                 "OpenAIProvider",
                 "[T321] → REQ url=${request.url} model=${model.id} stream=${body.optBoolean("stream", false)} " +
                     "headerKeys=${request.headers.names()} authPresent=$authPresent " +
@@ -1076,7 +1081,7 @@ class OpenAIProvider private constructor(
             if (timedOutPhase != null && !headersArrived.get()) {
                 ttfbTimedOut.set(true)
                 val budgetS = if (timedOutPhase == "ttfb") ttfbBudgetMs / 1000 else STREAM_UPLOAD_CAP_MS / 1000
-                com.openminis.app.logging.AppLogger.warning(
+                requestLog.warning(
                     "OpenAIProvider",
                     "[T-android-ttfb-upload-split] no response headers ($timedOutPhase phase, ${budgetS}s) — cancelling call + evicting connection (stale pooled connection?)",
                 )
@@ -1114,7 +1119,7 @@ class OpenAIProvider private constructor(
             val ct = rh["content-type"] ?: ""
             val rid = rh["x-request-id"] ?: rh["openai-request-id"] ?: ""
             val openAiHdrs = rh.names().filter { it.lowercase().startsWith("openai-") }
-            com.openminis.app.logging.AppLogger.info(
+            requestLog.info(
                 "OpenAIProvider",
                 "[T321] ← RSP status=${response.code} content-type=$ct x-request-id=$rid " +
                     "headerKeys=${rh.names()} openAiHeaders=${openAiHdrs.associateWith { rh[it] ?: "" }}"
@@ -1124,7 +1129,7 @@ class OpenAIProvider private constructor(
             val errorBody = response.body?.string() ?: ""
             // T321: full error body — debug-only, but kept unconditional here
             // since non-2xx is rare and the body is critical for diagnosis.
-            com.openminis.app.logging.AppLogger.error(
+            requestLog.error(
                 "OpenAIProvider",
                 "[T321] ← HTTP ${response.code} error body: $errorBody"
             )
@@ -1132,7 +1137,7 @@ class OpenAIProvider private constructor(
             // T302: skip the LLMRequestLog write entirely on release builds —
             // not just to avoid the (already-truncated) retention cost, but to
             // dodge constructing the Entry / headerMap copies that go with it.
-            if (com.openminis.app.BuildConfig.DEBUG) {
+            if (privateTranslationRequest == null && com.openminis.app.BuildConfig.DEBUG) {
                 com.openminis.app.debug.LLMRequestLog.add(
                     com.openminis.app.debug.LLMRequestLog.Entry(
                         provider = "openai",
@@ -1147,7 +1152,7 @@ class OpenAIProvider private constructor(
             }
             throw mapHttpError(response.code, errorBody)
         }
-        if (com.openminis.app.BuildConfig.DEBUG) {
+        if (privateTranslationRequest == null && com.openminis.app.BuildConfig.DEBUG) {
             com.openminis.app.debug.LLMRequestLog.add(
                 com.openminis.app.debug.LLMRequestLog.Entry(
                     provider = "openai",
@@ -1281,7 +1286,7 @@ class OpenAIProvider private constructor(
                 }
 
                 val event = try { JSONObject(payload) } catch (e: Exception) {
-                    com.openminis.app.logging.AppLogger.warning(
+                    requestLog.warning(
                         "OpenAIProvider",
                         "[T321] SSE JSON parse failed: ${e.message} payload=${payload.take(300)}"
                     )
@@ -1301,8 +1306,8 @@ class OpenAIProvider private constructor(
                 // shows the heaviest SSE hour had ZERO of the blocking GCs), but
                 // it is real per-token overhead on the hot streaming path and
                 // does not belong in a shipped build.
-                if (com.openminis.app.BuildConfig.DEBUG) {
-                    android.util.Log.d("ToolChain[Provider]", "RAW SSE: $payload")
+                if (privateTranslationRequest == null && com.openminis.app.BuildConfig.DEBUG) {
+                    requestLog.d("ToolChain[Provider]", "RAW SSE: $payload")
                 }
                 sseEventCount++
 
@@ -1322,7 +1327,7 @@ class OpenAIProvider private constructor(
                         if (cLen + rcLen + rLen + tcLen > 0 || delta.has("role")) {
                             // [T-android-log-hotpath] Per SSE event: built only
                             // when someone can read it (debug build / Verbose).
-                            com.openminis.app.logging.AppLogger.trace("OpenAIProvider") {
+                            requestLog.trace("OpenAIProvider") {
                                 "[T321] SSE delta: contentLen=$cLen rcLen=$rcLen rLen=$rLen toolCalls=$tcLen role='$role'"
                             }
                         }
@@ -1333,7 +1338,7 @@ class OpenAIProvider private constructor(
                         // Responses API event-typed diagnostics
                         val dLen = ev.optString("delta", "").length
                         if (type.contains("delta") || type == "response.completed" || type == "response.output_item.added" || type == "response.output_item.done") {
-                            com.openminis.app.logging.AppLogger.trace("OpenAIProvider") {
+                            requestLog.trace("OpenAIProvider") {
                                 "[T321] SSE responses type=$type deltaLen=$dLen"
                             }
                         }
@@ -1368,7 +1373,7 @@ class OpenAIProvider private constructor(
                             val delta = event.optString("delta", "")
                             if (delta.isNotEmpty()) {
                                 if (!sawReasoningDelta) {
-                                    com.openminis.app.logging.AppLogger.info(
+                                    requestLog.info(
                                         "OpenAIProvider",
                                         "Responses API: first reasoning delta arrived (type=$type) — streaming Thinking content"
                                     )
@@ -1392,7 +1397,7 @@ class OpenAIProvider private constructor(
                                 if (itemId.isNotEmpty() && callId.isNotEmpty() && name.isNotEmpty()) {
                                     responsesToolCalls[itemId] = ResponsesToolCallAccumulator(callId = callId, name = name)
                                     val combined = combineResponsesAPIIds(callId, itemId)
-                                    android.util.Log.d("ToolChain[Provider]", "→ ToolUseStart (Responses) id=$combined name=$name")
+                                    requestLog.d("ToolChain[Provider]", "→ ToolUseStart (Responses) id=$combined name=$name")
                                     send(LLMStreamChunk.ToolUseStart(combined, name))
                                     responsesToolCalls[itemId]?.started = true
                                 }
@@ -1412,7 +1417,7 @@ class OpenAIProvider private constructor(
                                 // no real tool channel and provoking <tool_call>{...} text
                                 // hallucinations. Keep a warn so any future regression here
                                 // surfaces in the daily log instead of a silent failure.
-                                com.openminis.app.logging.AppLogger.warning(
+                                requestLog.warning(
                                     "OpenAIProvider",
                                     "Responses API: function_call_arguments.delta for unknown item_id=$itemId — dropping"
                                 )
@@ -1431,7 +1436,7 @@ class OpenAIProvider private constructor(
                                 val argsStr = item.optString("arguments", acc.args.toString())
                                 val args = try { JSONObject(argsStr) } catch (_: Exception) { JSONObject() }
                                 val combined = combineResponsesAPIIds(acc.callId, itemId)
-                                android.util.Log.d("ToolChain[Provider]", "→ ToolCallComplete (Responses) id=$combined name=${acc.name} args=${args.toString().take(300)}")
+                                requestLog.d("ToolChain[Provider]", "→ ToolCallComplete (Responses) id=$combined name=${acc.name} args=${args.toString().take(300)}")
                                 send(LLMStreamChunk.ToolCallComplete(combined, acc.name, args))
                             }
                         }
@@ -1448,7 +1453,7 @@ class OpenAIProvider private constructor(
                             val code = err?.optString("code")?.takeIf { it.isNotEmpty() } ?: "unknown"
                             val message = err?.optString("message")?.takeIf { it.isNotEmpty() }
                                 ?: "response.failed with no error detail"
-                            com.openminis.app.logging.AppLogger.error(
+                            requestLog.error(
                                 "OpenAIProvider",
                                 "Responses API response.failed — code=$code message=$message"
                             )
@@ -1484,7 +1489,7 @@ class OpenAIProvider private constructor(
                             // iOS OpenAIAgentProvider maps incomplete +
                             // content_filter to .refusal the same way.
                             if (reason == com.openminis.app.provider.StopReasons.CONTENT_FILTER) {
-                                com.openminis.app.logging.AppLogger.warning(
+                                requestLog.warning(
                                     "OpenAIProvider",
                                     "[OpenAIStream] response.incomplete reason=content_filter — " +
                                         "OpenAI safety system blocked this response (contentLen=$contentLen)"
@@ -1528,7 +1533,7 @@ class OpenAIProvider private constructor(
                             // containing one space is indistinguishable from a bug.
                             val hasUsableOutput = sawNonBlankText
                             if (hasUsableOutput) {
-                                com.openminis.app.logging.AppLogger.warning(
+                                requestLog.warning(
                                     "OpenAIProvider",
                                     "Responses API response.incomplete — reason=$reason; " +
                                         "keeping ${contentLen}ch of partial output (finish_reason=length)"
@@ -1542,7 +1547,7 @@ class OpenAIProvider private constructor(
                                 break
                             }
 
-                            com.openminis.app.logging.AppLogger.error(
+                            requestLog.error(
                                 "OpenAIProvider",
                                 "Responses API response.incomplete — reason=$reason (no usable output)"
                             )
@@ -1592,12 +1597,12 @@ class OpenAIProvider private constructor(
                                 // (openai/codex issue #14204; CLIProxyAPI #6090).
                                 val echoedTier = resp?.optString("service_tier", "")?.takeIf { it.isNotEmpty() }
                                 val serviceTier = echoedTier ?: "n/a"
-                                com.openminis.app.logging.AppLogger.info(
+                                requestLog.info(
                                     "OpenAIProvider",
                                     "[T321] Responses finish_reason=$finishReason status=$status service_tier=$serviceTier requested_tier=${requestedServiceTier ?: "none"} contentLen=$contentLen reasoningLen=$reasoningLen toolCallAccumulators=${responsesToolCalls.size}"
                                 )
                                 if (requestedServiceTier != null && echoedTier != requestedServiceTier) {
-                                    com.openminis.app.logging.AppLogger.info(
+                                    requestLog.info(
                                         "OpenAIProvider",
                                         "[SpeedTier] requested service_tier=$requestedServiceTier, server echoed service_tier=${echoedTier ?: "n/a"} (not verifiable for ChatGPT auth) model=${model.id}",
                                     )
@@ -1605,7 +1610,7 @@ class OpenAIProvider private constructor(
                             }
                             resp?.optJSONObject("usage")?.let { usage ->
                                 sawUsageBlock = true
-                                com.openminis.app.logging.AppLogger.info(
+                                requestLog.info(
                                     "OpenAIProvider",
                                     "[T321] Responses usage block: $usage"
                                 )
@@ -1663,7 +1668,7 @@ class OpenAIProvider private constructor(
                                 reasoningAccum.append(rc)
                                 if (!sawReasoningDelta) {
                                     sawReasoningDelta = true
-                                    com.openminis.app.logging.AppLogger.info(
+                                    requestLog.info(
                                         "OpenAIProvider",
                                         "Chat Completions: first reasoning_content delta arrived on ${model.id} — streaming Thinking content"
                                     )
@@ -1683,7 +1688,7 @@ class OpenAIProvider private constructor(
                                     reasoningLen += rd.text.length
                                     if (!sawReasoningDelta) {
                                         sawReasoningDelta = true
-                                        com.openminis.app.logging.AppLogger.info(
+                                        requestLog.info(
                                             "OpenAIProvider",
                                             "Chat Completions: first reasoning_details delta arrived on ${model.id} — streaming Thinking content"
                                         )
@@ -1730,14 +1735,14 @@ class OpenAIProvider private constructor(
                                 // Emit start exactly once per tool call
                                 if (!acc.started && acc.id.isNotEmpty() && acc.name.isNotEmpty()) {
                                     acc.started = true
-                                    android.util.Log.d("ToolChain[Provider]", "→ ToolUseStart id=${acc.id} name=${acc.name}")
+                                    requestLog.d("ToolChain[Provider]", "→ ToolUseStart id=${acc.id} name=${acc.name}")
                                     send(LLMStreamChunk.ToolUseStart(acc.id, acc.name))
                                 }
                                 // Emit input delta
                                 if (acc.id.isNotEmpty() && acc.args.isNotEmpty()) {
                                     // [T-android-log-hotpath] Fires per tool-argument chunk.
-                                    if (com.openminis.app.logging.AppLogger.traceEnabled) {
-                                        android.util.Log.d("ToolChain[Provider]", "→ ToolInputDelta id=${acc.id} accumulated=${acc.args.length}chars")
+                                    if (requestLog.traceEnabled) {
+                                        requestLog.d("ToolChain[Provider]", "→ ToolInputDelta id=${acc.id} accumulated=${acc.args.length}chars")
                                     }
                                     send(LLMStreamChunk.ToolInputDelta(acc.id, acc.args.toString()))
                                 }
@@ -1749,14 +1754,14 @@ class OpenAIProvider private constructor(
                             if (it.isNotEmpty()) {
                                 finishReason = it
                                 if (it == com.openminis.app.provider.StopReasons.CONTENT_FILTER && !sawFinishReason) {
-                                    com.openminis.app.logging.AppLogger.warning(
+                                    requestLog.warning(
                                         "OpenAIProvider",
                                         "[OpenAIStream] finish_reason=content_filter — OpenAI safety system blocked this response",
                                     )
                                 }
                                 if (!sawFinishReason) {
                                     sawFinishReason = true
-                                    com.openminis.app.logging.AppLogger.info(
+                                    requestLog.info(
                                         "OpenAIProvider",
                                         "[T321] finish_reason=$it contentLen=$contentLen reasoningLen=$reasoningLen encryptedReasoningChunks=$encryptedReasoningChunks toolCallEvents=$toolCallEventCount accumulators=${toolCallAccumulators.size}"
                                     )
@@ -1767,7 +1772,7 @@ class OpenAIProvider private constructor(
 
                     event.optJSONObject("usage")?.let { usage ->
                         sawUsageBlock = true
-                        com.openminis.app.logging.AppLogger.info(
+                        requestLog.info(
                             "OpenAIProvider",
                             "[T321] usage block: $usage"
                         )
@@ -1791,7 +1796,7 @@ class OpenAIProvider private constructor(
             for ((_, acc) in toolCallAccumulators) {
                 if (acc.id.isNotEmpty() && acc.name.isNotEmpty()) {
                     val args = try { JSONObject(acc.args.toString()) } catch (_: Exception) { JSONObject() }
-                    android.util.Log.d("ToolChain[Provider]", "→ ToolCallComplete id=${acc.id} name=${acc.name} args=${args.toString().take(300)}")
+                    requestLog.d("ToolChain[Provider]", "→ ToolCallComplete id=${acc.id} name=${acc.name} args=${args.toString().take(300)}")
                     send(LLMStreamChunk.ToolCallComplete(acc.id, acc.name, args))
                 }
             }
@@ -1805,7 +1810,7 @@ class OpenAIProvider private constructor(
                 if (acc.callId.isNotEmpty() && acc.name.isNotEmpty()) {
                     val args = try { JSONObject(acc.args.toString()) } catch (_: Exception) { JSONObject() }
                     val combined = combineResponsesAPIIds(acc.callId, itemId)
-                    com.openminis.app.logging.AppLogger.warning(
+                    requestLog.warning(
                         "OpenAIProvider",
                         "Stream ended mid-tool-call id=$combined name=${acc.name} argsLen=${acc.args.length} — flushing as ToolCallComplete (T248)",
                     )
@@ -1855,14 +1860,14 @@ class OpenAIProvider private constructor(
                 }
                 send(LLMStreamChunk.Finished(finishReason))
                 sentFinished = true
-                com.openminis.app.logging.AppLogger.info(
+                requestLog.info(
                     "OpenAIProvider",
                     "[T321] stream ended without [DONE] — emitted Finished(finishReason=$finishReason) from tail"
                 )
             }
 
             if (!sawFinishReason) {
-                com.openminis.app.logging.AppLogger.warning(
+                requestLog.warning(
                     "OpenAIProvider",
                     "[T321] stream ended WITHOUT finish_reason: events=$sseEventCount " +
                         "contentLen=$contentLen reasoningLen=$reasoningLen " +
@@ -1896,7 +1901,7 @@ class OpenAIProvider private constructor(
                     )
                 }
             } else {
-                com.openminis.app.logging.AppLogger.info(
+                requestLog.info(
                     "OpenAIProvider",
                     "[T321] stream complete: events=$sseEventCount contentLen=$contentLen " +
                         "reasoningLen=$reasoningLen toolCallEvents=$toolCallEventCount sawUsage=$sawUsageBlock"
@@ -1905,7 +1910,7 @@ class OpenAIProvider private constructor(
         } catch (e: Exception) {
             // T321: never silently swallow — log message + top-3 stack frames.
             val frames = e.stackTrace.take(3).joinToString(" | ") { "${it.className}.${it.methodName}:${it.lineNumber}" }
-            com.openminis.app.logging.AppLogger.error(
+            requestLog.error(
                 "OpenAIProvider",
                 "[T321] stream parse exception: ${e.javaClass.simpleName}: ${e.message} @ $frames " +
                     "(events=$sseEventCount contentLen=$contentLen reasoningLen=$reasoningLen)"
@@ -1990,7 +1995,7 @@ class OpenAIProvider private constructor(
         builder.applyProviderUserAgent()
         for ((k, v) in headers) builder.header(k, v)
 
-        com.openminis.app.logging.AppLogger.info(
+        requestLog.info(
             "OpenAIProvider",
             "[ModelUseRoute] route=raw-passthrough method=$verb url=$url " +
                 "bodyKeys=[${bodyObject?.keys()?.asSequence()?.sorted()?.joinToString(",") ?: ""}] " +
@@ -2090,7 +2095,7 @@ class OpenAIProvider private constructor(
             builder.applyProviderUserAgent()
             val request = builder.build()
 
-            com.openminis.app.logging.AppLogger.info(
+            requestLog.info(
                 "OpenAIProvider",
                 "[ModelUseRoute] → images/generations url=$url model=${model.id} n=$n " +
                     "size=$size quality=$quality respFormat=${if (triedWithoutFormat) "<none>" else "b64_json"}",
@@ -2105,7 +2110,7 @@ class OpenAIProvider private constructor(
             if (!triedWithoutFormat && statusCode == 400 &&
                 (responseBody.lowercase().contains("response_format") || responseBody.contains("b64_json"))
             ) {
-                com.openminis.app.logging.AppLogger.info(
+                requestLog.info(
                     "OpenAIProvider",
                     "[ModelUseRoute] images/generations rejected b64_json — retrying without response_format",
                 )
@@ -2114,7 +2119,7 @@ class OpenAIProvider private constructor(
             }
 
             if (statusCode !in 200..299) {
-                com.openminis.app.logging.AppLogger.warning(
+                requestLog.warning(
                     "OpenAIProvider",
                     "[ModelUseRoute] images/generations HTTP $statusCode body=${responseBody.take(300)}",
                 )
@@ -2214,7 +2219,7 @@ class OpenAIProvider private constructor(
             builder.applyProviderUserAgent()
             val request = builder.build()
 
-            com.openminis.app.logging.AppLogger.info(
+            requestLog.info(
                 "OpenAIProvider",
                 "[ModelUseRoute] → images/edits url=$url model=${model.id} n=$n " +
                     "size=$size quality=$quality images=${images.size} " +
@@ -2229,7 +2234,7 @@ class OpenAIProvider private constructor(
             if (!triedWithoutFormat && statusCode == 400 &&
                 (responseBody.lowercase().contains("response_format") || responseBody.contains("b64_json"))
             ) {
-                com.openminis.app.logging.AppLogger.info(
+                requestLog.info(
                     "OpenAIProvider",
                     "[ModelUseRoute] images/edits rejected b64_json — retrying without response_format",
                 )
@@ -2238,7 +2243,7 @@ class OpenAIProvider private constructor(
             }
 
             if (statusCode !in 200..299) {
-                com.openminis.app.logging.AppLogger.warning(
+                requestLog.warning(
                     "OpenAIProvider",
                     "[ModelUseRoute] images/edits HTTP $statusCode body=${responseBody.take(300)}",
                 )
@@ -2286,7 +2291,7 @@ class OpenAIProvider private constructor(
                 val bytes = try {
                     Base64.decode(b64, Base64.DEFAULT)
                 } catch (e: IllegalArgumentException) {
-                    com.openminis.app.logging.AppLogger.warning(
+                    requestLog.warning(
                         "OpenAIProvider",
                         "[ModelUseRoute] images/generations b64 decode failed: ${e.message}",
                     )
@@ -2308,7 +2313,7 @@ class OpenAIProvider private constructor(
                             attachments.add(LLMMediaAttachment(LLMMediaAttachment.MediaType.IMAGE, mime, dlBytes))
                         }
                     } catch (e: Exception) {
-                        com.openminis.app.logging.AppLogger.warning(
+                        requestLog.warning(
                             "OpenAIProvider",
                             "[ModelUseRoute] failed to download image from $urlStr: ${e.message}",
                         )
@@ -2819,7 +2824,7 @@ class OpenAIProvider private constructor(
         // each call id is unique. See ChatCompletionsToolPairing.
         val paired = ChatCompletionsToolPairing.sanitize(messagesArray)
         if (paired.changed) {
-            android.util.Log.w(
+            requestLog.w(
                 "OpenAIProvider",
                 "[sanitize-chat] repaired outgoing tool pairing: " +
                     "movedReplies=${paired.movedReplies} " +
@@ -2951,7 +2956,7 @@ class OpenAIProvider private constructor(
             }
         }
         if (renamedCount > 0) {
-            android.util.Log.w("OpenAIProvider", "[dedupe-tool-call-id] renamed $renamedCount duplicate tool_call_id(s) across messages — likely DB-loaded history or cross-provider switch")
+            requestLog.w("OpenAIProvider", "[dedupe-tool-call-id] renamed $renamedCount duplicate tool_call_id(s) across messages — likely DB-loaded history or cross-provider switch")
         }
     }
 
@@ -3209,7 +3214,7 @@ class OpenAIProvider private constructor(
         // [T-thinking-rules-observability] Design §8 / GH OpenMinis#100: which rule
         // actually won must be inspectable, or a rule layer just replaces one hidden
         // variable with a more complicated one. minis-config exposure is Phase 2.
-        com.openminis.app.logging.AppLogger.info(
+        requestLog.info(
             "Thinking",
             "[resolve] model=${model.id} level=${level.name} ${trace.logLine}",
         )
@@ -3681,7 +3686,7 @@ class OpenAIProvider private constructor(
         // what this model / account supports (iOS ultrafastUnsupportedNote).
         com.openminis.app.data.SpeedTiers
             .ultrafastUnsupportedNote(com.openminis.app.data.FastModePrefs.tier(), model)
-            ?.let { com.openminis.app.logging.AppLogger.info("OpenAIProvider", "[SpeedTier] $it") }
+            ?.let { requestLog.info("OpenAIProvider", "[SpeedTier] $it") }
 
         if (systemPrompt != null) {
             body.put("instructions", systemPrompt)
@@ -3863,7 +3868,7 @@ class OpenAIProvider private constructor(
                                     // so make it visible rather than silent.
                                     is AgentContentPart.ToolUse,
                                     is AgentContentPart.ToolResult -> Unit
-                                    else -> com.openminis.app.logging.AppLogger.error(
+                                    else -> requestLog.error(
                                         "OpenAIProvider",
                                         "[responses] DROPPED unconvertible content part " +
                                             "${part.javaClass.simpleName} on role=user — it will NOT " +
@@ -3994,7 +3999,7 @@ class OpenAIProvider private constructor(
         // every send until the chat is cleared. See ResponsesToolPairing.
         val paired = ResponsesToolPairing.sanitize(input)
         if (paired.changed) {
-            android.util.Log.w(
+            requestLog.w(
                 "OpenAIProvider",
                 "[sanitize-responses] repaired outgoing tool pairing: " +
                     "droppedOrphanOutputs=${paired.droppedOrphanOutputs} " +

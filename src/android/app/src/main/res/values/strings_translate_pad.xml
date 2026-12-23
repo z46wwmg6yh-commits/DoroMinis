@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="translate_pad_title">Translate text</string>
+    <string name="translate_pad_privacy">Only Translate sends your input and target language to the provider shown above. This page works independently of the agent tool switch. Source and result stay in memory on this page, never in a conversation, preferences or request logs. Leaving cancels the request; a provider may already have received the text.</string>
+    <string name="translate_pad_using">Provider: %1$s\nModel: %2$s (%3$s)</string>
+    <string name="translate_pad_no_model">Select an existing enabled text model. Hidden, unavailable and non-text models are excluded. An invalid saved choice is not replaced automatically.</string>
+    <string name="translate_pad_choose">Choose translation model</string>
+    <string name="translate_pad_source">Source text</string>
+    <string name="translate_pad_target">Will translate into: %1$s</string>
+    <string name="translate_pad_run">Translate — send to selected provider</string>
+    <string name="translate_pad_working">Translating…</string>
+    <string name="translate_pad_cancel">Cancel request</string>
+    <string name="translate_pad_cancelled">Cancelled. The provider may already have received the text.</string>
+    <string name="translate_pad_failed">Translation failed. Check the selected model, authorization and network settings. No response details are shown.</string>
+    <string name="translate_pad_result">Translation result</string>
+    <string name="translate_pad_close">Close</string>
+</resources>

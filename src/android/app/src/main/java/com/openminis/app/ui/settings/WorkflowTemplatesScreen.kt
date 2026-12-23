@@ -25,11 +25,20 @@ import com.openminis.app.data.db.AppDatabase
 import com.openminis.app.data.db.WorkflowTemplateEntity
 import com.openminis.app.workflow.WorkflowModel
 import com.openminis.app.workflow.WorkflowTemplateStore
+import com.openminis.app.workflow.ManualWorkflowRuntime
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.activity.compose.BackHandler
+import androidx.room.withTransaction
+import com.openminis.app.ui.workflow.WorkflowRunScreen
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.openminis.app.data.db.WorkflowRunEntity
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** [Fusion] Rikka-style workflow template manager (definitions only; no auto-run). */
+/** [Fusion] Versioned templates and explicit, DB-backed human workflow runs. */
 @Composable
 fun WorkflowTemplatesScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -37,22 +46,40 @@ fun WorkflowTemplatesScreen(onBack: () -> Unit) {
     val store = remember {
         WorkflowTemplateStore(context, AppDatabase.getInstance(context).workflowDao())
     }
+    val runtime = remember { ManualWorkflowRuntime(AppDatabase.getInstance(context)) }
+    var selectedRun by rememberSaveable { mutableStateOf<String?>(null) }
+    var history by remember { mutableStateOf<List<WorkflowRunEntity>>(emptyList()) }
+    var preparing by remember { mutableStateOf<WorkflowTemplateEntity?>(null) }
+    var deleting by remember { mutableStateOf<WorkflowTemplateEntity?>(null) }
+    var definition by remember { mutableStateOf<WorkflowModel.Definition?>(null) }
+    var parameters by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var busy by remember { mutableStateOf(false) }
     var templates by remember { mutableStateOf<List<WorkflowTemplateEntity>>(emptyList()) }
     var creating by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
+    var extraQueries by remember { mutableStateOf<List<String>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
 
     suspend fun reload() {
         templates = withContext(Dispatchers.IO) { store.list() }
+        history = withContext(Dispatchers.IO) { runtime.history() }
     }
-    LaunchedEffect(Unit) { reload() }
+    LaunchedEffect(selectedRun) {
+        try { reload() } catch (e: CancellationException) { throw e }
+        catch (_: Exception) { error = "工作流记录加载失败" }
+    }
+    if (selectedRun != null) {
+        BackHandler { selectedRun = null }
+        WorkflowRunScreen(runId = selectedRun!!, onBack = { selectedRun = null })
+        return
+    }
 
     SettingsScaffold(title = stringResource(R.string.workflows_title), onBack = onBack) {
-        SettingsSection(footer = stringResource(R.string.workflows_footer)) {
+        SettingsSection(footer = "默认不执行。纯人工模板可创建运行记录并逐步确认、单独验收；模型与自动检查尚未接入。删除模板会清除已结束运行的历史。") {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                Button(onClick = { creating = true; name = ""; description = ""; query = ""; error = null }) {
+                Button(onClick = { creating = true; name = ""; description = ""; query = ""; extraQueries = emptyList(); error = null }) {
                     Text(stringResource(R.string.workflows_new))
                 }
                 if (error != null) Text(error!!, modifier = Modifier.padding(top = 8.dp))
@@ -67,26 +94,102 @@ fun WorkflowTemplatesScreen(onBack: () -> Unit) {
                         if (!t.description.isNullOrBlank()) Text(t.description ?: "")
                         Text(stringResource(R.string.workflows_version, t.currentVersion))
                         Row(Modifier.padding(top = 4.dp)) {
-                            TextButton(onClick = {
+                            TextButton(enabled = !busy, onClick = {
+                                busy = true
                                 scope.launch {
-                                    val res = withContext(Dispatchers.IO) { store.delete(t.id) }
-                                    if (res is WorkflowTemplateStore.Result.Rejected) error = res.reason
-                                    reload()
+                                    try {
+                                        definition = withContext(Dispatchers.IO) { store.definition(t.id, t.currentVersion) }
+                                        parameters = emptyMap()
+                                        preparing = t
+                                        error = null
+                                    } catch (e: CancellationException) { throw e }
+                                    catch (_: Exception) { error = "模板读取失败" }
+                                    finally { busy = false }
                                 }
-                            }) { Text(stringResource(R.string.projects_delete)) }
+                            }) { Text("准备人工运行") }
+                            TextButton(enabled = !busy, onClick = { deleting = t }) {
+                                Text(stringResource(R.string.projects_delete))
+                            }
                         }
+                    }
+                }
+            }
+        }
+        SettingsSection(header = "人工运行记录（点击恢复查看，不自动执行）") {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                if (history.isEmpty()) Text("暂无运行记录")
+                history.forEach { run ->
+                    TextButton(onClick = { selectedRun = run.id }) {
+                        Text("${templates.firstOrNull { it.id == run.templateId }?.name ?: "工作流"} · ${run.id.take(8)} · ${run.state} / ${run.acceptanceState}")
                     }
                 }
             }
         }
     }
 
+    if (deleting != null) AlertDialog(onDismissRequest = { if (!busy) deleting = null },
+        title = { Text("删除模板和已结束运行历史？") },
+        text = { Text("将清除该模板的版本、已结束步骤与验收记录。存在未结束运行时拒绝删除。此操作不可撤销。") },
+        confirmButton = { TextButton(enabled = !busy, onClick = {
+            val target = deleting ?: return@TextButton
+            busy = true
+            scope.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        AppDatabase.getInstance(context).withTransaction {
+                            val deletion = store.delete(target.id)
+                            check(deletion !is WorkflowTemplateStore.Result.Rejected) { "删除被拒绝" }
+                            deletion
+                        }
+                    }
+                    error = null
+                    deleting = null
+                    reload()
+                } catch (e: CancellationException) { throw e }
+                catch (_: Exception) { error = "删除未完成；如有未结束运行，请先取消。没有自动重试。" }
+                finally { busy = false }
+            }
+        }) { Text("确认删除") } },
+        dismissButton = { TextButton(enabled = !busy, onClick = { deleting = null }) { Text("返回") } })
+
+    if (preparing != null) {
+        val d = definition
+        val supported = d != null && com.openminis.app.workflow.ManualWorkflowPolicy.supported(d)
+        AlertDialog(onDismissRequest = { if (!busy) preparing = null },
+            title = { Text("创建人工运行记录") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(if (supported) "仅创建 READY 记录；开始、执行确认、人工验收分别点击。不会自动运行模型、工具或命令。"
+                        else "模板含模型步骤、自动验收或格式不受支持，已拒绝启动。模型执行尚未接入；请新建纯人工模板，不会静默改写旧模板。")
+                    d?.params?.forEach { param ->
+                        OutlinedTextField(value = parameters[param] ?: "", onValueChange = { parameters = parameters + (param to it) },
+                            label = { Text(param) }, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                    }
+                    error?.let { Text(it) }
+                }
+            },
+            confirmButton = { TextButton(enabled = supported && !busy, onClick = {
+                val template = preparing ?: return@TextButton
+                busy = true
+                scope.launch {
+                    try {
+                        val id = withContext(Dispatchers.IO) { runtime.create(template.id, parameters) }
+                        preparing = null
+                        selectedRun = id
+                        error = null
+                    } catch (e: CancellationException) { throw e }
+                    catch (_: Exception) { error = "创建失败：请核对参数和模板是否为纯人工步骤。" }
+                    finally { busy = false }
+                }
+            }) { Text("显式创建记录") } },
+            dismissButton = { TextButton(enabled = !busy, onClick = { preparing = null }) { Text("返回") } })
+    }
     if (creating) {
         AlertDialog(
             onDismissRequest = { creating = false },
             title = { Text(stringResource(R.string.workflows_new)) },
             text = {
-                Column {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
                     OutlinedTextField(value = name, onValueChange = { name = it; error = null },
                         singleLine = true, label = { Text(stringResource(R.string.projects_name)) },
                         modifier = Modifier.fillMaxWidth())
@@ -96,28 +199,42 @@ fun WorkflowTemplatesScreen(onBack: () -> Unit) {
                     OutlinedTextField(value = query, onValueChange = { query = it; error = null },
                         label = { Text(stringResource(R.string.workflows_step_query)) },
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                    extraQueries.forEachIndexed { index, value ->
+                        OutlinedTextField(value = value, onValueChange = { updated ->
+                            extraQueries = extraQueries.mapIndexed { i, old -> if (i == index) updated else old }
+                        }, label = { Text("人工步骤 ${index + 2}") }, modifier = Modifier.fillMaxWidth())
+                    }
+                    TextButton(enabled = extraQueries.size < 19, onClick = { extraQueries = extraQueries + "" }) { Text("添加人工步骤") }
+                    Text("新模板为纯人工流程；每步执行确认后仍须单独填写验收依据。")
                     if (error != null) Text(error!!, modifier = Modifier.padding(top = 8.dp))
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(enabled = !busy, onClick = {
                     val definition = WorkflowModel.Definition(
-                        steps = listOf(
+                        steps = (listOf(query) + extraQueries).mapIndexed { index, task ->
                             WorkflowModel.Step(
-                                id = "step-1",
-                                title = context.getString(R.string.workflows_step_title),
-                                queryTemplate = query.trim(),
-                            ),
-                        ),
+                                id = "step-${index + 1}",
+                                title = "人工步骤 ${index + 1}",
+                                queryTemplate = task.trim(),
+                                manual = true,
+                            )
+                        },
                     )
+                    busy = true
                     scope.launch {
-                        val res = withContext(Dispatchers.IO) {
-                            store.create(name.trim(), description.trim().ifBlank { null }, definition)
-                        }
-                        when (res) {
-                            is WorkflowTemplateStore.Result.Ok -> { creating = false; reload() }
-                            is WorkflowTemplateStore.Result.Rejected -> error = res.reason
-                        }
+                        try {
+                            withContext(Dispatchers.IO) {
+                                AppDatabase.getInstance(context).withTransaction {
+                                    val saved = store.create(name.trim(), description.trim().ifBlank { null }, definition)
+                                    check(saved !is WorkflowTemplateStore.Result.Rejected) { "模板保存被拒绝" }
+                                }
+                            }
+                            creating = false
+                            reload()
+                        } catch (e: CancellationException) { throw e }
+                        catch (_: Exception) { error = "模板保存未完成；请检查名称和所有人工步骤均已填写。" }
+                        finally { busy = false }
                     }
                 }) { Text(stringResource(R.string.projects_create)) }
             },

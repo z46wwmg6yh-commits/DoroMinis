@@ -9,6 +9,8 @@ import com.openminis.app.data.model.ThinkingLevel
 import com.openminis.app.provider.ProviderFactory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 sealed class TranslationOutcome {
@@ -19,14 +21,10 @@ sealed class TranslationOutcome {
 /** [Ultra fusion] One translation path for the optional translate_text tool. */
 object TranslationRunner {
     fun resolveEntry(entries: List<ModelEntry>, instances: List<ProviderInstance>, savedId: String?): ModelEntry? {
-        fun usable(id: String): ModelEntry? {
-            val entry = entries.find { it.id == id && !it.isHidden } ?: return null
-            val inst = instances.find { it.id == entry.providerInstanceId } ?: return null
-            return entry.takeIf { inst.isEnabled }
-        }
+        val usable = TranslationPolicy.usableEntries(entries, instances)
         val saved = savedId?.takeIf { it.isNotBlank() }
-        if (saved != null) return usable(saved)
-        return entries.firstNotNullOfOrNull { if (it.isHidden) null else usable(it.id) }
+        // A stale explicit choice must never silently route text to another provider.
+        return if (saved != null) usable.find { it.id == saved } else usable.firstOrNull()
     }
 
     fun resolveEntry(context: Context): ModelEntry? {
@@ -35,38 +33,80 @@ object TranslationRunner {
         return resolveEntry(config.modelEntries, config.instances, TranslationPrefs.entryId(context))
     }
 
-    suspend fun translate(context: Context, text: String, lang: String): TranslationOutcome {
-        val app = context.applicationContext as? MinisApp
-            ?: return TranslationOutcome.Failed("No model available")
-        val repo = app.providerRepositoryOrNull ?: return TranslationOutcome.Failed("No model available")
-        val entry = withContext(Dispatchers.IO) { resolveEntry(context) }
-            ?: return TranslationOutcome.Failed("Select an enabled translation model")
-        val instance = repo.instance(entry.providerInstanceId)
-            ?: return TranslationOutcome.Failed("No model available")
-        val key = runCatching { repo.requestCredential(instance) }.getOrNull()
-            ?: return TranslationOutcome.Failed("No credential available")
+    /** The three-argument tool API remains compatible; the page pins an explicit entry id. */
+    suspend fun translate(
+        context: Context, text: String, lang: String, requestedEntryId: String? = null,
+        expectedEntry: ModelEntry? = null, expectedInstance: ProviderInstance? = null,
+    ): TranslationOutcome = withContext(Dispatchers.IO) {
         val target = lang.trim().ifBlank { TranslationPrefs.lang(context) }
-        val source = text.trim()
-        if (source.isEmpty()) return TranslationOutcome.Failed("Text is required")
-        return try {
+        if (!TranslationPolicy.validInput(text, target)) {
+            return@withContext TranslationOutcome.Failed("Invalid translation input")
+        }
+        val app = context.applicationContext as? MinisApp
+            ?: return@withContext TranslationOutcome.Failed("No model available")
+        val repo = app.providerRepositoryOrNull
+            ?: return@withContext TranslationOutcome.Failed("No model available")
+        val config = repo.config.value
+        val entry = resolveEntry(config.modelEntries, config.instances,
+            requestedEntryId ?: TranslationPrefs.entryId(context))
+            ?: return@withContext TranslationOutcome.Failed("Select an enabled translation model")
+        val instance = config.instances.find { it.id == entry.providerInstanceId }?.copy()
+            ?: return@withContext TranslationOutcome.Failed("No model available")
+        if ((expectedEntry != null && expectedEntry != entry) ||
+            (expectedInstance != null && expectedInstance != instance)) {
+            return@withContext TranslationOutcome.Failed("Translation model changed; select again")
+        }
+        val request = com.openminis.app.provider.PrivateTranslationRequest()
+        try {
+            val key = repo.requestCredential(instance)
+                ?: return@withContext TranslationOutcome.Failed("No credential available")
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            // Credential refresh can suspend. Revalidate metadata before constructing any request.
+            val current = repo.config.value
+            if (resolveEntry(current.modelEntries, current.instances, entry.id) != entry ||
+                current.instances.find { it.id == instance.id } != instance) {
+                return@withContext TranslationOutcome.Failed("Translation model changed; select again")
+            }
             val provider = ProviderFactory.create(
                 instance, key, entry.model, context,
                 ProviderFactory.oneOffSessionId(), entry.overrides,
             )
-            val response = provider.sendMessage(
-                messages = listOf(LLMMessage(role = LLMMessage.Role.USER, content = source)),
-                systemPrompt = "You are a translator. Return only the translation into $target. No preface.",
-                maxTokens = 4096,
-                temperature = entry.overrides.temperature,
-                thinkingLevel = ThinkingLevel.OFF,
-            )
-            val body = response.text.trim()
-            if (body.isBlank()) TranslationOutcome.Failed("Empty translation")
-            else TranslationOutcome.Text(body)
+            when (provider) {
+                is com.openminis.app.provider.openai.OpenAIProvider -> provider.privateTranslationRequest = request
+                is com.openminis.app.provider.anthropic.AnthropicProvider -> provider.privateTranslationRequest = request
+                is com.openminis.app.provider.gemini.GeminiProvider -> provider.privateTranslationRequest = request
+                else -> return@withContext TranslationOutcome.Failed("Unsupported translation provider")
+            }
+            kotlinx.coroutines.coroutineScope {
+                // A sibling runs cancellation cleanup even when a provider blocks in Call.execute/read.
+                val cancellation = launch(Dispatchers.Default, start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+                    try { kotlinx.coroutines.awaitCancellation() } finally { request.close() }
+                }
+                try {
+                    val response = provider.sendMessage(
+                        messages = listOf(LLMMessage(role = LLMMessage.Role.USER, content = text.trim())),
+                        systemPrompt = "You are a translator. Return only the translation into $target. No preface.",
+                        maxTokens = 4096,
+                        temperature = entry.overrides.temperature,
+                        thinkingLevel = ThinkingLevel.OFF,
+                    )
+                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                    val body = response.text.trim()
+                    if (body.isBlank()) TranslationOutcome.Failed("Empty translation")
+                    else TranslationOutcome.Text(body)
+                } finally {
+                    request.close()
+                    cancellation.cancel()
+                }
+            }
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
-            TranslationOutcome.Failed(e.message ?: "Translation failed")
+        } catch (_: Exception) {
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            // Never expose exception messages, provider response bodies, source text or credentials.
+            TranslationOutcome.Failed("Translation failed; check model and network settings")
+        } finally {
+            request.close()
         }
     }
 }

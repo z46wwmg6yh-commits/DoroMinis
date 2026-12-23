@@ -3038,8 +3038,13 @@ fun ChatScreen(
         // map (which is last-writer-wins across sessions).
         LocalMarkdownSessionId provides sessionId,
     ) {
+    val wallpaperStateHolder = rememberChatBackgroundState()
+    ChatBackgroundStateProvider(wallpaperStateHolder) {
+    Box(Modifier.fillMaxSize().background(ChatColors.background)) {
+    val wallpaperState by wallpaperStateHolder
+    if (!wallpaperState.resizeWithInput) ChatBackgroundLayer(Modifier.matchParentSize())
     Scaffold(
-        containerColor = ChatColors.background,
+        containerColor = if (wallpaperState.hasImage) Color.Transparent else ChatColors.background,
         contentWindowInsets = WindowInsets(0),
         // [T-port-sched-pill] The top bar slot is the app bar plus, below it,
         // the scheduled-task pill, so the list (padded by the Scaffold) starts
@@ -3887,6 +3892,9 @@ fun ChatScreen(
 
             // Messages + scroll-to-bottom button
             Box(modifier = Modifier.weight(1f)) {
+                // Adaptive mode uses the existing message viewport: both IME and
+                // floating-composer height changes resize the image, not the list logic.
+                if (wallpaperState.resizeWithInput) ChatBackgroundLayer(Modifier.matchParentSize())
                 var toolBarHeightPx by remember { mutableStateOf(0) }
                 // [T-p2-agent-callback] Synthetic delegate block behind a tapped
                 // callback card; hosted at this stable scope so the sheet survives
@@ -8376,6 +8384,8 @@ fun ChatScreen(
         )
         }
     }
+    } // Wallpaper Box
+    } // ChatBackgroundStateProvider
 
     // Browser bottom sheet
     if (showBrowserSheet) {

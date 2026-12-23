@@ -3,5 +3,5 @@
     <string name="translation_settings_title">Translation</string>
     <string name="translation_enable">Enable translate_text tool</string>
     <string name="translation_language">Target language</string>
-    <string name="translation_settings_footer">Off by default. When enabled, the agent can call translate_text; the text passed to it is sent to your configured translation model. Uses the same model selection as your default chat model when no saved entry exists. No message is sent until the tool is called.</string>
+    <string name="translation_settings_footer">Off by default. Enabling this switch only allows the agent to call translate_text. The independent page sends only when you press Translate. Its explicit model choice is shared with the tool, never with the main chat default. If no choice was saved, the first usable text model is offered; an invalid saved choice blocks translation. No automatic requests.</string>
 </resources>
