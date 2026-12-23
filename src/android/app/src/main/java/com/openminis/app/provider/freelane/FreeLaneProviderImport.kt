@@ -95,6 +95,7 @@ object FreeLaneProviderImport {
         // ── 1. Instance ──────────────────────────────────────────────────
         var createdInstance = false
         var credentialStored = false
+        var groupKept = false
         val instance: ProviderInstance = try {
             val existing = repo.instances.firstOrNull {
                 FreeLaneAddPolicy.isOwnInstance(it.label, it.customBaseURL, lane)
