@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Ultra 条件自动化] 仅本地模拟预览：不执行任何东西。 -->
+<resources>
+    <string name="automation_sim_section">模拟一个事件</string>
+    <string name="automation_sim_footer">这个预览只在你点击按钮时于内存中计算。不注册后台服务、定时闹钟、通知监听或前台应用监听，不申请权限、不发起网络请求；命中只告诉你哪些已保存的规则会适用，不会执行规则、不会打开会话、也不会发给任何模型。模拟的事件不会被保存。</string>
+    <string name="automation_sim_trigger">事件类型</string>
+    <string name="automation_sim_check">对照已保存规则检查</string>
+    <string name="automation_sim_no_rules">还没有保存任何规则，没有可对照的对象。</string>
+    <string name="automation_sim_result">会命中：%1$d / %2$d 条已保存规则</string>
+    <string name="automation_sim_no_action">这些命中仅供查看，没有执行任何东西，也没有改动任何东西。</string>
+    <string name="automation_sim_reason_match">命中此事件</string>
+    <string name="automation_sim_reason_trigger">监听的是其他事件类型</string>
+    <string name="automation_sim_reason_value">事件类型相同但取值不同</string>
+    <string name="automation_sim_reason_off">规则处于关闭状态</string>
+    <string name="automation_sim_reason_invalid">保存的规则已不符合校验</string>
+</resources>

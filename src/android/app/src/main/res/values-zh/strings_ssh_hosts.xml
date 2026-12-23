@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Rikka SSH 工作区] 只读主机元数据：不连接、不存凭据。 -->
+<resources>
+    <string name="ssh_hosts_section">SSH 主机（只读列表）</string>
+    <string name="ssh_hosts_footer">此列表只保存你输入的主机名、地址、端口和用户名。不会建立连接、不调用 ssh 命令或库、不获取主机指纹、不使用后台服务；不做任何认证，也不执行任何命令。密码、口令和私钥刻意不保存在这里：像密钥的模板行会被整行拒绝；真实凭据会在后续批次经显式确认后存入系统安全存储。</string>
+    <string name="ssh_hosts_empty">还没有保存主机。从模板导入可添加几条。</string>
+    <string name="ssh_hosts_remove">移除</string>
+    <string name="ssh_hosts_clear">清空整个主机列表</string>
+    <string name="ssh_hosts_import">从模板导入</string>
+    <string name="ssh_hosts_import_confirm">导入</string>
+    <string name="ssh_hosts_dialog_title">导入 SSH 主机</string>
+    <string name="ssh_hosts_dialog_instruction">每行一台主机，用空格分隔：别名、地址、可选端口、可选用户名。空行和以井号开头的行会被跳过。提到密码、口令、密钥或令牌的行会被拒绝，绝不保存。</string>
+    <string name="ssh_hosts_dialog_example">home-nas 192.168.1.20 22 doro\ngit-box git.example.org git</string>
+    <string name="ssh_hosts_dialog_hint">alias host [port] [user]</string>
+    <string name="ssh_hosts_result_added">已添加：%1$d</string>
+    <string name="ssh_hosts_result_duplicates">已在列表中：%1$d</string>
+    <string name="ssh_hosts_result_over_limit">超出 30 台上限：%1$d</string>
+    <string name="ssh_hosts_result_rejected">被拒行数：%1$d</string>
+    <string name="ssh_hosts_rejected_header">被拒绝的行（%1$d），其中内容一律未保存：</string>
+    <string name="ssh_hosts_rejected_line">第 %1$d 行：%2$s</string>
+    <string name="ssh_hosts_err_too_large">粘贴的文本超过 4000 字符，请分批粘贴。</string>
+    <string name="ssh_hosts_err_alias_blank">该行缺少别名</string>
+    <string name="ssh_hosts_err_alias_long">别名超过 32 个字符</string>
+    <string name="ssh_hosts_err_alias_invalid">别名只能包含字母、数字、点、短横线和下划线</string>
+    <string name="ssh_hosts_err_host_blank">该行缺少地址</string>
+    <string name="ssh_hosts_err_host_long">地址超过 253 个字符</string>
+    <string name="ssh_hosts_err_host_invalid">地址不是纯主机名或 IPv4 地址</string>
+    <string name="ssh_hosts_err_port">端口必须是 1 到 65535 的整数</string>
+    <string name="ssh_hosts_err_user">用户名只能包含字母、数字、点、短横线和下划线，最多 32 个字符</string>
+    <string name="ssh_hosts_err_note">备注超过 120 个字符</string>
+    <string name="ssh_hosts_err_limit">最多只能保存 30 台主机</string>
+    <string name="ssh_hosts_err_duplicate">别名已被使用</string>
+    <string name="ssh_hosts_err_line_long">该行超过 200 个字符</string>
+    <string name="ssh_hosts_err_credential">该行看起来包含密码、密钥或令牌，已被拒绝</string>
+    <string name="ssh_hosts_err_fields">需要别名和地址，之后可选端口和用户名</string>
+</resources>

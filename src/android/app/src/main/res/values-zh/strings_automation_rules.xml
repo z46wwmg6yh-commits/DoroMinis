@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- [Doro fusion / Ultra 条件自动化] 只保存规则，不执行。 -->
+<!-- [Doro fusion / Ultra 条件自动化] 规则模型 + 可选本地执行器（默认关）。 -->
 <resources>
     <string name="automation_rules_settings_title">条件自动化规则</string>
     <string name="automation_rules_settings_subtitle">带校验的触发器规则列表；可选本地执行器（默认关）只写运行记录或发本地通知</string>

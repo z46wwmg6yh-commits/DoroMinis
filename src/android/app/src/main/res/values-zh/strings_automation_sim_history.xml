@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Ultra 条件自动化] 已保存的模拟快照：显式保存、只读查看，不执行任何东西。 -->
+<resources>
+    <string name="automation_sim_save_result">保存此次结果</string>
+    <string name="automation_sim_history_section">已保存的模拟结果</string>
+    <string name="automation_sim_history_footer">这里只显示你用上方按钮主动保存的结果。每条都是当时预览的冻结副本（事件类型、你输入的取值、会有多少规则命中以及前几行判定），保存在本应用私有设置中，最新在前，最多 5 条。之后不会重新校验，也不新增服务、闹钟、监听或权限，不执行规则、不打开会话、不发送给模型。删除已保存结果不会影响你的规则。</string>
+    <string name="automation_sim_history_empty">还没有保存的结果。点上方「保存此次结果」即可留存一份冻结副本。</string>
+    <string name="automation_sim_history_result">保存时命中 %1$d / %2$d 条规则</string>
+    <string name="automation_sim_history_truncated">只保留了前 %1$d 行判定</string>
+    <string name="automation_sim_history_clear">清空已保存结果</string>
+</resources>

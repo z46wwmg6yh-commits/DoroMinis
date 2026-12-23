@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Rikka 生命周期钩子] 手动运行的只读列表：没有新事件、不执行。 -->
+<resources>
+    <string name="lifecycle_run_history_section">最近手动运行</string>
+    <string name="lifecycle_run_history_footer">这里只列出你在上方点运行按钮的记录，最多 10 条，最新在前。每行只保存日期、尝试的事件和状态首行（退出码与耗时，或未运行的原因），存在本应用私有设置中。命令正文、脚本输出正文和自动会话钩子都不记录。没有响应钩子或每轮钩子，后台不会运行任何东西；清空此列表不会改动你的命令或授权勾选。</string>
+    <string name="lifecycle_run_history_empty">还没有记录。点上方运行按钮后，这里会出现一行。</string>
+    <string name="lifecycle_run_history_no_status">未记录状态</string>
+    <string name="lifecycle_run_history_event_start">开始事件（新建会话）</string>
+    <string name="lifecycle_run_history_event_end">结束事件（删除会话）</string>
+    <string name="lifecycle_run_history_clear">清空此列表</string>
+</resources>
