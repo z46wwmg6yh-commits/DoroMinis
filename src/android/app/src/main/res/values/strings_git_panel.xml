@@ -7,7 +7,7 @@
     <string name="git_panel_section_repos">Workspaces</string>
     <string name="git_panel_rescan">Scan again</string>
     <string name="git_panel_no_repos">No session workspace contains a .git entry yet. Clone or init a repository inside a session workspace, then scan again.</string>
-    <string name="git_panel_repos_footer">Only workspaces under this app's per-session storage are listed, and only when they already contain a .git entry. Nothing is fetched, cloned or created here.</string>
+    <string name="git_panel_repos_footer">Only workspaces under this per-session storage are listed, and only when they already contain a .git entry. Nothing is fetched, cloned or created here.</string>
     <string name="git_panel_section_read">Read</string>
     <string name="git_panel_pick_repo">Pick a workspace above.</string>
     <string name="git_panel_status">Status</string>
