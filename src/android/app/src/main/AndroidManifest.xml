@@ -564,6 +564,14 @@
             android:name=".offload.ScheduledNotificationReceiver"
             android:exported="false" />
 
+        <!-- [Doro fusion / automation runner v2] Target for the single
+             daily-time automation alarm. Not exported: only this app's own
+             PendingIntent reaches it, and it does nothing while the runner
+             master switch is off. -->
+        <receiver
+            android:name=".automation.AutomationAlarmReceiver"
+            android:exported="false" />
+
         <!-- [T-android-scheduled-tasks-design] AlarmManager target for
              user-defined scheduled tasks (Settings → home top-right
              schedule icon). The receiver dispatches to ScheduledAgentRunner

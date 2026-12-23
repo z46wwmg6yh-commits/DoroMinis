@@ -229,6 +229,7 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
                                     if (out.ok) {
                                         rules = out.rules
                                         error = null
+                                        AutomationRuntime.onRulesChanged(context)
                                     } else {
                                         error = out.error?.let { errorText(it) }
                                     }
@@ -255,6 +256,7 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
                                         val out = AutomationRuleStore.remove(context, rule.id)
                                         rules = out.rules
                                         pendingDelete = null
+                                        AutomationRuntime.onRulesChanged(context)
                                         error = if (out.ok) null else out.error?.let { errorText(it) }
                                         if (editingId == rule.id) clearForm()
                                     },
@@ -343,6 +345,7 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
                             clearForm()
                             error = null
                             saved = true
+                            AutomationRuntime.onRulesChanged(context)
                         } else {
                             error = out.error?.let { errorText(it) }
                         }

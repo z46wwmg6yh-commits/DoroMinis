@@ -3,11 +3,11 @@
 <resources>
     <string name="automation_exec_section">自动化执行器</string>
     <string name="automation_exec_switch">运行匹配的规则</string>
-    <string name="automation_exec_switch_hint">默认关闭。打开后，只要 Minis 应用进程还活着，就监听开始充电、电量、屏幕亮灭这三个系统事件。</string>
-    <string name="automation_exec_confirm_text">确定打开执行器？打开后，已启用且匹配的规则会在 Minis 存活期间生效：写一条本地运行记录，或发一条本地通知。没有 shell、不调用模型、不改文件、不联网。每条规则有 60 秒冷却和每日次数上限。</string>
+    <string name="automation_exec_switch_hint">默认关闭。打开后，只要 Minis 应用进程还活着，就监听开始充电、电量、屏幕亮灭，并为每日固定时间规则保留一个定时闹钟。</string>
+    <string name="automation_exec_confirm_text">确定打开执行器？打开后，已启用且匹配的规则会在 Minis 存活期间生效，并保留一个每日定时闹钟：写一条本地运行记录，或发一条本地通知。没有 shell、不调用模型、不改文件、不联网。每条规则有 60 秒冷却和每日次数上限。</string>
     <string name="automation_exec_confirm_button">确认打开执行器</string>
     <string name="automation_exec_cancel">取消</string>
-    <string name="automation_exec_footer">执行器是应用进程内的动态系统广播接收器：没有后台服务、没有定时闹钟、没有开机广播、不申请额外权限。关掉开关就立刻注销接收器。本版只监听充电、电量、屏幕亮灭；固定时间、Wi-Fi、前台应用、通知这几类规则仍只保存、暂不触发。</string>
+    <string name="automation_exec_footer">执行器是应用进程内的动态系统广播接收器，外加一个用于每日固定时间规则的 AlarmManager 定时闹钟：没有后台服务、没有开机广播、不申请额外权限。关掉开关就立刻注销接收器并取消定时闹钟。本版监听充电、电量、屏幕亮灭和每日固定时间；系统未授予精确闹钟时，定时触发可能晚几分钟。重启或更新应用后，打开一次 Minis 就会重新排好闹钟。Wi-Fi、前台应用、通知这几类规则仍只保存、暂不触发。</string>
     <string name="automation_exec_action_section">匹配后的动作</string>
     <string name="automation_exec_action_log">写入本地运行记录</string>
     <string name="automation_exec_action_notify">发送本地通知</string>

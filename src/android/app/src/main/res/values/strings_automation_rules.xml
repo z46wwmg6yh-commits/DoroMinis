@@ -6,7 +6,7 @@
     <string name="automation_rules_title">Automation rules</string>
     <string name="automation_rules_section_list">Saved rules</string>
     <string name="automation_rules_section_edit">New or edited rule</string>
-    <string name="automation_rules_footer">A rule is still just saved text until the runner switch below is turned on. The runner is a dynamic receiver inside the app process, off by default; only charging, battery level and screen on/off are watched in this build, and its only actions are a local run record or a local notification.</string>
+    <string name="automation_rules_footer">A rule is still just saved text until the runner switch above is turned on. The runner is a dynamic receiver inside the app process plus one daily-time alarm, off by default; only charging, battery level, screen on/off and daily time are watched in this build, and its only actions are a local run record or a local notification.</string>
     <string name="automation_rules_note">Saving stores text only. A new or edited rule always starts switched off; turning it on checks the rule again first.</string>
     <string name="automation_rules_count">Enabled: %1$s</string>
     <string name="automation_rules_empty">No rules saved yet.</string>

@@ -24,6 +24,7 @@ object AutomationExecutionStore {
     private const val KEY_ENABLED = "enabled_v1"
     private const val KEY_STATE = "state_v1"
     private const val KEY_LOG = "log_v1"
+    private const val KEY_TIME_LAST_CHECK = "time_last_check_v1"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -50,6 +51,16 @@ object AutomationExecutionStore {
                 .putString(KEY_STATE, encodeState(AutomationExecutionPolicy.sanitize(state)))
                 .apply()
         }
+    }
+
+    // ── Daily-time alarm bookkeeping ───────────────────────────────────────
+
+    /** When the runner last evaluated / scheduled TIME rules (epoch ms, 0 = never). */
+    fun loadTimeLastCheck(context: Context): Long =
+        runCatching { prefs(context).getLong(KEY_TIME_LAST_CHECK, 0L) }.getOrDefault(0L)
+
+    fun saveTimeLastCheck(context: Context, atMs: Long) {
+        runCatching { prefs(context).edit().putLong(KEY_TIME_LAST_CHECK, atMs).apply() }
     }
 
     // ── Run history ────────────────────────────────────────────────────────

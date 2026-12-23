@@ -22,6 +22,8 @@ import com.openminis.app.logging.AppLogger
  *  - registers ONE dynamic BroadcastReceiver while the app process is alive
  *    and the master switch is ON, listening to three system broadcasts:
  *    charging connected, battery level, screen on/off;
+ *  - schedules ONE AlarmManager alarm for daily TIME rules
+ *    (AutomationTimeScheduler) and consumes it through AutomationAlarmReceiver;
  *  - when an event matches an enabled, valid rule (same rules as the settings
  *    preview) and the rule is not in cooldown / over its daily cap, applies
  *    the rule's action: write a local run record, or post a local notification;
@@ -29,11 +31,12 @@ import com.openminis.app.logging.AppLogger
  *    SharedPreferences.
  *
  * What this does NOT do:
- *  - no service, no alarm, no boot receiver, no manifest receiver, no
- *    foreground service: when the process is gone nothing listens (the
- *    settings page says so);
- *  - no Wi-Fi, foreground-app, notification-listener or time-of-day source in
- *    this build — those triggers are saved but never fired here;
+ *  - no service, no foreground service, no boot receiver: when the process is
+ *    force-stopped the broadcast listener is gone; the single TIME alarm is
+ *    the only thing the system holds, and it is cancelled with the switch and
+ *    re-armed at the next app start (or settings change);
+ *  - no Wi-Fi, foreground-app or notification-listener source in this build
+ *    — those triggers are saved but never fired here;
  *  - no shell, no model call, no file write outside prefs, no network, no
  *    session opening, no permission request;
  *  - unregistering (switch off) stops everything immediately.
@@ -41,6 +44,7 @@ import com.openminis.app.logging.AppLogger
 object AutomationRuntime {
     private const val TAG = "AutomationRuntime"
     const val CHANNEL_ID = "minis_automation_rules"
+    const val ACTION_TIME_ALARM = "com.openminis.app.automation.TIME_ALARM"
     private const val NOTIFY_TAG = "automation-rule"
 
     @Volatile private var appContext: Context? = null
@@ -65,6 +69,12 @@ object AutomationRuntime {
         val want = runCatching { AutomationExecutionStore.isRunnerEnabled(ctx) }.getOrDefault(false)
         if (want && !registered) register(ctx)
         if (!want && registered) unregister(ctx)
+        AutomationTimeScheduler.reschedule(ctx)
+    }
+
+    /** Rule list changed: re-arm (or clear) the daily-time alarm. */
+    fun onRulesChanged(context: Context) {
+        AutomationTimeScheduler.reschedule(context.applicationContext)
     }
 
     private fun register(ctx: Context) {
@@ -143,23 +153,64 @@ object AutomationRuntime {
         )
         if (plan.fire.isEmpty()) return
         AutomationExecutionStore.saveState(ctx, plan.state)
-        for (rule in plan.fire) {
-            val outcome = runCatching {
-                when (rule.actionType) {
-                    AutomationActionType.LOG -> AutomationExecutionLogPolicy.Outcome.LOGGED
-                    AutomationActionType.NOTIFY ->
-                        if (postNotification(ctx, rule)) {
-                            AutomationExecutionLogPolicy.Outcome.NOTIFIED
-                        } else {
-                            AutomationExecutionLogPolicy.Outcome.NOTIFY_UNAVAILABLE
-                        }
-                }
-            }.getOrElse { AutomationExecutionLogPolicy.Outcome.ERROR }
-            AutomationExecutionStore.prependLog(
-                ctx,
-                AutomationExecutionLogPolicy.record(rule, event.value, outcome, now),
-            )
-            AppLogger.info(TAG, "rule fired action=${rule.actionType.wire} outcome=${outcome.wire}")
+        for (rule in plan.fire) fireRule(ctx, rule, event, now)
+    }
+
+    /** Apply one matched rule's local action and append its run record. */
+    private fun fireRule(
+        ctx: Context,
+        rule: AutomationRule,
+        event: AutomationEventSimulator.SimulatedEvent,
+        now: Long,
+    ) {
+        val outcome = runCatching {
+            when (rule.actionType) {
+                AutomationActionType.LOG -> AutomationExecutionLogPolicy.Outcome.LOGGED
+                AutomationActionType.NOTIFY ->
+                    if (postNotification(ctx, rule)) {
+                        AutomationExecutionLogPolicy.Outcome.NOTIFIED
+                    } else {
+                        AutomationExecutionLogPolicy.Outcome.NOTIFY_UNAVAILABLE
+                    }
+            }
+        }.getOrElse { AutomationExecutionLogPolicy.Outcome.ERROR }
+        AutomationExecutionStore.prependLog(
+            ctx,
+            AutomationExecutionLogPolicy.record(rule, event.value, outcome, now),
+        )
+        AppLogger.info(TAG, "rule fired action=${rule.actionType.wire} outcome=${outcome.wire}")
+    }
+
+    /**
+     * Called by AutomationAlarmReceiver when the daily-time alarm fires
+     * (possibly a little late). Runs every enabled TIME rule that became due
+     * since the last check, then re-arms the next alarm.
+     */
+    fun onTimeAlarm(context: Context) {
+        val ctx = context.applicationContext
+        if (appContext == null) appContext = ctx
+        runCatching {
+            if (!AutomationExecutionStore.isRunnerEnabled(ctx)) {
+                AutomationTimeScheduler.reschedule(ctx)
+                return
+            }
+            val now = System.currentTimeMillis()
+            val rules = AutomationRuleStore.load(ctx)
+            val lastCheck = AutomationExecutionStore.loadTimeLastCheck(ctx)
+            val due = AutomationTimePolicy.dueParams(rules, lastCheck, now)
+            var state = AutomationExecutionStore.loadState(ctx)
+            for (param in due) {
+                val event = AutomationEventSimulator.SimulatedEvent(AutomationTrigger.TIME, param)
+                if (AutomationEventSimulator.validateEvent(event) != null) continue
+                val plan = AutomationExecutionPolicy.plan(rules, event, state, now)
+                if (plan.fire.isEmpty()) continue
+                state = plan.state
+                for (rule in plan.fire) fireRule(ctx, rule, event, now)
+            }
+            AutomationExecutionStore.saveState(ctx, state)
+            AutomationTimeScheduler.reschedule(ctx)
+        }.onFailure {
+            AppLogger.warning(TAG, "time alarm failed: ${it.javaClass.simpleName}: ${it.message}")
         }
     }
 

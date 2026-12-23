@@ -35,9 +35,10 @@ class AutomationExecutionPolicyTest {
         AutomationEventSimulator.SimulatedEvent(trigger, value)
 
     @Test
-    fun liveTriggersAreExactlyChargingBatteryAndScreen() {
+    fun liveTriggersAreExactlyTimeChargingBatteryAndScreen() {
         assertEquals(
             setOf(
+                AutomationTrigger.TIME,
                 AutomationTrigger.CHARGING,
                 AutomationTrigger.BATTERY_LEVEL,
                 AutomationTrigger.SCREEN,
@@ -48,16 +49,37 @@ class AutomationExecutionPolicyTest {
 
     @Test
     fun aNonLiveTriggerNeverFiresEvenWhenARuleMatchesIt() {
-        val rules = listOf(rule("1", "morning", AutomationTrigger.TIME, "07:30"))
+        val rules = listOf(rule("1", "home-wifi", AutomationTrigger.WIFI, "HomeNet"))
         val plan = AutomationExecutionPolicy.plan(
             rules,
-            event(AutomationTrigger.TIME, "07:30"),
+            event(AutomationTrigger.WIFI, "HomeNet"),
             AutomationExecutionPolicy.State(),
             t0,
             day,
         )
         assertTrue(plan.fire.isEmpty())
         assertTrue(plan.skipped.isEmpty())
+    }
+
+    @Test
+    fun timeRuleFiresForItsExactMinuteOnly() {
+        val rules = listOf(rule("t", "morning", AutomationTrigger.TIME, "07:30"))
+        val hit = AutomationExecutionPolicy.plan(
+            rules,
+            event(AutomationTrigger.TIME, "07:30"),
+            AutomationExecutionPolicy.State(),
+            t0,
+            day,
+        )
+        assertEquals(listOf("t"), hit.fire.map { it.id })
+        val miss = AutomationExecutionPolicy.plan(
+            rules,
+            event(AutomationTrigger.TIME, "07:31"),
+            AutomationExecutionPolicy.State(),
+            t0,
+            day,
+        )
+        assertTrue(miss.fire.isEmpty())
     }
 
     @Test
