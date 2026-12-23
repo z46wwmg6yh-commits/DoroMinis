@@ -42,6 +42,8 @@ import java.util.Locale
 @Composable
 fun AutomationRulesScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    var simHistory by remember { mutableStateOf(AutomationSimHistoryStore.load(context)) }
+    fun simStamp(ms: Long): String = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date(ms))
     var rules by remember { mutableStateOf(AutomationRuleStore.load(context)) }
     var name by remember { mutableStateOf("") }
     var trigger by remember { mutableStateOf(AutomationTrigger.TIME) }
