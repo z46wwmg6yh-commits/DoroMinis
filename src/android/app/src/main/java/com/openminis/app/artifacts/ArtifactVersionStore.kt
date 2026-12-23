@@ -95,13 +95,14 @@ object ArtifactVersionStore {
         return readSnapshotFile(file, root.kind)
     }
 
-    private fun readSnapshotFile(file: File, kind: ArtifactRootKind): ArtifactSnapshotPolicy.Snapshot? = try {
-        if (!file.isFile) return null
-        if (file.length() > ArtifactVersionPolicy.MAX_STORED_CHARS) return null
-        val text = file.readText(Charsets.UTF_8)
-        ArtifactVersionPolicy.decode(text, expectedKind = kind)
-    } catch (t: Throwable) {
-        null
+    private fun readSnapshotFile(file: File, kind: ArtifactRootKind): ArtifactSnapshotPolicy.Snapshot? {
+        return try {
+            if (!file.isFile) null
+            else if (file.length() > ArtifactVersionPolicy.MAX_STORED_CHARS) null
+            else ArtifactVersionPolicy.decode(file.readText(Charsets.UTF_8), expectedKind = kind)
+        } catch (t: Throwable) {
+            null
+        }
     }
 
     /**
