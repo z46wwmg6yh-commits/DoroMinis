@@ -26,4 +26,6 @@
     <string name="mcp_catalog_err_write">Could not write the local catalog file. Nothing else was changed.</string>
     <string name="mcp_catalog_refresh">Refresh</string>
     <string name="mcp_catalog_refreshed">Reloaded from local file</string>
+    <string name="mcp_catalog_probe">Fetch tools/list</string>
+    <string name="mcp_catalog_probing">Probing…</string>
 </resources>

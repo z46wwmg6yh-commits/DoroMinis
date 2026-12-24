@@ -2791,4 +2791,10 @@
     <string name="drawer_sort_switch_to_name">By name</string>
     <string name="drawer_sort_switch_to_recent">By recent</string>
     <string name="search_clear">Clear</string>
+    <string name="prompt_inject_section">Extra instructions (prompt inject)</string>
+    <string name="prompt_inject_footer">Appended to the system prompt when set. A provider-instance override wins over the global text. Stored locally only.</string>
+    <string name="prompt_inject_global">Global extra instructions</string>
+    <string name="prompt_inject_scoped">Override for %1$s</string>
+    <string name="prompt_inject_no_instances">No enabled provider instance</string>
+    <string name="prompt_inject_saved">Saved</string>
 </resources>

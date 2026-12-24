@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,6 +46,10 @@ fun GitPanelScreen(onBack: () -> Unit) {
     var summary by remember { mutableStateOf<String?>(null) }
     var output by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    // [Doro fusion] Local commit (confirm dialog first; nothing is pushed).
+    var commitMsg by remember { mutableStateOf("") }
+    var commitConfirm by remember { mutableStateOf(false) }
+    var commitNote by remember { mutableStateOf<String?>(null) }
     val clipboard = LocalClipboardManager.current
 
     fun run(command: GitPanelPolicy.ReadOnlyCommand) {
@@ -135,6 +141,23 @@ fun GitPanelScreen(onBack: () -> Unit) {
                     }
                 }
                 if (busy) Text(stringResource(R.string.git_panel_loading))
+                // [Doro fusion] Local commit of all changes in the selected repo.
+                if (selected != null) {
+                    OutlinedTextField(
+                        value = commitMsg,
+                        onValueChange = { commitMsg = it.take(500) },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.git_panel_commit_msg)) },
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        enabled = !busy,
+                    )
+                    Button(
+                        enabled = !busy && commitMsg.isNotBlank(),
+                        modifier = Modifier.padding(top = 6.dp),
+                        onClick = { commitConfirm = true },
+                    ) { Text(stringResource(R.string.git_panel_commit)) }
+                    commitNote?.let { Text(it, modifier = Modifier.padding(top = 6.dp)) }
+                }
                 output?.let { out ->
                     Text(out, modifier = Modifier.padding(top = 8.dp))
                     // [Doro fusion] Copy the last read-only command output.
@@ -149,5 +172,34 @@ fun GitPanelScreen(onBack: () -> Unit) {
         // template import. Appended here so no new route or settings row is
         // needed; it opens no connection and stores no credential.
         SshHostsSection()
+        // [Doro fusion] REAL SSH connect (sshj): probe fingerprint → trust → run.
+        SshConnectSection()
+    }
+
+    // Commit confirmation dialog.
+    if (commitConfirm) {
+        val repo = selected
+        AlertDialog(
+            onDismissRequest = { commitConfirm = false },
+            title = { Text(stringResource(R.string.git_panel_commit_confirm_title)) },
+            text = { Text(stringResource(R.string.git_panel_commit_confirm_body, repo.orEmpty(), commitMsg.trim())) },
+            confirmButton = {
+                TextButton(onClick = {
+                    commitConfirm = false
+                    if (repo != null) {
+                        busy = true
+                        commitNote = null
+                        scope.launch {
+                            val res = GitPanelService.commit(context.applicationContext, repo, commitMsg)
+                            commitNote = res.text
+                            commitMsg = ""
+                            busy = false
+                            run(GitPanelPolicy.ReadOnlyCommand.STATUS)
+                        }
+                    }
+                }) { Text(stringResource(R.string.git_panel_commit_go)) }
+            },
+            dismissButton = { TextButton(onClick = { commitConfirm = false }) { Text(stringResource(R.string.group_chat_cancel)) } },
+        )
     }
 }

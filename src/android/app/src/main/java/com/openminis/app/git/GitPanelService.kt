@@ -47,6 +47,34 @@ object GitPanelService {
             .toList()
     }
 
+    /**
+     * [Doro fusion] Stage everything and commit locally with [message].
+     * Explicit user action only (the screen shows a confirm dialog first).
+     * Nothing is pushed: no network, no remote.
+     */
+    suspend fun commit(context: Context, repoPath: String, message: String): Result {
+        val msg = message.trim()
+        if (msg.isEmpty() || msg.length > 500) return Result(false, "提交说明需为 1–500 字", null)
+        if (repoPath.isBlank() || repoPath.contains('\u0000')) return Result(false, "unsafe path", null)
+        val dir = GitPanelPolicy.shellQuote(repoPath)
+        val line = "git -C $dir add -A && git -C $dir commit -m " + GitPanelPolicy.shellQuote(msg)
+        return try {
+            val result = com.openminis.app.sandbox.ShellExecutor.execute(
+                context = context,
+                command = line,
+                timeout = 60_000L,
+            )
+            val body = GitPanelPolicy.truncate(result.output).trim()
+            Result(
+                ok = result.exitCode == 0,
+                text = body.ifEmpty { if (result.exitCode == 0) "(no output)" else "(no output, exit ${result.exitCode})" },
+                exitCode = result.exitCode,
+            )
+        } catch (t: Throwable) {
+            Result(false, "git not run: " + (t::class.simpleName ?: "error"), null)
+        }
+    }
+
     suspend fun run(
         context: Context,
         repoPath: String,

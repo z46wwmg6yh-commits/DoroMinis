@@ -2588,4 +2588,10 @@
     <string name="drawer_sort_switch_to_name">按名称</string>
     <string name="drawer_sort_switch_to_recent">按最近</string>
     <string name="search_clear">清空</string>
+    <string name="prompt_inject_section">附加提示词（PromptInject）</string>
+    <string name="prompt_inject_footer">设置后会追加到系统提示词末尾。按供应商实例的覆盖优先于全局附加文本。只存本机。</string>
+    <string name="prompt_inject_global">全局附加提示词</string>
+    <string name="prompt_inject_scoped">%1$s 的覆盖</string>
+    <string name="prompt_inject_no_instances">没有已启用的提供商实例</string>
+    <string name="prompt_inject_saved">已保存</string>
 </resources>

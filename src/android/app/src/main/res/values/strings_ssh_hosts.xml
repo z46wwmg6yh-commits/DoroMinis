@@ -33,4 +33,20 @@
     <string name="ssh_hosts_err_line_long">line is longer than 200 characters</string>
     <string name="ssh_hosts_err_credential">line looks like it contains a password, key or token, so it was refused</string>
     <string name="ssh_hosts_err_fields">expected alias and address, then an optional port and user name</string>
+    <string name="ssh_connect_section">SSH 连接（真实）</string>
+    <string name="ssh_connect_footer">首次连接先「探测指纹」并人工确认；密码用 Android Keystore 加密存本机；只执行你在下方输入的那一条命令，不自动执行模型生成的命令。</string>
+    <string name="ssh_connect_no_hosts">先在上方导入 SSH 主机（别名 地址 端口 用户）。</string>
+    <string name="ssh_connect_trusted">已信任指纹：%1$s</string>
+    <string name="ssh_connect_untrusted">还没信任主机指纹——先探测。</string>
+    <string name="ssh_connect_password">密码（Keystore 加密保存）</string>
+    <string name="ssh_connect_probe">探测指纹</string>
+    <string name="ssh_connect_trust">信任并保存指纹</string>
+    <string name="ssh_connect_fp_prefix">主机指纹：</string>
+    <string name="ssh_connect_fp_saved">指纹已保存</string>
+    <string name="ssh_connect_command">要执行的命令（仅此一次）</string>
+    <string name="ssh_connect_run">执行命令</string>
+    <string name="ssh_connect_running">连接中…</string>
+    <string name="ssh_connect_confirm_title">在远程主机执行？</string>
+    <string name="ssh_connect_confirm_body">%1$s（%2$s）将执行：\n%3$s</string>
+    <string name="ssh_connect_confirm_go">执行</string>
 </resources>

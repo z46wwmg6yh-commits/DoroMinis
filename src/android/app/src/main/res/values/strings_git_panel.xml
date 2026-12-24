@@ -19,4 +19,9 @@
     <string name="git_panel_copy_output">Copy output</string>
     <string name="git_panel_copy_path">Copy path</string>
     <string name="git_panel_copy_summary">Copy summary</string>
+    <string name="git_panel_commit">Commit (local)</string>
+    <string name="git_panel_commit_msg">Commit message</string>
+    <string name="git_panel_commit_confirm_title">Commit local changes?</string>
+    <string name="git_panel_commit_confirm_body">Repo %1$s\nMessage: %2$s\nStages all changes and commits locally; nothing is pushed.</string>
+    <string name="git_panel_commit_go">Commit</string>
 </resources>

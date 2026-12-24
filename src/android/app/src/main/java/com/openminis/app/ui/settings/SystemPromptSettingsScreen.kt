@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -173,6 +174,10 @@ fun SystemPromptSettingsScreen(onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(stringResource(R.string.system_prompt_restore_default)) }
             }
+
+        // [Doro fusion] Extra instructions (PromptInjectStore): global text and
+        // per-provider-instance overrides, appended to the system prompt.
+        PromptInjectSection()
         }
     }
 
@@ -275,5 +280,69 @@ private fun systemPromptCountText(body: String): String {
     } else {
         val words = trimmed.split(Regex("\\s+")).count { it.isNotEmpty() }
         stringResource(R.string.system_prompt_count_words, words, SoulStore.ENGLISH_WORD_LIMIT)
+    }
+}
+
+
+/** [Doro fusion] Editor for PromptInjectStore (global + per provider instance). */
+@Composable
+private fun PromptInjectSection() {
+    val context = LocalContext.current
+    val repo = com.openminis.app.ui.quota.rememberProviderRepository()
+    val cfg = repo?.config?.collectAsState()?.value
+    val instances = remember(cfg) {
+        cfg?.instances?.filter { it.isEnabled }?.map { it.id to it.label } ?: emptyList()
+    }
+    var globalText by remember { mutableStateOf(com.openminis.app.promptinject.PromptInjectStore.global(context)) }
+    var pickedId by remember { mutableStateOf(instances.firstOrNull()?.first) }
+    var scopedText by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf<String?>(null) }
+    SettingsSection(
+        header = stringResource(R.string.prompt_inject_section),
+        footer = stringResource(R.string.prompt_inject_footer),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+            OutlinedTextField(
+                value = globalText,
+                onValueChange = { globalText = it.take(com.openminis.app.promptinject.PromptInjectStore.MAX_CHARS) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 90.dp),
+                label = { Text(stringResource(R.string.prompt_inject_global)) },
+            )
+            Row(modifier = Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MinisButton(onClick = {
+                    com.openminis.app.promptinject.PromptInjectStore.setGlobal(context, globalText)
+                    note = context.getString(R.string.prompt_inject_saved)
+                }) { Text(stringResource(R.string.system_prompt_save)) }
+            }
+            if (instances.isEmpty()) {
+                Text(stringResource(R.string.prompt_inject_no_instances), modifier = Modifier.padding(top = 8.dp))
+            } else {
+                val names = instances.associate { it.first to it.second }
+                Row(modifier = Modifier.padding(top = 10.dp)) {
+                    for ((iid, label) in instances) {
+                        MinisTextButton(onClick = {
+                            pickedId = iid
+                            scopedText = com.openminis.app.promptinject.PromptInjectStore.instanceOverride(context, iid)
+                        }) { Text((if (iid == pickedId) "● " else "○ ") + label.take(8)) }
+                    }
+                }
+                pickedId?.let { iid ->
+                    OutlinedTextField(
+                        value = scopedText,
+                        onValueChange = { scopedText = it.take(com.openminis.app.promptinject.PromptInjectStore.MAX_CHARS) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 90.dp),
+                        label = { Text(stringResource(R.string.prompt_inject_scoped, names[iid] ?: iid)) },
+                    )
+                    MinisButton(
+                        modifier = Modifier.padding(top = 6.dp),
+                        onClick = {
+                            com.openminis.app.promptinject.PromptInjectStore.setInstanceOverride(context, iid, scopedText)
+                            note = context.getString(R.string.prompt_inject_saved)
+                        },
+                    ) { Text(stringResource(R.string.system_prompt_save)) }
+                }
+            }
+            note?.let { Text(it, modifier = Modifier.padding(top = 6.dp)) }
+        }
     }
 }

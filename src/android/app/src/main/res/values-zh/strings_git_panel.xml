@@ -19,4 +19,9 @@
     <string name="git_panel_copy_output">复制结果</string>
     <string name="git_panel_copy_path">复制路径</string>
     <string name="git_panel_copy_summary">复制摘要</string>
+    <string name="git_panel_commit">提交（本地）</string>
+    <string name="git_panel_commit_msg">提交说明</string>
+    <string name="git_panel_commit_confirm_title">提交本地改动？</string>
+    <string name="git_panel_commit_confirm_body">仓库 %1$s\n说明：%2$s\n会暂存全部改动并在本地提交，不会推送。</string>
+    <string name="git_panel_commit_go">提交</string>
 </resources>

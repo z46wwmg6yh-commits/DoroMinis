@@ -53,8 +53,8 @@ android {
         applicationId = "com.dorominis.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 94
-        versionName = "1.15-doro.57"
+        versionCode = 95
+        versionName = "1.15-doro.58"
 
         testInstrumentationRunner = if (floorFixtureEnabled) {
             "com.openminis.app.ui.chat.LocalFloorFixtureRunner"
@@ -475,6 +475,8 @@ dependencies {
     // [WeChat/iLink] QR code rendering for the ClawBot scan-bind screen.
     implementation("com.google.zxing:core:3.5.3")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // [Doro fusion] SSH client (Apache-2.0), for the user-confirmed SSH host list.
+    implementation("com.hierynomus:sshj:0.38.0")
     implementation("com.squareup.okhttp3:okhttp-sse:4.12.0")
 
     // Kotlinx Serialization

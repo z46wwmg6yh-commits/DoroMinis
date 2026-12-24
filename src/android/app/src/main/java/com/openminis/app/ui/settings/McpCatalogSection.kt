@@ -1,5 +1,7 @@
 package com.openminis.app.ui.settings
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,6 +54,9 @@ fun McpCatalogSection(servers: List<MCPRepository.MCPServerConfig>) {
     var error by remember { mutableStateOf<String?>(null) }
 
     // [Doro fusion] Re-read the local catalog file from disk (no network).
+    // [Doro fusion] Explicit one-shot MCP tools/list probe for HTTP servers.
+    var probeNotes by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    val probeScope = rememberCoroutineScope()
     val referenced = remember(servers) { servers.mapTo(HashSet()) { it.id } }
     val orphans = catalogs.keys.filter { it !in referenced }
 
@@ -81,6 +86,28 @@ fun McpCatalogSection(servers: List<MCPRepository.MCPServerConfig>) {
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             )
+        }
+        // [Doro fusion] HTTP MCP servers: ask tools/list once, show the tool names.
+        for (srv in servers) {
+            val url = srv.url
+            if (!url.isNullOrBlank()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Text(srv.id, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = {
+                        probeNotes = probeNotes + (srv.id to context.getString(R.string.mcp_catalog_probing))
+                        probeScope.launch {
+                            val res = McpHttpProbe.toolsList(url, srv.headers)
+                            probeNotes = probeNotes + (srv.id to res)
+                        }
+                    }) { Text(stringResource(R.string.mcp_catalog_probe)) }
+                }
+                probeNotes[srv.id]?.let { msg ->
+                    Text(msg, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 12.dp))
+                }
+            }
         }
         if (servers.isEmpty()) {
             Text(

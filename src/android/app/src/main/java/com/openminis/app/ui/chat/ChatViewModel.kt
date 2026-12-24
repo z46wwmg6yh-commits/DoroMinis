@@ -16802,6 +16802,23 @@ ${browserPromptBullet}${userAskPromptLine}${toolListMemoryBullets}"""
                 }
             }
         }.getOrNull()
+        // [Doro fusion / prompt inject] User-written extra instructions: per
+        // provider-instance override first, else the global extra. Local text
+        // only (PromptInjectStore), appended after the project block.
+        val promptInjectFragment = runCatching {
+            val sid = activeSessionId
+            var instanceId: String? = null
+            if (sid.isNotBlank()) {
+                val session = kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
+                    chatRepository.getSession(sid)
+                }
+                val entryId = Regex("\"entryId\"\\s*:\\s*\"([^\"]+)\"").find(session?.modelBinding.orEmpty())?.groupValues?.getOrNull(1)
+                if (entryId != null) {
+                    instanceId = providerRepository.allVisibleEntries().find { it.id == entryId }?.providerInstanceId
+                }
+            }
+            com.openminis.app.promptinject.PromptInjectStore.resolve(context, instanceId)
+        }.getOrNull()
         // [XSessionDiag] Hypothesis 3: ties the memory-injection sizes to a
         // SESSION id. MemoryRepository itself has no session context, so its own
         // `memory/daily-inject` line (which names the source files) cannot say who
@@ -16843,6 +16860,10 @@ ${browserPromptBullet}${userAskPromptLine}${toolListMemoryBullets}"""
             if (projectFragment != null) {
                 append("\n\n")
                 append(projectFragment)
+            }
+            if (promptInjectFragment != null) {
+                append("\n\n")
+                append(promptInjectFragment)
             }
             // Runtime context goes last so the prefix above stays byte-stable
             // across requests within the same day. Keep ordering deterministic
