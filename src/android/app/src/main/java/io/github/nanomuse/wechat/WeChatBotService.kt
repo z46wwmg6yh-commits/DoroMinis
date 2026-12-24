@@ -442,7 +442,7 @@ class WeChatBotService : Service() {
         /** [WeChat v3] Explicit stop + start (settings "restart listener" button). */
         fun restart(context: Context) {
             stop(context)
-            if (WeChatBot.isEnabled(context) && WeChatBot.isBound(context)) start(context)
+            if (WeChatBot.enabled(context) && WeChatBot.isBound(context)) start(context)
         }
     }
 }
