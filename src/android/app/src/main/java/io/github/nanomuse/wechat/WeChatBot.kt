@@ -41,8 +41,10 @@ object WeChatBot {
     private const val K_CONTEXT_TOKENS = "wc.context_tokens"
     private const val K_SEEN_IDS = "wc.seen_ids"
     private const val K_REPLY_ENTRY = "wc.reply_entry_id"
+    private const val K_FAILED_OUT = "wc.failed_out"
 
     private const val MAX_LOG = 20
+    private const val MAX_FAILED_OUT = 20
     private const val MAX_SEEN_IDS = 200
 
     /** One line of the local transcript ring (kept on device only). */
