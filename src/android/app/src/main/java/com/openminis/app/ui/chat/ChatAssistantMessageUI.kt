@@ -1369,6 +1369,18 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
             }
         }
 
+        // [Doro fusion] Explicit translate button for a finished thinking
+        // block (visible once expanded), under the same default-off switch as
+        // the reply button; only sends on tap, uses only the picked
+        // translation model, result stays in memory.
+        if (!isStreaming && expanded && !overHardCap && block.content.isNotBlank()) {
+            MessageTranslateRow(
+                messageKey = "think:${block.id}",
+                sourceText = block.content,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+
         // [#467] Full-thinking viewer, from the hint row or (over the hard
         // cap) the header. Only reachable once streaming has ended.
         if (showFullContent && canOpenFull) {
