@@ -57,6 +57,8 @@ class IlinkClient(
         val createTimeMs: Long,
         /** [WeChat v2] Text of a quoted message (inline item or ref_msg.title), if any. */
         val quoteText: String = "",
+        /** [WeChat v3] Message id referenced by the quote, for local history lookup. */
+        val quoteSvrId: String = "",
         /** [WeChat v2] First media item on the message, if any. */
         val media: InboundMedia? = null,
     )
@@ -176,6 +178,7 @@ class IlinkClient(
         var text = ""
         var kind = "other"
         var quote = ""
+        var quoteSvrId = ""
         var media: InboundMedia? = null
         o.optJSONArray("item_list")?.let { a ->
             for (i in 0 until a.length()) {
@@ -246,16 +249,19 @@ class IlinkClient(
                 }
                 // [WeChat v2] Quoted/referenced message: inline text item wins,
                 // otherwise ref_msg.title is used as a short fallback.
-                if (quote.isEmpty()) {
+                if (quote.isEmpty() || quoteSvrId.isEmpty()) {
                     it.optJSONObject("ref_msg")?.let { ref ->
                         val quoted = ref.optJSONObject("message_item")
                         if (quoted != null && quoted.optInt("type") == 1) {
                             val t = quoted.optJSONObject("text_item")?.optString("text").orEmpty()
-                            if (t.isNotBlank()) quote = t
+                            if (t.isNotBlank() && quote.isEmpty()) quote = t
                         }
                         if (quote.isEmpty()) {
                             val t = ref.optString("title").orEmpty()
                             if (t.isNotBlank()) quote = t
+                        }
+                        if (quoteSvrId.isEmpty()) {
+                            quoteSvrId = ref.opt("svr_id")?.toString()?.trim().orEmpty()
                         }
                     }
                 }
@@ -273,6 +279,7 @@ class IlinkClient(
             groupId = o.optString("group_id"),
             createTimeMs = o.optLong("create_time_ms"),
             quoteText = quote.take(2000),
+            quoteSvrId = quoteSvrId.take(64),
             media = media,
         )
     }

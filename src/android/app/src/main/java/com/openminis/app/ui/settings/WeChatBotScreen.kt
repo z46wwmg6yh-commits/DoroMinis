@@ -47,6 +47,7 @@ import com.openminis.app.ui.quota.rememberProviderRepository
 import io.github.nanomuse.wechat.IlinkClient
 import io.github.nanomuse.wechat.WeChatBinder
 import io.github.nanomuse.wechat.WeChatBot
+import io.github.nanomuse.wechat.WeChatBotService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -162,6 +163,11 @@ fun WeChatBotScreen(onBack: () -> Unit) {
                             OutlinedButton(onClick = { confirmUnbind = true }) {
                                 Text(stringResource(R.string.wechat_bot_unbind))
                             }
+                        }
+                    }
+                    if (bound) {
+                        TextButton(onClick = { WeChatBotService.restart(context) }) {
+                            Text(stringResource(R.string.wechat_bot_restart))
                         }
                     }
                 }

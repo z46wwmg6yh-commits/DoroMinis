@@ -43,6 +43,9 @@ object WeChatBot {
     private const val K_REPLY_ENTRY = "wc.reply_entry_id"
     private const val K_FAILED_OUT = "wc.failed_out"
     private const val K_ENTRY_COOLDOWN = "wc.entry_cooldown"
+    private const val K_LAST_GOOD_ENTRY = "wc.last_good_entry"
+    private const val K_MSG_HISTORY = "wc.msg_history"
+    private const val MAX_MSG_HISTORY = 100
 
     private const val MAX_LOG = 20
     private const val MAX_FAILED_OUT = 20
@@ -121,7 +124,7 @@ object WeChatBot {
             .remove(K_TOKEN).remove(K_BASEURL).remove(K_BOT_ID).remove(K_OWNER).remove(K_BOUND_AT)
             .remove(K_CONTEXT_TOKENS)
             .apply()
-        prefs(context).edit().remove(K_CURSOR).remove(K_PAUSED_UNTIL).remove(K_SEEN_IDS).apply()
+        prefs(context).edit().remove(K_CURSOR).remove(K_PAUSED_UNTIL).remove(K_SEEN_IDS).remove(K_MSG_HISTORY).apply()
         refresh(context)
     }
 
@@ -278,6 +281,46 @@ object WeChatBot {
             prefs(context).edit().putString(K_ENTRY_COOLDOWN, o.toString()).apply()
         }
     }
+
+    // ---- last good reply model (avoid hitting a 429 wall first) -----------
+
+    fun lastGoodEntryId(context: Context): String? =
+        prefs(context).getString(K_LAST_GOOD_ENTRY, null)?.takeIf { it.isNotBlank() }
+
+    fun setLastGoodEntry(context: Context, entryId: String) {
+        if (entryId.isBlank()) return
+        prefs(context).edit().putString(K_LAST_GOOD_ENTRY, entryId.trim()).apply()
+    }
+
+    // ---- inbound message-id → text history (for svr_id quotes) ------------
+
+    /** Remember the text of an inbound message id so a later quote can resolve it. */
+    fun rememberInboundText(context: Context, messageId: String, text: String) {
+        val id = messageId.trim()
+        val t = text.trim()
+        if (id.isEmpty() || t.isEmpty()) return
+        val cur = msgHistory(context).filter { it.first != id }
+        val next = (listOf(id to t.take(500)) + cur).take(MAX_MSG_HISTORY)
+        val arr = JSONArray()
+        next.forEach { (i, x) -> arr.put(JSONObject().put("i", i).put("x", x)) }
+        prefs(context).edit().putString(K_MSG_HISTORY, arr.toString()).apply()
+    }
+
+    /** Text previously received for [messageId], or null when unknown. */
+    fun lookupInboundText(context: Context, messageId: String): String? {
+        val id = messageId.trim()
+        if (id.isEmpty()) return null
+        return msgHistory(context).firstOrNull { it.first == id }?.second
+    }
+
+    private fun msgHistory(context: Context): List<Pair<String, String>> = runCatching {
+        val a = JSONArray(prefs(context).getString(K_MSG_HISTORY, "[]"))
+        (0 until a.length()).mapNotNull { i ->
+            val o = a.optJSONObject(i) ?: return@mapNotNull null
+            val id = o.optString("i"); val x = o.optString("x")
+            if (id.isBlank() || x.isBlank()) null else id to x
+        }
+    }.getOrDefault(emptyList())
 
     fun setReplyEntryId(context: Context, id: String?) {
         val e = prefs(context).edit()

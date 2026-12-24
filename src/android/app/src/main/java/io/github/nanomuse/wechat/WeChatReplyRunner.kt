@@ -106,6 +106,7 @@ object WeChatReplyRunner {
                 val txt = res.responseText?.trim()
                 if (!txt.isNullOrEmpty()) {
                     WeChatBot.clearEntryCooldown(context, entry.id)
+                    WeChatBot.setLastGoodEntry(context, entry.id)
                     return txt
                 }
             } else {
@@ -170,12 +171,24 @@ object WeChatReplyRunner {
             .orEmpty()
         val cooled = runCatching { WeChatBot.cooledEntryIds(context) }.getOrDefault(emptySet())
         val primary = preferred ?: boundEntryId?.let { id -> all.find { it.id == id } }
-        if (primary != null) add(listOf(primary))
-        // One best entry from every OTHER enabled instance first (diversity),
+        val lastGood = runCatching { WeChatBot.lastGoodEntryId(context) }
+            .getOrNull()?.let { id -> all.find { it.id == id } ?: groupEntries.find { it.id == id } }
+        // [WeChat v2.4] Fast path: a model that failed in the last 5 minutes is
+        // NOT tried first — the last model that actually answered is promoted
+        // ahead of the bound one, so a rate-limited Zen no longer costs every
+        // reply a failed round-trip.
+        val head = listOfNotNull(
+            preferred?.takeIf { !cooled.contains(it.id) },
+            lastGood?.takeIf { !cooled.contains(it.id) },
+            primary?.takeIf { !cooled.contains(it.id) },
+        )
+        head.forEach { add(listOf(it)) }
+        // One best entry from every OTHER enabled instance (diversity),
         // skipping entries that recently failed.
         val pool = (groupEntries + all).filter { !cooled.contains(it.id) }
         val seenInstances = HashSet<String>()
         primary?.let { seenInstances.add(it.providerInstanceId) }
+        lastGood?.let { seenInstances.add(it.providerInstanceId) }
         for ((instId, entries) in pool.groupBy { it.providerInstanceId }) {
             if (instId in seenInstances) continue
             val pick = entries.sortedByDescending { it.baseModel.id == currentModelId }.firstOrNull() ?: continue
@@ -183,9 +196,12 @@ object WeChatReplyRunner {
             add(listOf(pick))
             seenInstances.add(instId)
         }
-        // Then the rest of the non-cooled pool, then cooled entries as last resort.
+        // Then the rest of the non-cooled pool, then cooled entries as last
+        // resort (preferred/last-good/primary first among them).
         add(pool.sortedByDescending { it.baseModel.id == currentModelId })
-        add((groupEntries + all).filter { cooled.contains(it.id) }.sortedByDescending { it.baseModel.id == currentModelId })
+        val cooledPool = (listOfNotNull(preferred, lastGood, primary) + groupEntries + all)
+            .filter { cooled.contains(it.id) }
+        add(cooledPool)
         return out.values.toList().take(MAX_MODEL_ATTEMPTS)
     }
 

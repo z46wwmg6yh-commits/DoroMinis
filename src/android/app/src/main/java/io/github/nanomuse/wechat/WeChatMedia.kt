@@ -63,6 +63,33 @@ object WeChatMedia {
         return "application/octet-stream"
     }
 
+    /** MIME guess from a file name extension (for inbound file items). */
+    fun mimeForFileName(name: String): String {
+        val ext = name.substringAfterLast('.', "").lowercase()
+        return when (ext) {
+            "pdf" -> "application/pdf"
+            "txt", "md", "log", "csv" -> "text/plain"
+            "json" -> "application/json"
+            "doc" -> "application/msword"
+            "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            "xls" -> "application/vnd.ms-excel"
+            "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            "ppt" -> "application/vnd.ms-powerpoint"
+            "pptx" -> "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+            "zip" -> "application/zip"
+            "rar" -> "application/vnd.rar"
+            "7z" -> "application/x-7z-compressed"
+            "jpg", "jpeg" -> "image/jpeg"
+            "png" -> "image/png"
+            "gif" -> "image/gif"
+            "webp" -> "image/webp"
+            "mp4" -> "video/mp4"
+            "mp3" -> "audio/mpeg"
+            "amr" -> "audio/amr"
+            else -> "application/octet-stream"
+        }
+    }
+
     fun extensionFor(mime: String): String = when (mime) {
         "image/jpeg" -> "jpg"
         "image/png" -> "png"

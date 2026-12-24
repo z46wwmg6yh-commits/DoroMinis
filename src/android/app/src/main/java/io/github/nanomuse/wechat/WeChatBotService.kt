@@ -211,26 +211,46 @@ class WeChatBotService : Service() {
         val last = msgs.last()
         val peer = last.fromUserId
         val text = msgs.map { it.text.trim() }.filter { it.isNotEmpty() }.joinToString("\n")
-        val quotes = msgs.mapNotNull { it.quoteText.trim().takeIf { q -> q.isNotEmpty() } }
+        // [WeChat v3] Quote text: inline item/title first, else look up the
+        // referenced message id in our local inbound history.
+        val quotes = msgs.mapNotNull { m ->
+            val inline = m.quoteText.trim()
+            val resolved = if (inline.isNotEmpty()) inline else if (m.quoteSvrId.isNotEmpty()) {
+                WeChatBot.lookupInboundText(this, m.quoteSvrId).orEmpty()
+            } else ""
+            resolved.takeIf { it.isNotEmpty() }
+        }
         val quote = quotes.distinct().joinToString("\n")
         for (m in msgs) {
             if (m.contextToken.isNotBlank()) WeChatBot.setContextToken(this, m.fromUserId, m.contextToken)
             WeChatBot.log(this, "in", m.fromUserId, if (m.text.isNotBlank()) m.text.trim() else "[${m.kind}]")
+            // Remember text message ids so a later svr_id quote can find them.
+            if (m.messageId.isNotBlank() && m.text.isNotBlank()) {
+                WeChatBot.rememberInboundText(this, m.messageId, m.text)
+            }
         }
 
-        // [WeChat v2] Inbound images: download + AES-ECB decrypt to local files
-        // and hand them to the chat as image attachments (one per image item).
+        // [WeChat v2/v3] Inbound images and files: download + AES-ECB decrypt to
+        // local files and hand them to the chat as attachments (one per item).
         val attachments = mutableListOf<com.openminis.app.ui.chat.InputAttachment>()
-        var imageFailed = false
+        var mediaFailed = false
+        var failedKind = ""
         for (m in msgs) {
-            if (m.kind == "image" && m.media != null) {
-                val att = runCatching { fetchImageAttachment(client, m) }.getOrNull()
-                if (att != null) attachments.add(att) else imageFailed = true
+            if (m.media == null) continue
+            when (m.kind) {
+                "image" -> {
+                    val att = runCatching { fetchImageAttachment(client, m) }.getOrNull()
+                    if (att != null) attachments.add(att) else { mediaFailed = true; failedKind = "图片" }
+                }
+                "file" -> {
+                    val att = runCatching { fetchFileAttachment(client, m) }.getOrNull()
+                    if (att != null) attachments.add(att) else { mediaFailed = true; failedKind = "文件" }
+                }
             }
         }
         if (text.isEmpty() && attachments.isEmpty()) {
-            if (imageFailed) {
-                replyNotice(client, last, "收到图片啦，但图片没下下来（网络或解密失败），稍后再发一次试试 🍊")
+            if (mediaFailed) {
+                replyNotice(client, last, "收到${failedKind}啦，但没下下来（网络或解密失败），稍后再发一次试试 🍊")
                 return
             }
             val notice = when (last.kind) {
@@ -245,12 +265,13 @@ class WeChatBotService : Service() {
         }
         // [WeChat v2] Quoted/referenced text is folded in front of the user's
         // own text so the model sees what the reply refers to.
+        val mediaDefault = if (attachments.any { it.isImage }) "用户发来图片，请查看并回复。" else "用户发来文件，请查看并回复。"
         val promptText = when {
             quote.isNotBlank() && text.isNotEmpty() -> "[引用]\n$quote\n\n$text"
             quote.isNotBlank() -> "[引用]\n$quote\n\n" +
-                (if (attachments.isNotEmpty()) "用户发来图片，请查看并回复。" else "（对方引用了上面这条消息）")
+                (if (attachments.isNotEmpty()) mediaDefault else "（对方引用了上面这条消息）")
             text.isNotEmpty() -> text
-            else -> "用户发来图片，请查看并回复。"
+            else -> mediaDefault
         }
         WeChatBot.setStatus("replying", promptText.take(40))
 
@@ -303,6 +324,40 @@ class WeChatBotService : Service() {
         if (ct.isBlank()) return
         runCatching { client.sendText(m.fromUserId, ct, notice) }
             .onSuccess { WeChatBot.log(this, "out", m.fromUserId, notice) }
+    }
+
+    /**
+     * [WeChat v3] Download one inbound file item, decrypt it, keep it under
+     * filesDir/wechat_incoming and return a DOCUMENT attachment (name kept
+     * from the file_item, sanitised; never overwrites an existing file).
+     */
+    private suspend fun fetchFileAttachment(
+        client: IlinkClient,
+        m: IlinkClient.InboundMsg,
+    ): com.openminis.app.ui.chat.InputAttachment? {
+        val media = m.media ?: return null
+        val url = WeChatMedia.downloadUrl(media.fullUrl, media.encryptQueryParam) ?: return null
+        val key = WeChatMedia.resolveKeyHex("", media.mediaAesKey) ?: return null
+        return withContext(Dispatchers.IO) {
+            val enc = runCatching { client.downloadBytes(url, WeChatMedia.MAX_MEDIA_BYTES) }.getOrNull()
+                ?: return@withContext null
+            val plain = runCatching { WeChatMedia.decryptEcb(enc, key) }.getOrNull()
+                ?: return@withContext null
+            val rawName = media.fileName.ifBlank { "wechat-file-" + System.currentTimeMillis() }
+            val safeName = rawName.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").take(80)
+                .ifBlank { "wechat-file.bin" }
+            val mime = WeChatMedia.mimeForFileName(safeName)
+            val dir = java.io.File(filesDir, "wechat_incoming").apply { mkdirs() }
+            val direct = java.io.File(dir, safeName)
+            val target = if (direct.exists()) java.io.File(dir, System.currentTimeMillis().toString() + "-" + safeName) else direct
+            runCatching { target.writeBytes(plain) }.getOrNull() ?: return@withContext null
+            com.openminis.app.ui.chat.InputAttachment(
+                fileName = safeName,
+                uri = android.net.Uri.fromFile(target),
+                mimeType = mime,
+                kind = com.openminis.app.ui.chat.InputAttachment.Kind.DOCUMENT,
+            )
+        }
     }
 
     /**
@@ -382,6 +437,12 @@ class WeChatBotService : Service() {
 
         fun stop(context: Context) {
             context.stopService(Intent(context, WeChatBotService::class.java))
+        }
+
+        /** [WeChat v3] Explicit stop + start (settings "restart listener" button). */
+        fun restart(context: Context) {
+            stop(context)
+            if (WeChatBot.isEnabled(context) && WeChatBot.isBound(context)) start(context)
         }
     }
 }
