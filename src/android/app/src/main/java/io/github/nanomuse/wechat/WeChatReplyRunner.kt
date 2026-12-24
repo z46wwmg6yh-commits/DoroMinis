@@ -55,7 +55,7 @@ object WeChatReplyRunner {
                 }
                 AppLogger.info(TAG, "retrying reply on fallback model #$idx")
             }
-            val res = runCatching {
+            val res = try {
                 HeadlessChatRunner.prompt(
                     context = context,
                     sessionId = sessionId,
@@ -63,8 +63,10 @@ object WeChatReplyRunner {
                     wait = true,
                     timeoutMs = REPLY_TIMEOUT_MS,
                 )
-            }.getOrElse {
-                AppLogger.warning(TAG, "prompt failed: ${it.javaClass.simpleName}: ${it.message}")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLogger.warning(TAG, "prompt failed: ${e.javaClass.simpleName}: ${e.message}")
                 continue
             }
             lastStatus = res.status
