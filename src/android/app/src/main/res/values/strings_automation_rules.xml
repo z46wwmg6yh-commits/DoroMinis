@@ -54,4 +54,5 @@
     <string name="automation_rules_exported">Copied %1$d rule(s)</string>
     <string name="automation_rules_imported">Imported %1$d, skipped %2$d</string>
     <string name="automation_rules_export_empty">No rules to export</string>
+    <string name="automation_sim_copy_preview">Copy preview</string>
 </resources>

@@ -10,4 +10,5 @@
     <string name="client_compat_saved">Saved</string>
     <string name="client_compat_save">Save</string>
     <string name="client_compat_invalid">Invalid User-Agent: use 1-256 printable ASCII characters, no line breaks.</string>
+    <string name="client_compat_custom_clear">Clear</string>
 </resources>

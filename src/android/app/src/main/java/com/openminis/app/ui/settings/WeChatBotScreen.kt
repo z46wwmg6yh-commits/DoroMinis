@@ -368,8 +368,19 @@ fun WeChatBotScreen(onBack: () -> Unit) {
                             )
                         }
                         Spacer(modifier = Modifier.height(6.dp))
-                        TextButton(onClick = { WeChatBot.clearLog(context) }) {
-                            Text(stringResource(R.string.wechat_bot_recent_clear))
+                        Row {
+                            TextButton(onClick = { WeChatBot.clearLog(context) }) {
+                                Text(stringResource(R.string.wechat_bot_recent_clear))
+                            }
+                            // [Doro fusion] Copy the visible recent messages.
+                            TextButton(onClick = {
+                                val txt = recent.joinToString("\n") { e ->
+                                    val tag = if (e.dir == "out") "out" else "in"
+                                    val who = e.who.filter { it.isLetterOrDigit() }.take(6)
+                                    "[$tag · $who] ${e.text}"
+                                }
+                                clipboard.setText(AnnotatedString(txt))
+                            }) { Text(stringResource(R.string.wechat_bot_recent_copy)) }
                         }
                     }
                 }

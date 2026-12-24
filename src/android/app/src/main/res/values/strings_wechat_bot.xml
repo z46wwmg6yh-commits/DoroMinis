@@ -68,4 +68,5 @@
     <string name="wechat_bot_clear_cooldown">Clear cooldown</string>
     <string name="wechat_bot_copy_id">Copy Bot ID</string>
     <string name="wechat_bot_whitelist_clear">Clear</string>
+    <string name="wechat_bot_recent_copy">Copy</string>
 </resources>

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -52,6 +53,10 @@ fun ClientHeaderCompatScreen(onBack: () -> Unit) {
                         singleLine = true,
                         label = { Text(stringResource(R.string.client_compat_custom_label)) },
                     )
+                    // [Doro fusion] Clear the custom UA text field (still requires Save).
+                    TextButton(onClick = { custom = ""; saved = false; error = null }) {
+                        Text(stringResource(R.string.client_compat_custom_clear))
+                    }
                     if (error != null) Text(error!!, modifier = Modifier.padding(top = 8.dp))
                     if (saved) Text(stringResource(R.string.client_compat_saved),
                         modifier = Modifier.padding(top = 8.dp))

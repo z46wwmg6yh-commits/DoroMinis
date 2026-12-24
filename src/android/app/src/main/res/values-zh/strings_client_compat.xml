@@ -10,4 +10,5 @@
     <string name="client_compat_saved">已保存</string>
     <string name="client_compat_save">保存</string>
     <string name="client_compat_invalid">User-Agent 无效：请使用 1～256 个可打印 ASCII 字符，不能换行。</string>
+    <string name="client_compat_custom_clear">清空</string>
 </resources>

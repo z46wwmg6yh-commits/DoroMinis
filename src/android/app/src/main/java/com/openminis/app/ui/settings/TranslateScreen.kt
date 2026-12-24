@@ -133,6 +133,11 @@ fun TranslateScreen(onBack: () -> Unit) {
                         Text(stringResource(R.string.translate_pad_cancel))
                     }
                 }
+                // [Doro fusion] Clear source text + result in one tap (no model call).
+                TextButton(
+                    enabled = !busy && (source.isNotEmpty() || result.isNotEmpty()),
+                    onClick = { source = ""; result = ""; status = null },
+                ) { Text(stringResource(R.string.translate_pad_clear)) }
                 status?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }

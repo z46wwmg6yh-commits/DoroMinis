@@ -553,6 +553,15 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
                                 }
                             },
                         ) { Text(stringResource(R.string.automation_sim_save_result)) }
+                        // [Doro fusion] Copy the preview lines as plain text.
+                        TextButton(onClick = {
+                            val sb = StringBuilder()
+                            for (row in preview.rows) {
+                                sb.append(if (row.matched) "✓ " else "✗ ").append(row.rule.name)
+                                    .append(" — ").append(simReasonLabel(row.reason)).append("\n")
+                            }
+                            clipboard.setText(AnnotatedString(sb.toString().trimEnd()))
+                        }) { Text(stringResource(R.string.automation_sim_copy_preview)) }
                     }
                 }
             }
