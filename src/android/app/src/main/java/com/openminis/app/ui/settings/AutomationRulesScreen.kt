@@ -37,6 +37,7 @@ import com.openminis.app.automation.AutomationTrigger
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 /**
  * [Doro fusion / Ultra conditional automation] Single-page rule editor.
