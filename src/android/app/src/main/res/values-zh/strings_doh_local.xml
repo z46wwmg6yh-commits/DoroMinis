@@ -21,4 +21,24 @@
     <string name="doh_local_test_button">测试所选端点</string>
     <string name="doh_local_test_ok">探测完成，用时 %1$d 毫秒，收到 DNS 报文。</string>
     <string name="doh_local_test_failed">探测失败或超时，已记录为未通过。</string>
+    <string name="doh_app_section">应用内 DoH（仅本 App 请求）</string>
+    <string name="doh_app_footer">默认关闭。打开后只有 DoroMinis 自己的 WebDAV / 云同步 / 自检请求走上面选的 DoH 端点；系统 DNS 与 Wi-Fi 设置不动。失败自动回退系统解析。</string>
+    <string name="doh_app_toggle">启用应用内 DoH 解析</string>
+    <string name="doh_app_need_preset">请先在上方选择或填写 DoH 端点</string>
+    <string name="doh_app_on">应用内 DoH 已开启</string>
+    <string name="doh_app_check">自检（解析 example.org）</string>
+    <string name="doh_app_check_ok">DoH 正常 → %1$s</string>
+    <string name="doh_app_check_fail">DoH 解析失败</string>
+    <string name="webdav_section">WebDAV 备份</string>
+    <string name="webdav_footer">仅手动触发。密码用 Keystore 加密保存。上传只放一个很小的设置快照（白名单偏好键）到 doro-minis/cloud-sync.json；不含聊天正文与密钥。</string>
+    <string name="webdav_url">WebDAV 地址（目录）</string>
+    <string name="webdav_user">用户名</string>
+    <string name="webdav_password">密码（Keystore 加密）</string>
+    <string name="webdav_saved">已保存</string>
+    <string name="webdav_upload">上传快照</string>
+    <string name="webdav_uploaded">上传：%1$s</string>
+    <string name="cloud_sync_toggle">云同步（下载并应用）</string>
+    <string name="cloud_sync_download_fail">下载失败</string>
+    <string name="cloud_sync_download_apply">下载并应用</string>
+    <string name="cloud_sync_applied">已应用 %1$d 个设置键</string>
 </resources>

@@ -21,4 +21,24 @@
     <string name="doh_local_test_button">Test chosen endpoint</string>
     <string name="doh_local_test_ok">Probe finished in %1$d ms and got a DNS message.</string>
     <string name="doh_local_test_failed">Probe failed or timed out. The endpoint was recorded as untested.</string>
+    <string name="doh_app_section">DoH for this app (own requests only)</string>
+    <string name="doh_app_footer">Default off. When on, only DoroMinis' own WebDAV / cloud-sync / self-check requests use the DoH endpoint picked above; system DNS and Wi-Fi settings are untouched. Falls back to system DNS on failure.</string>
+    <string name="doh_app_toggle">Enable in-app DoH resolution</string>
+    <string name="doh_app_need_preset">Pick or enter a DoH endpoint above first</string>
+    <string name="doh_app_on">In-app DoH on</string>
+    <string name="doh_app_check">Self check (resolve example.org)</string>
+    <string name="doh_app_check_ok">DoH ok → %1$s</string>
+    <string name="doh_app_check_fail">DoH lookup failed</string>
+    <string name="webdav_section">WebDAV backup</string>
+    <string name="webdav_footer">Manual only. Password stored Keystore-encrypted. Upload puts a small settings snapshot (whitelisted preferences only) at doro-minis/cloud-sync.json; no chat text, no keys.</string>
+    <string name="webdav_url">WebDAV URL (folder)</string>
+    <string name="webdav_user">User</string>
+    <string name="webdav_password">Password (Keystore encrypted)</string>
+    <string name="webdav_saved">Saved</string>
+    <string name="webdav_upload">Upload snapshot</string>
+    <string name="webdav_uploaded">Upload: %1$s</string>
+    <string name="cloud_sync_toggle">Cloud sync (download &amp; apply)</string>
+    <string name="cloud_sync_download_fail">Download failed</string>
+    <string name="cloud_sync_download_apply">Download &amp; apply</string>
+    <string name="cloud_sync_applied">Applied %1$d settings keys</string>
 </resources>

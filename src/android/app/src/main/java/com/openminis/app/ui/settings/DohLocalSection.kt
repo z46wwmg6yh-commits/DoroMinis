@@ -237,6 +237,9 @@ fun DohLocalSection() {
             }
         }
     }
+
+    // [Doro fusion] In-app DoH resolver toggle + manual WebDAV / cloud sync (default off).
+    WebdavSyncSection()
 }
 
 @Composable
