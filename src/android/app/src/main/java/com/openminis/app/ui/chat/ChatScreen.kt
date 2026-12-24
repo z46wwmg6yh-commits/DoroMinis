@@ -5115,6 +5115,7 @@ fun ChatScreen(
                                 slotKey = "mdblock:${item.parentBlockId}:${item.blockIndex}",
                                 markdown = item.messageMarkdown,
                             ) {
+                                Column {
                                 // [T-414-usage-tap-band] Rows of the reply's final
                                 // text block carry the capsule's tap band.
                                 UsageTapBandRowScope(
@@ -5137,6 +5138,15 @@ fun ChatScreen(
                                             messageId = item.messageId,
                                             shardId = "mdblock:${item.parentBlockId}:${item.blockIndex}",
                                         ),
+                                    )
+                                }
+                                }
+                                // [Doro fusion] Explicit translate button: OFF by default, only
+                                // on the final fragment of a finished reply, sends only on tap.
+                                if (item.isLastBlockOfMessage && !item.messageIsStreaming) {
+                                    MessageTranslateRow(
+                                        messageKey = "msg:${item.messageId}",
+                                        sourceText = item.messageMarkdown,
                                     )
                                 }
                                 }
@@ -5372,6 +5382,7 @@ fun ChatScreen(
                                 slotKey = "legacy",
                                 markdown = item.messageMarkdown,
                             ) {
+                                Column {
                                 // [T-414-usage-tap-band] A legacy reply's content is
                                 // its only text and is drawn last: one row, the
                                 // capsule's anchor.
@@ -5391,6 +5402,14 @@ fun ChatScreen(
                                             messageId = item.messageId,
                                             shardId = "legacy",
                                         ),
+                                    )
+                                }
+                                }
+                                // [Doro fusion] Same explicit translate button for legacy rows.
+                                if (!item.isStreaming) {
+                                    MessageTranslateRow(
+                                        messageKey = "msg:${item.messageId}",
+                                        sourceText = item.content,
                                     )
                                 }
                                 }

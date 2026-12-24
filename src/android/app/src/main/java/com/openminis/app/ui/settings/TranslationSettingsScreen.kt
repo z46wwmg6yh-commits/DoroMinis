@@ -24,6 +24,7 @@ import com.openminis.app.i18n.TranslationPrefs
 fun TranslationSettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var enabled by remember { mutableStateOf(TranslationPrefs.isEnabled(context)) }
+    var messageButton by remember { mutableStateOf(TranslationPrefs.isMessageButtonEnabled(context)) }
     var lang by remember { mutableStateOf(TranslationPrefs.lang(context)) }
     var saved by remember { mutableStateOf(false) }
     var showPad by rememberSaveable { mutableStateOf(false) }
@@ -38,6 +39,17 @@ fun TranslationSettingsScreen(onBack: () -> Unit) {
                 title = stringResource(R.string.translation_enable),
                 checked = enabled,
                 onCheckedChange = { enabled = it; TranslationPrefs.setEnabled(context, it); saved = false },
+                showDivider = false,
+            )
+        }
+        SettingsSection(footer = stringResource(R.string.translation_message_button_footer)) {
+            SettingsSwitchRow(
+                title = stringResource(R.string.translation_message_button),
+                checked = messageButton,
+                onCheckedChange = {
+                    messageButton = it
+                    TranslationPrefs.setMessageButtonEnabled(context, it)
+                },
                 showDivider = false,
             )
         }

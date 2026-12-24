@@ -4,4 +4,16 @@
     <string name="translation_enable">Enable translate_text tool</string>
     <string name="translation_language">Target language</string>
     <string name="translation_settings_footer">Off by default. Enabling this switch only allows the agent to call translate_text. The independent page sends only when you press Translate. Its explicit model choice is shared with the tool, never with the main chat default. If no choice was saved, the first usable text model is offered; an invalid saved choice blocks translation. No automatic requests.</string>
+    <string name="translation_message_button">Show a Translate button under replies (default off)</string>
+    <string name="translation_message_button_footer">Off by default. The button appears under the last text block of each finished reply; it sends only when you tap it, uses only the translation model you picked in this page (never the main chat model), shows the result locally without saving it, and leaving or cancelling stops the request.</string>
+    <string name="message_translate_button">Translate</string>
+    <string name="message_translate_busy">Translating…</string>
+    <string name="message_translate_cancel">Cancel</string>
+    <string name="message_translate_hide">Hide translation</string>
+    <string name="message_translate_failed">Translation failed; check the translation model and network settings.</string>
+    <string name="message_translate_cancelled">Translation cancelled.</string>
+    <string name="message_translate_no_model">Choose a translation model in Settings → Translation first.</string>
+    <string name="message_translate_model_unavailable">The chosen translation model is no longer usable. Pick another in Settings → Translation.</string>
+    <string name="message_translate_too_long">This message is too long to translate.</string>
+    <string name="message_translate_result_label">Translation (%1$s)</string>
 </resources>

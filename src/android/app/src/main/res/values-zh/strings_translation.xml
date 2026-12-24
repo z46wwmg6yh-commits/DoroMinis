@@ -4,4 +4,16 @@
     <string name="translation_enable">启用 translate_text 工具</string>
     <string name="translation_language">目标语言</string>
     <string name="translation_settings_footer">默认关闭，此开关只允许 Agent 调用 translate_text。独立翻译页仅在点击翻译时发送；其显式模型选择与翻译工具共用，绝不改主聊天默认模型。未保存选择时展示首个合法文本模型；已保存选择失效时拒绝翻译。不自动请求。</string>
+    <string name="translation_message_button">在回复下方显示「翻译」按钮（默认关）</string>
+    <string name="translation_message_button_footer">默认关闭。按钮只出现在已完成回复的最后一段文字下方；只有点它才会发送，只使用你在本页选定的翻译模型（不碰主聊天默认模型），译文只显示在本地不保存，离开或点取消会中断请求。</string>
+    <string name="message_translate_button">翻译</string>
+    <string name="message_translate_busy">翻译中…</string>
+    <string name="message_translate_cancel">取消</string>
+    <string name="message_translate_hide">收起翻译</string>
+    <string name="message_translate_failed">翻译失败，请检查翻译模型和网络设置。</string>
+    <string name="message_translate_cancelled">已取消翻译。</string>
+    <string name="message_translate_no_model">请先在「设置→翻译」里选择翻译模型。</string>
+    <string name="message_translate_model_unavailable">已选的翻译模型当前不可用，请到「设置→翻译」重新选择。</string>
+    <string name="message_translate_too_long">这条消息太长，无法整段翻译。</string>
+    <string name="message_translate_result_label">译文（%1$s）</string>
 </resources>

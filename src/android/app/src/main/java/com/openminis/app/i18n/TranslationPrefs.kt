@@ -9,6 +9,7 @@ object TranslationPrefs {
     private const val KEY_ENABLED = "enabled"
     private const val KEY_LANG = "lang"
     private const val KEY_ENTRY = "entry_id"
+    private const val KEY_MESSAGE_BUTTON = "message_button_enabled"
 
     fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -29,5 +30,13 @@ object TranslationPrefs {
 
     fun setEntryId(context: Context, id: String?) {
         prefs(context).edit().putString(KEY_ENTRY, id).apply()
+    }
+
+    /** [Doro fusion] Explicit per-message Translate button under replies. Off by default. */
+    fun isMessageButtonEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_MESSAGE_BUTTON, false)
+
+    fun setMessageButtonEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_MESSAGE_BUTTON, enabled).apply()
     }
 }
