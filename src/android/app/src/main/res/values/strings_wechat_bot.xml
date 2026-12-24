@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_wechat_bot">WeChat Bot (iLink)</string>
+    <string name="settings_wechat_bot_subtitle">Scan-bind a WeChat ClawBot; 1v1 chats answered by the agent (off by default)</string>
+    <string name="wechat_bot_title">WeChat Bot (iLink)</string>
+    <string name="wechat_bot_enabled_title">Enable WeChat bot</string>
+    <string name="wechat_bot_enabled_subtitle">Long-poll WeChat\'s iLink bot API in the background and reply to whitelisted 1v1 chats.</string>
+    <string name="wechat_bot_status_title">Status</string>
+    <string name="wechat_bot_not_bound">Not bound yet — scan a QR code to bind.</string>
+    <string name="wechat_bot_bound_info">Bound bot: %1$s</string>
+    <string name="wechat_bot_bound_time">Bound at %1$s</string>
+    <string name="wechat_bot_status_label">State: %1$s</string>
+    <string name="wechat_bot_bind">Bind by QR</string>
+    <string name="wechat_bot_unbind">Unbind</string>
+    <string name="wechat_bot_unbind_confirm">Unbind this WeChat bot? The bot token and cached context tokens will be removed from this device.</string>
+    <string name="wechat_bot_qr_hint">Scan with WeChat (Me → Plugins → ClawBot) and confirm in the app.</string>
+    <string name="wechat_bot_qr_wait">Waiting for scan…</string>
+    <string name="wechat_bot_qr_scaned">Scanned — confirm in WeChat</string>
+    <string name="wechat_bot_qr_need_pin">Enter the PIN shown in WeChat</string>
+    <string name="wechat_bot_qr_pin_wrong">PIN incorrect — try again</string>
+    <string name="wechat_bot_qr_expired">QR expired — refreshing…</string>
+    <string name="wechat_bot_qr_confirmed">Bound ✓</string>
+    <string name="wechat_bot_qr_already">This bot is already bound to this device</string>
+    <string name="wechat_bot_qr_failed">Bind failed: %1$s</string>
+    <string name="wechat_bot_pin_hint">PIN</string>
+    <string name="wechat_bot_pin_ok">Submit</string>
+    <string name="wechat_bot_cancel">Cancel</string>
+    <string name="wechat_bot_qr_link">QR link (copy to another device)</string>
+    <string name="wechat_bot_whitelist_title">Whitelist</string>
+    <string name="wechat_bot_whitelist_subtitle">One WeChat user id per line (e.g. xxx@im.wechat). Empty = only the account that scanned the QR.</string>
+    <string name="wechat_bot_whitelist_save">Save whitelist</string>
+    <string name="wechat_bot_whitelist_saved">Saved</string>
+    <string name="wechat_bot_recent_title">Recent messages (local only)</string>
+    <string name="wechat_bot_recent_empty">No messages yet</string>
+    <string name="wechat_bot_recent_clear">Clear</string>
+    <string name="wechat_bot_recent_in">IN</string>
+    <string name="wechat_bot_recent_out">OUT</string>
+    <string name="wechat_bot_state_off">Off</string>
+    <string name="wechat_bot_state_unbound">Not bound</string>
+    <string name="wechat_bot_state_polling">Listening</string>
+    <string name="wechat_bot_state_replying">Replying</string>
+    <string name="wechat_bot_state_retry">Retrying</string>
+    <string name="wechat_bot_state_paused">Paused (token expired)</string>
+    <string name="wechat_bot_state_needs_rebind">Needs re-bind</string>
+    <string name="wechat_bot_state_send_failed">Send failed</string>
+    <string name="wechat_bot_privacy">Privacy: inbound WeChat text is sent to the model/provider you configured for chat, and replies go back through Tencent\'s iLink API. Group chats are not supported; the bot cannot start a conversation on its own.</string>
+    <string name="wechat_bot_service_channel">WeChat bot</string>
+    <string name="wechat_bot_service_title">WeChat bot running</string>
+    <string name="wechat_bot_service_text">Listening for WeChat messages</string>
+    <string name="wechat_bot_service_stop">Stop</string>
+</resources>

@@ -732,6 +732,11 @@
             android:foregroundServiceType="remoteMessaging" />
 
         <service
+            android:name="io.github.nanomuse.wechat.WeChatBotService"
+            android:exported="false"
+            android:foregroundServiceType="remoteMessaging" />
+
+        <service
             android:name=".assist.AssistTriggerService"
             android:exported="true"
             android:permission="android.permission.START_ANY_ACTIVITY" />

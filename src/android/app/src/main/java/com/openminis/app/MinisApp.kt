@@ -632,6 +632,10 @@ class MinisApp : Application(), ImageLoaderFactory {
         // configured a token (default off; a no-op otherwise).
         runCatching { io.github.nanomuse.hub.Hub.autoStart(this) }
             .onFailure { Log.w("MinisApp", "hub autoStart failed: ${it.message}") }
+        // [WeChat/iLink] WeChat ClawBot bridge long-poll service (default off;
+        // a no-op unless the user enabled it and scanned a bot QR).
+        runCatching { io.github.nanomuse.wechat.WeChatBot.autoStart(this) }
+            .onFailure { Log.w("MinisApp", "wechat bot autoStart failed: ${it.message}") }
         // [P6/local-mcp-server] Loopback read-only MCP server (health /
         // workspace_summary / workspace_read). Foreground-process only, off by
         // default: a no-op unless the user enabled it in Settings → MCP.

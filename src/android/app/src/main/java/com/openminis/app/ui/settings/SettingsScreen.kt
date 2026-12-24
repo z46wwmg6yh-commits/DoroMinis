@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Accessibility
+import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Lan
 import androidx.compose.material.icons.outlined.Dns
@@ -104,6 +105,8 @@ fun SettingsScreen(
     onMemoryClick: () -> Unit = {},
     /** [P4/hub] Device hub (nanoMuse) settings page. */
     onHubClick: () -> Unit = {},
+    /** [WeChat/iLink] WeChat ClawBot bridge settings page. */
+    onWeChatBotClick: () -> Unit = {},
     /** [Ultra fusion] Dedicated multi-engine web search (off by default). */
     onWebSearchClick: () -> Unit = {},
     /** [Ultra/Rikka fusion] Global User-Agent compatibility profile (default off). */
@@ -435,6 +438,14 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_hub),
                     subtitle = stringResource(R.string.settings_hub_subtitle),
                     onClick = onHubClick,
+                )
+                // [WeChat/iLink] WeChat ClawBot bridge (off by default).
+                SettingsItem(
+                    icon = Icons.Outlined.Chat,
+                    iconColor = Color(0xFF07C160),
+                    title = stringResource(R.string.settings_wechat_bot),
+                    subtitle = stringResource(R.string.settings_wechat_bot_subtitle),
+                    onClick = onWeChatBotClick,
                 )
                 // [T-mcp-integration-android] MCP Integrations — below Memory.
                 // [T-android-mcp-icon-distinct] Dashboard (2x2 block grid) instead of

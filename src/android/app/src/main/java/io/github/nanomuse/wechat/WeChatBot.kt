@@ -1,0 +1,235 @@
+package io.github.nanomuse.wechat
+
+import android.content.Context
+import com.openminis.app.logging.AppLogger
+import com.openminis.app.util.EncryptedPrefsFactory
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * [WeChat/iLink] Local state for the WeChat ClawBot (iLink) bridge.
+ *
+ * Everything here is OFF by default. The bot_token / context tokens live in
+ * EncryptedSharedPreferences; the poll cursor, whitelist, recent transcript
+ * and per-peer session ids live in a plain prefs file (they are not secrets).
+ *
+ * Scope: 1v1 private chats only. iLink bots cannot join groups and cannot
+ * start a conversation on their own — a reply always carries the inbound
+ * message's context_token.
+ */
+object WeChatBot {
+    const val VERSION = "1.0.0"
+    private const val TAG = "WeChatBot"
+
+    private const val PREFS = "doro_wechat_bot"
+    private const val SECRET_PREFS = "doro_wechat_bot_secret"
+
+    private const val K_ENABLED = "wc.enabled"
+    private const val K_CURSOR = "wc.cursor"
+    private const val K_WHITELIST = "wc.whitelist"
+    private const val K_LOG = "wc.log"
+    private const val K_SESSIONS = "wc.sessions"
+    private const val K_PAUSED_UNTIL = "wc.paused_until"
+    private const val K_TOKEN = "wc.bot_token"
+    private const val K_BASEURL = "wc.baseurl"
+    private const val K_BOT_ID = "wc.bot_id"
+    private const val K_OWNER = "wc.owner_id"
+    private const val K_BOUND_AT = "wc.bound_at"
+    private const val K_CONTEXT_TOKENS = "wc.context_tokens"
+
+    private const val MAX_LOG = 20
+
+    /** One line of the local transcript ring (kept on device only). */
+    data class Entry(val at: Long, val dir: String, val who: String, val text: String)
+
+    /** Runtime status for the settings screen. */
+    data class Status(val state: String, val detail: String = "", val at: Long = 0L)
+
+    private val _status = MutableStateFlow(Status("off"))
+    val status: StateFlow<Status> = _status.asStateFlow()
+
+    private val _bound = MutableStateFlow(false)
+    val bound: StateFlow<Boolean> = _bound.asStateFlow()
+
+    private val _recent = MutableStateFlow<List<Entry>>(emptyList())
+    val recent: StateFlow<List<Entry>> = _recent.asStateFlow()
+
+    private fun prefs(context: Context) =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    private fun secret(context: Context) =
+        EncryptedPrefsFactory.safeCreate(context.applicationContext, SECRET_PREFS)
+
+    // ---- switch ----------------------------------------------------------
+
+    fun enabled(context: Context): Boolean = prefs(context).getBoolean(K_ENABLED, false)
+
+    fun setEnabled(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean(K_ENABLED, on).apply()
+        if (on) autoStart(context) else WeChatBotService.stop(context)
+        refresh(context)
+    }
+
+    /** Resume polling after an app restart / reboot if the user had it on. */
+    fun autoStart(context: Context) {
+        if (enabled(context) && isBound(context)) WeChatBotService.start(context)
+        refresh(context)
+    }
+
+    // ---- credentials (encrypted) -----------------------------------------
+
+    fun isBound(context: Context): Boolean = !token(context).isNullOrBlank()
+
+    fun token(context: Context): String? =
+        secret(context).getString(K_TOKEN, null)?.takeIf { it.isNotBlank() }
+
+    fun baseUrl(context: Context): String =
+        secret(context).getString(K_BASEURL, null)?.takeIf { it.isNotBlank() } ?: IlinkClient.DEFAULT_BASE
+
+    fun botId(context: Context): String = secret(context).getString(K_BOT_ID, "").orEmpty()
+
+    fun ownerId(context: Context): String = secret(context).getString(K_OWNER, "").orEmpty()
+
+    fun boundAt(context: Context): Long = secret(context).getLong(K_BOUND_AT, 0L)
+
+    fun saveBinding(context: Context, token: String, baseUrl: String, botId: String, ownerId: String) {
+        secret(context).edit()
+            .putString(K_TOKEN, token)
+            .putString(K_BASEURL, baseUrl.ifBlank { IlinkClient.DEFAULT_BASE })
+            .putString(K_BOT_ID, botId)
+            .putString(K_OWNER, ownerId)
+            .putLong(K_BOUND_AT, System.currentTimeMillis())
+            .apply()
+        AppLogger.info(TAG, "bound bot=${botId.take(8)}…")
+        refresh(context)
+    }
+
+    fun clearBinding(context: Context) {
+        secret(context).edit()
+            .remove(K_TOKEN).remove(K_BASEURL).remove(K_BOT_ID).remove(K_OWNER).remove(K_BOUND_AT)
+            .remove(K_CONTEXT_TOKENS)
+            .apply()
+        prefs(context).edit().remove(K_CURSOR).remove(K_PAUSED_UNTIL).apply()
+        refresh(context)
+    }
+
+    /** Recent bot tokens, newest first — sent to get_bot_qrcode as local_token_list. */
+    fun recentTokens(context: Context): List<String> =
+        token(context)?.let { listOf(it) } ?: emptyList()
+
+    // ---- cursor / session pause ------------------------------------------
+
+    fun cursor(context: Context): String = prefs(context).getString(K_CURSOR, "").orEmpty()
+
+    fun setCursor(context: Context, value: String) {
+        if (value.isNotEmpty()) prefs(context).edit().putString(K_CURSOR, value).apply()
+    }
+
+    fun pausedUntil(context: Context): Long = prefs(context).getLong(K_PAUSED_UNTIL, 0L)
+
+    fun setPausedUntil(context: Context, at: Long) {
+        prefs(context).edit().putLong(K_PAUSED_UNTIL, at).apply()
+    }
+
+    // ---- context tokens (encrypted, per peer) ----------------------------
+
+    private fun contextTokens(context: Context): JSONObject =
+        runCatching { JSONObject(secret(context).getString(K_CONTEXT_TOKENS, "{}")) }.getOrDefault(JSONObject())
+
+    fun contextToken(context: Context, userId: String): String? =
+        contextTokens(context).optString(userId, "").takeIf { it.isNotBlank() }
+
+    fun setContextToken(context: Context, userId: String, token: String) {
+        if (userId.isBlank() || token.isBlank()) return
+        val o = contextTokens(context)
+        o.put(userId, token)
+        secret(context).edit().putString(K_CONTEXT_TOKENS, o.toString()).apply()
+    }
+
+    fun clearContextTokens(context: Context) {
+        secret(context).edit().remove(K_CONTEXT_TOKENS).apply()
+    }
+
+    // ---- whitelist --------------------------------------------------------
+
+    fun whitelist(context: Context): List<String> {
+        val raw = prefs(context).getString(K_WHITELIST, "[]") ?: "[]"
+        return runCatching {
+            val a = JSONArray(raw)
+            (0 until a.length()).mapNotNull { a.optString(it).takeIf(String::isNotBlank) }
+        }.getOrDefault(emptyList())
+    }
+
+    fun setWhitelist(context: Context, ids: List<String>) {
+        val clean = ids.map { it.trim() }.filter { it.isNotBlank() }.distinct()
+        prefs(context).edit().putString(K_WHITELIST, JSONArray(clean).toString()).apply()
+    }
+
+    /** Empty whitelist = only the scanned owner may talk to the bot. */
+    fun allows(context: Context, userId: String): Boolean {
+        if (userId.isBlank()) return false
+        val list = whitelist(context)
+        if (list.isNotEmpty()) return list.contains(userId)
+        val owner = ownerId(context)
+        return owner.isNotBlank() && owner == userId
+    }
+
+    // ---- per-peer chat session -------------------------------------------
+
+    fun sessionFor(context: Context, userId: String): String? =
+        runCatching { JSONObject(prefs(context).getString(K_SESSIONS, "{}")).optString(userId, "").takeIf { it.isNotBlank() } }
+            .getOrNull()
+
+    fun setSessionFor(context: Context, userId: String, sessionId: String) {
+        val o = runCatching { JSONObject(prefs(context).getString(K_SESSIONS, "{}")) }.getOrDefault(JSONObject())
+        o.put(userId, sessionId)
+        prefs(context).edit().putString(K_SESSIONS, o.toString()).apply()
+    }
+
+    fun clearSessions(context: Context) {
+        prefs(context).edit().remove(K_SESSIONS).apply()
+    }
+
+    // ---- local transcript ring -------------------------------------------
+
+    fun log(context: Context, dir: String, who: String, text: String) {
+        val cur = entries(context)
+        val next = (listOf(Entry(System.currentTimeMillis(), dir, who, text.take(500))) + cur).take(MAX_LOG)
+        val arr = JSONArray()
+        next.forEach { e ->
+            arr.put(JSONObject().put("t", e.at).put("d", e.dir).put("w", e.who).put("x", e.text))
+        }
+        prefs(context).edit().putString(K_LOG, arr.toString()).apply()
+        _recent.value = next
+    }
+
+    private fun entries(context: Context): List<Entry> = runCatching {
+        val a = JSONArray(prefs(context).getString(K_LOG, "[]"))
+        (0 until a.length()).map { i ->
+            val o = a.optJSONObject(i) ?: JSONObject()
+            Entry(o.optLong("t"), o.optString("d"), o.optString("w"), o.optString("x"))
+        }
+    }.getOrDefault(emptyList())
+
+    fun clearLog(context: Context) {
+        prefs(context).edit().remove(K_LOG).apply()
+        _recent.value = emptyList()
+    }
+
+    // ---- status -----------------------------------------------------------
+
+    fun setStatus(state: String, detail: String = "") {
+        _status.value = Status(state, detail, System.currentTimeMillis())
+    }
+
+    /** Push prefs-derived state into the flows the settings UI observes. */
+    fun refresh(context: Context) {
+        _bound.value = isBound(context)
+        _recent.value = entries(context)
+        if (!enabled(context)) _status.value = Status("off", at = System.currentTimeMillis())
+        else if (!isBound(context)) _status.value = Status("unbound", at = System.currentTimeMillis())
+    }
+}

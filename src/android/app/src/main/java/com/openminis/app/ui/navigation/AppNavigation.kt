@@ -202,6 +202,7 @@ object Routes {
     const val WORKFLOWS = "workflows"
     /** [P4/hub] Device hub (nanoMuse) settings. */
     const val HUB = "device_hub"
+    const val WECHAT_BOT = "wechat_bot"
     /** [T-p2-agent-settings] Settings › Agents. */
     const val AGENTS = "agents"
     // [T-sub-agents-v1] The roster the main model delegates to by name.
@@ -716,6 +717,7 @@ fun AppNavigation(
                 onRuntimeLimitsClick = { navController.safeNavigate(Routes.RUNTIME_LIMITS) },
                 onWorkflowsClick = { navController.safeNavigate(Routes.WORKFLOWS) },
                 onHubClick = { navController.safeNavigate(Routes.HUB) },
+                onWeChatBotClick = { navController.safeNavigate(Routes.WECHAT_BOT) },
                 onAgentsClick = { navController.safeNavigate(Routes.AGENTS) },
                 onAgentToolsClick = { navController.safeNavigate(Routes.AGENT_TOOLS) },
                 onMcpClick = { navController.safeNavigate(Routes.MCP) },
@@ -1582,6 +1584,12 @@ fun AppNavigation(
 
         composable(Routes.HUB) {
             com.openminis.app.ui.settings.HubSettingsScreen(
+                onBack = { navController.safePopBackStack() },
+            )
+        }
+
+        composable(Routes.WECHAT_BOT) {
+            com.openminis.app.ui.settings.WeChatBotScreen(
                 onBack = { navController.safePopBackStack() },
             )
         }

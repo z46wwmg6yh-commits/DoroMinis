@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_wechat_bot">微信 Bot（iLink）</string>
+    <string name="settings_wechat_bot_subtitle">扫码绑定微信 ClawBot，由 DoroMinis 自动回复私聊（默认关闭）</string>
+    <string name="wechat_bot_title">微信 Bot（iLink）</string>
+    <string name="wechat_bot_enabled_title">启用微信 Bot</string>
+    <string name="wechat_bot_enabled_subtitle">后台长轮询微信 iLink 机器人接口，只回复白名单里的 1v1 私聊。</string>
+    <string name="wechat_bot_status_title">状态</string>
+    <string name="wechat_bot_not_bound">还没绑定 —— 点下面按钮扫码绑定。</string>
+    <string name="wechat_bot_bound_info">已绑定 Bot：%1$s</string>
+    <string name="wechat_bot_bound_time">绑定时间：%1$s</string>
+    <string name="wechat_bot_status_label">状态：%1$s</string>
+    <string name="wechat_bot_bind">扫码绑定</string>
+    <string name="wechat_bot_unbind">解除绑定</string>
+    <string name="wechat_bot_unbind_confirm">解除绑定这个微信 Bot？本机会删除 bot 令牌和缓存的会话令牌。</string>
+    <string name="wechat_bot_qr_hint">用手机微信扫码（我 → 设置 → 插件 → ClawBot），并在微信里确认授权。</string>
+    <string name="wechat_bot_qr_wait">等待扫码…</string>
+    <string name="wechat_bot_qr_scaned">已扫码 —— 请在微信里确认</string>
+    <string name="wechat_bot_qr_need_pin">请输入微信里显示的 PIN 码</string>
+    <string name="wechat_bot_qr_pin_wrong">PIN 码不对，请重输</string>
+    <string name="wechat_bot_qr_expired">二维码过期 —— 刷新中…</string>
+    <string name="wechat_bot_qr_confirmed">绑定成功 ✓</string>
+    <string name="wechat_bot_qr_already">这个 Bot 已绑定到本设备</string>
+    <string name="wechat_bot_qr_failed">绑定失败：%1$s</string>
+    <string name="wechat_bot_pin_hint">PIN 码</string>
+    <string name="wechat_bot_pin_ok">提交</string>
+    <string name="wechat_bot_cancel">取消</string>
+    <string name="wechat_bot_qr_link">二维码链接（可复制到别的设备展示）</string>
+    <string name="wechat_bot_whitelist_title">白名单</string>
+    <string name="wechat_bot_whitelist_subtitle">每行一个微信用户 ID（如 xxx@im.wechat）。留空 = 只允许扫码的那个号。</string>
+    <string name="wechat_bot_whitelist_save">保存白名单</string>
+    <string name="wechat_bot_whitelist_saved">已保存</string>
+    <string name="wechat_bot_recent_title">最近消息（只存本机）</string>
+    <string name="wechat_bot_recent_empty">还没有消息</string>
+    <string name="wechat_bot_recent_clear">清空</string>
+    <string name="wechat_bot_recent_in">收</string>
+    <string name="wechat_bot_recent_out">发</string>
+    <string name="wechat_bot_state_off">已关闭</string>
+    <string name="wechat_bot_state_unbound">未绑定</string>
+    <string name="wechat_bot_state_polling">监听中</string>
+    <string name="wechat_bot_state_replying">正在回复</string>
+    <string name="wechat_bot_state_retry">重试中</string>
+    <string name="wechat_bot_state_paused">已暂停（令牌失效）</string>
+    <string name="wechat_bot_state_needs_rebind">需要重新绑定</string>
+    <string name="wechat_bot_state_send_failed">发送失败</string>
+    <string name="wechat_bot_privacy">隐私说明：收到的微信消息正文会发给你在聊天里配置的模型/供应商，回复经腾讯 iLink 接口发回微信。暂不支持群聊；Bot 不能主动发起对话。</string>
+    <string name="wechat_bot_service_channel">微信 Bot</string>
+    <string name="wechat_bot_service_title">微信 Bot 运行中</string>
+    <string name="wechat_bot_service_text">正在监听微信消息</string>
+    <string name="wechat_bot_service_stop">停止</string>
+</resources>
