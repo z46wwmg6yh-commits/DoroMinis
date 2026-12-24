@@ -16,4 +16,5 @@
     <string name="git_panel_log">Last 20 commits</string>
     <string name="git_panel_loading">Reading…</string>
     <string name="git_panel_read_footer">Every action here is a read-only git command run with the sandbox git binary (15 second limit, output capped). Stage, commit, push, pull, branch switching and history rewriting are intentionally not available in this build. If the sandbox has no git, the error is shown as it is — nothing is faked. Command output stays on screen and is never sent to a model.</string>
+    <string name="git_panel_copy_output">Copy output</string>
 </resources>

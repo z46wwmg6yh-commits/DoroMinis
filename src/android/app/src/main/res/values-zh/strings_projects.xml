@@ -28,4 +28,7 @@
     <string name="projects_memory_switch">共用项目记忆（AGENTS.md）</string>
     <string name="projects_save">保存</string>
     <string name="projects_cancel">取消</string>
+    <string name="projects_preview_prompt">预览提示词</string>
+    <string name="projects_preview_prompt_title">%1$s 的提示词片段</string>
+    <string name="projects_preview_prompt_empty">（空——这个项目没有可注入的名称/说明）</string>
 </resources>

@@ -66,4 +66,6 @@
     <string name="wechat_bot_last_good">上次成功：%1$s · %2$s</string>
     <string name="wechat_bot_cooled_models">冷却中（%1$d）：%2$s</string>
     <string name="wechat_bot_clear_cooldown">清除冷却</string>
+    <string name="wechat_bot_copy_id">复制 Bot ID</string>
+    <string name="wechat_bot_whitelist_clear">清空</string>
 </resources>

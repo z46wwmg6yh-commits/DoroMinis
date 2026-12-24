@@ -14,7 +14,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.openminis.app.R
@@ -42,6 +44,7 @@ fun GitPanelScreen(onBack: () -> Unit) {
     var summary by remember { mutableStateOf<String?>(null) }
     var output by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    val clipboard = LocalClipboardManager.current
 
     fun run(command: GitPanelPolicy.ReadOnlyCommand) {
         val repo = selected ?: return
@@ -118,7 +121,13 @@ fun GitPanelScreen(onBack: () -> Unit) {
                     }
                 }
                 if (busy) Text(stringResource(R.string.git_panel_loading))
-                output?.let { Text(it, modifier = Modifier.padding(top = 8.dp)) }
+                output?.let { out ->
+                    Text(out, modifier = Modifier.padding(top = 8.dp))
+                    // [Doro fusion] Copy the last read-only command output.
+                    TextButton(onClick = { clipboard.setText(AnnotatedString(out)) }) {
+                        Text(stringResource(R.string.git_panel_copy_output))
+                    }
+                }
             }
         }
 

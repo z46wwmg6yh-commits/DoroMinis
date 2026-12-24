@@ -1,6 +1,7 @@
 package com.openminis.app.ui.settings
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -53,6 +54,8 @@ fun ProjectsScreen(onBack: () -> Unit) {
     var editName by remember { mutableStateOf("") }
     var editDesc by remember { mutableStateOf("") }
     var editMemory by remember { mutableStateOf(true) }
+    // [Doro fusion] Preview the prompt fragment a project would contribute.
+    var preview by remember { mutableStateOf<Pair<String, String>?>(null) }
     var creating by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -95,6 +98,10 @@ fun ProjectsScreen(onBack: () -> Unit) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         androidx.compose.foundation.layout.Row(Modifier.padding(top = 4.dp)) {
+                            TextButton(onClick = {
+                                val frag = store.promptFragment(p).orEmpty()
+                                preview = p.name to frag
+                            }) { Text(stringResource(R.string.projects_preview_prompt)) }
                             TextButton(onClick = {
                                 editing = p
                                 editName = p.name
@@ -177,6 +184,24 @@ fun ProjectsScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+
+    preview?.let { (title, frag) ->
+        AlertDialog(
+            onDismissRequest = { preview = null },
+            title = { Text(stringResource(R.string.projects_preview_prompt_title, title)) },
+            text = {
+                SelectionContainer {
+                    Text(
+                        frag.ifBlank { stringResource(R.string.projects_preview_prompt_empty) },
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { preview = null }) { Text(stringResource(R.string.projects_cancel)) }
+            },
+        )
     }
 
     editing?.let { proj ->

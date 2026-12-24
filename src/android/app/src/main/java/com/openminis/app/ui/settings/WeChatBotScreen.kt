@@ -33,7 +33,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -84,6 +86,7 @@ fun WeChatBotScreen(onBack: () -> Unit) {
     var failedOut by remember { mutableStateOf(WeChatBot.failedOut(context)) }
     var failedNote by remember { mutableStateOf<String?>(null) }
     val uiScope = rememberCoroutineScope()
+    val clipboard = LocalClipboardManager.current
 
     val binder = remember { WeChatBinder(context) }
     val bindState by binder.state.collectAsState()
@@ -166,8 +169,14 @@ fun WeChatBotScreen(onBack: () -> Unit) {
                         }
                     }
                     if (bound) {
-                        TextButton(onClick = { WeChatBotService.restart(context) }) {
-                            Text(stringResource(R.string.wechat_bot_restart))
+                        Row {
+                            TextButton(onClick = { WeChatBotService.restart(context) }) {
+                                Text(stringResource(R.string.wechat_bot_restart))
+                            }
+                            // [Doro fusion] Copy the bot id (handy for logs/whitelist).
+                            TextButton(onClick = {
+                                clipboard.setText(AnnotatedString(WeChatBot.botId(context)))
+                            }) { Text(stringResource(R.string.wechat_bot_copy_id)) }
                         }
                     }
                 }
@@ -319,14 +328,22 @@ fun WeChatBotScreen(onBack: () -> Unit) {
                         maxLines = 6,
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    Button(
-                        onClick = {
-                            WeChatBot.setWhitelist(context, whitelistText.split("\n", ","))
+                    Row {
+                        Button(
+                            onClick = {
+                                WeChatBot.setWhitelist(context, whitelistText.split("\n", ","))
+                                whitelistSaved = true
+                            },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(stringResource(if (whitelistSaved) R.string.wechat_bot_whitelist_saved else R.string.wechat_bot_whitelist_save))
+                        }
+                        // [Doro fusion] Clear the whitelist (empty = only the scanner).
+                        TextButton(onClick = {
+                            whitelistText = ""
+                            WeChatBot.setWhitelist(context, emptyList())
                             whitelistSaved = true
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(stringResource(if (whitelistSaved) R.string.wechat_bot_whitelist_saved else R.string.wechat_bot_whitelist_save))
+                        }) { Text(stringResource(R.string.wechat_bot_whitelist_clear)) }
                     }
                 }
             }

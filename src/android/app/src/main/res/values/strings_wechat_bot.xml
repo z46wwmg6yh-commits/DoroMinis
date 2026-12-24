@@ -66,4 +66,6 @@
     <string name="wechat_bot_last_good">Last good model: %1$s · %2$s</string>
     <string name="wechat_bot_cooled_models">Cooling down (%1$d): %2$s</string>
     <string name="wechat_bot_clear_cooldown">Clear cooldown</string>
+    <string name="wechat_bot_copy_id">Copy Bot ID</string>
+    <string name="wechat_bot_whitelist_clear">Clear</string>
 </resources>
