@@ -36,12 +36,13 @@ object DohAppDns {
         DohLocalPrefs.load(context).selectedUrl
 
     /** OkHttp Dns that asks the selected DoH endpoint when enabled. */
-    fun dnsFor(context: Context): Dns = Dns { hostname ->
-        if (!isEnabled(context)) return@Dns Dns.SYSTEM.lookup(hostname)
-        val url = endpointUrl(context)
-        if (url == null) return@Dns Dns.SYSTEM.lookup(hostname)
-        val viaDoh = runCatching { resolveA(hostname, url) }.getOrNull()
-        if (!viaDoh.isNullOrEmpty()) viaDoh else Dns.SYSTEM.lookup(hostname)
+    fun dnsFor(context: Context): Dns = object : Dns {
+        override fun lookup(hostname: String): List<InetAddress> {
+            if (!isEnabled(context)) return Dns.SYSTEM.lookup(hostname)
+            val url = endpointUrl(context) ?: return Dns.SYSTEM.lookup(hostname)
+            val viaDoh = runCatching { resolveA(hostname, url) }.getOrNull()
+            return if (!viaDoh.isNullOrEmpty()) viaDoh else Dns.SYSTEM.lookup(hostname)
+        }
     }
 
     /** OkHttp client whose DNS goes through DoH (when toggled) + normal TLS. */
