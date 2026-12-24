@@ -3,6 +3,7 @@ package io.github.nanomuse.wechat
 import android.content.Context
 import com.openminis.app.MinisApp
 import com.openminis.app.data.MemoryGlobalPrefs
+import com.openminis.app.data.model.ModelEntry
 import com.openminis.app.debug.HeadlessChatRunner
 import com.openminis.app.logging.AppLogger
 
@@ -15,6 +16,8 @@ import com.openminis.app.logging.AppLogger
 object WeChatReplyRunner {
     private const val TAG = "WeChatReplyRunner"
     private const val REPLY_TIMEOUT_MS = 120_000L
+    /** [WeChat v2] How many models one reply may try before giving up. */
+    private const val MAX_MODEL_ATTEMPTS = 3
 
     suspend fun reply(context: Context, userId: String, text: String): String? {
         val app = context.applicationContext as? MinisApp ?: return null
@@ -26,22 +29,83 @@ object WeChatReplyRunner {
             AppLogger.warning(TAG, "no model/provider to answer with — skipping reply")
             return null
         }
-        val res = runCatching {
-            HeadlessChatRunner.prompt(
-                context = context,
-                sessionId = sessionId,
-                text = text,
-                wait = true,
-                timeoutMs = REPLY_TIMEOUT_MS,
-            )
-        }.getOrElse {
-            AppLogger.warning(TAG, "prompt failed: ${it.javaClass.simpleName}: ${it.message}")
+        // [WeChat v2] Model fallback: the default group's first entry can be a
+        // free model that is rate-limited (HTTP 429) at that moment. Try the
+        // bound model first, then up to two other usable entries (rebinding
+        // the session to the fallback before the retry). A completed reply
+        // with text wins; otherwise the caller sends the "try again" notice.
+        val candidates = candidateModels(app, sessionId)
+        if (candidates.isEmpty()) {
+            AppLogger.warning(TAG, "no usable model entry for reply")
             return null
         }
-        if (res.status != "Completed") {
-            AppLogger.warning(TAG, "prompt status=${res.status} timedOut=${res.timedOut}")
+        var lastStatus = ""
+        for ((idx, entry) in candidates.withIndex()) {
+            if (idx > 0) {
+                val rebound = runCatching {
+                    app.chatRepository.updateSessionBinding(
+                        sessionId,
+                        """{"type":"entry","entryId":"${entry.id}"}""",
+                        entry.baseModel.id,
+                    )
+                }.isSuccess
+                if (!rebound) {
+                    AppLogger.warning(TAG, "rebind to fallback #$idx failed")
+                    continue
+                }
+                AppLogger.info(TAG, "retrying reply on fallback model #$idx")
+            }
+            val res = runCatching {
+                HeadlessChatRunner.prompt(
+                    context = context,
+                    sessionId = sessionId,
+                    text = text,
+                    wait = true,
+                    timeoutMs = REPLY_TIMEOUT_MS,
+                )
+            }.getOrElse {
+                AppLogger.warning(TAG, "prompt failed: ${it.javaClass.simpleName}: ${it.message}")
+                continue
+            }
+            lastStatus = res.status
+            if (res.status == "Completed") {
+                val txt = res.responseText?.trim()
+                if (!txt.isNullOrEmpty()) return txt
+            } else {
+                AppLogger.warning(TAG, "prompt status=${res.status} timedOut=${res.timedOut} attempt=$idx")
+            }
         }
-        return res.responseText?.trim()?.takeIf { it.isNotEmpty() }
+        AppLogger.warning(TAG, "no reply after ${candidates.size} model attempt(s), lastStatus=$lastStatus")
+        return null
+    }
+
+    /**
+     * Candidate models for one reply, most-preferred first, at most
+     * [MAX_MODEL_ATTEMPTS], de-duplicated by entry id. Pure local reads: no
+     * network, no provider probe.
+     */
+    private suspend fun candidateModels(app: MinisApp, sessionId: String): List<ModelEntry> {
+        val repo = app.providerRepository
+        val session = runCatching { app.chatRepository.getSession(sessionId) }.getOrNull()
+        val currentModelId = session?.modelId.orEmpty()
+        val binding = session?.modelBinding.orEmpty()
+        val boundEntryId = Regex("\"entryId\"\\s*:\\s*\"([^\"]+)\"").find(binding)?.groupValues?.getOrNull(1)
+        val groupId = Regex("\"groupId\"\\s*:\\s*\"([^\"]+)\"").find(binding)?.groupValues?.getOrNull(1)
+        val out = LinkedHashMap<String, ModelEntry>()
+        fun add(entries: List<ModelEntry>) {
+            for (e in entries) {
+                if (out.size >= MAX_MODEL_ATTEMPTS) return
+                if (!out.containsKey(e.id)) out[e.id] = e
+            }
+        }
+        val all = runCatching { repo.allVisibleEntries() }.getOrDefault(emptyList())
+        val group = groupId?.let { gid -> runCatching { repo.group(gid) }.getOrNull() }
+        val groupEntries = group?.let { g -> runCatching { repo.availableMemberEntries(g) }.getOrDefault(emptyList()) }
+            .orEmpty()
+        if (!boundEntryId.isNullOrBlank()) add(listOfNotNull(all.find { it.id == boundEntryId }))
+        add(groupEntries.sortedByDescending { it.baseModel.id == currentModelId })
+        add(all.sortedByDescending { it.baseModel.id == currentModelId })
+        return out.values.toList().take(MAX_MODEL_ATTEMPTS)
     }
 
     private suspend fun sessionFor(context: Context, app: MinisApp, userId: String): String? {

@@ -12,14 +12,19 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.openminis.app.R
 import com.openminis.app.logging.AppLogger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * [WeChat/iLink] Foreground service that keeps the ClawBot long-poll alive.
@@ -31,6 +36,15 @@ import kotlinx.coroutines.launch
 class WeChatBotService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var poller: Job? = null
+
+    // [WeChat v2] Per-peer latest-only dispatch: an inbound message replaces
+    // any older pending one for that peer and cancels its in-flight reply
+    // (stopping the headless generation too); up to three peers are answered
+    // at the same time, the rest wait for a slot.
+    private data class Pending(val client: IlinkClient, val msg: IlinkClient.InboundMsg)
+    private val pending = ConcurrentHashMap<String, Pending>()
+    private val peerJobs = ConcurrentHashMap<String, Job>()
+    private val replySlots = Semaphore(3)
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -59,6 +73,8 @@ class WeChatBotService : Service() {
 
     override fun onDestroy() {
         scope.cancel()
+        pending.clear()
+        peerJobs.clear()
         super.onDestroy()
         runCatching { WeChatBot.setStatus("off") }
     }
@@ -98,8 +114,8 @@ class WeChatBotService : Service() {
                 failures = 0
                 if (r.cursor.isNotEmpty()) WeChatBot.setCursor(this, r.cursor)
                 for (m in r.msgs) {
-                    runCatching { handleMessage(client, m) }
-                        .onFailure { AppLogger.warning(TAG, "handle message failed: ${it.message}") }
+                    runCatching { dispatch(client, m) }
+                        .onFailure { AppLogger.warning(TAG, "dispatch failed: ${it.message}") }
                 }
                 // No messages (long-poll timed out) → loop immediately.
             } catch (e: Exception) {
@@ -116,7 +132,11 @@ class WeChatBotService : Service() {
         }
     }
 
-    private suspend fun handleMessage(client: IlinkClient, m: IlinkClient.InboundMsg) {
+    /**
+     * Filter, de-duplicate and hand one inbound message to its peer worker.
+     * Never suspends the poll loop: the reply runs in its own coroutine.
+     */
+    private fun dispatch(client: IlinkClient, m: IlinkClient.InboundMsg) {
         if (m.groupId.isNotBlank()) return // iLink bots cannot join groups
         if (m.messageType != 1) return // only user messages
         if (m.messageState != 2) return // only finished messages
@@ -125,6 +145,56 @@ class WeChatBotService : Service() {
             AppLogger.info(TAG, "ignored message from non-whitelisted peer")
             return
         }
+        // [WeChat v2] Replay guard: the same message id delivered again after
+        // a reconnect / cursor replay must not trigger a second reply.
+        if (!WeChatBot.markMessageSeenIfNew(this, m.messageId)) {
+            AppLogger.info(TAG, "duplicate message ignored")
+            return
+        }
+        val peer = m.fromUserId
+        pending[peer] = Pending(client, m)
+        val previous = peerJobs[peer]
+        if (previous != null && previous.isActive) {
+            // A newer message from the same peer wins: cancel the old reply
+            // first and let the new worker start only after the old one has
+            // finished its cleanup (so it can stop the old generation safely).
+            previous.cancel()
+        }
+        peerJobs[peer] = scope.launch {
+            if (previous != null) runCatching { previous.join() }
+            runWorker(peer)
+        }
+    }
+
+    private suspend fun runWorker(peer: String) {
+        replySlots.withPermit {
+            val item = pending[peer] ?: return@withPermit
+            try {
+                handleMessage(item.client, item.msg)
+            } catch (e: CancellationException) {
+                // Superseded by a newer message or the service is stopping:
+                // stop the in-flight generation for this peer's session.
+                withContext(NonCancellable) { stopGenerationFor(peer) }
+                throw e
+            } finally {
+                if (pending[peer] == item) pending.remove(peer)
+            }
+        }
+    }
+
+    /** Ask the headless chat to stop generating for this peer's session. */
+    private suspend fun stopGenerationFor(peer: String) {
+        val sid = WeChatBot.sessionFor(this, peer) ?: return
+        runCatching {
+            withContext(Dispatchers.Main) {
+                com.openminis.app.debug.HeadlessChatRunner
+                    .viewModelFor(this@WeChatBotService, sid)
+                    .stopByUser()
+            }
+        }.onFailure { AppLogger.warning(TAG, "stopGeneration failed: ${it.javaClass.simpleName}") }
+    }
+
+    private suspend fun handleMessage(client: IlinkClient, m: IlinkClient.InboundMsg) {
         val text = m.text.trim()
         if (m.contextToken.isNotBlank()) WeChatBot.setContextToken(this, m.fromUserId, m.contextToken)
         if (text.isEmpty()) {

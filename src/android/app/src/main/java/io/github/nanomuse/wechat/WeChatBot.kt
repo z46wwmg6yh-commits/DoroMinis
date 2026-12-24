@@ -39,8 +39,10 @@ object WeChatBot {
     private const val K_OWNER = "wc.owner_id"
     private const val K_BOUND_AT = "wc.bound_at"
     private const val K_CONTEXT_TOKENS = "wc.context_tokens"
+    private const val K_SEEN_IDS = "wc.seen_ids"
 
     private const val MAX_LOG = 20
+    private const val MAX_SEEN_IDS = 200
 
     /** One line of the local transcript ring (kept on device only). */
     data class Entry(val at: Long, val dir: String, val who: String, val text: String)
@@ -112,7 +114,7 @@ object WeChatBot {
             .remove(K_TOKEN).remove(K_BASEURL).remove(K_BOT_ID).remove(K_OWNER).remove(K_BOUND_AT)
             .remove(K_CONTEXT_TOKENS)
             .apply()
-        prefs(context).edit().remove(K_CURSOR).remove(K_PAUSED_UNTIL).apply()
+        prefs(context).edit().remove(K_CURSOR).remove(K_PAUSED_UNTIL).remove(K_SEEN_IDS).apply()
         refresh(context)
     }
 
@@ -179,15 +181,49 @@ object WeChatBot {
 
     // ---- per-peer chat session -------------------------------------------
 
-    fun sessionFor(context: Context, userId: String): String? =
-        runCatching { JSONObject(prefs(context).getString(K_SESSIONS, "{}")).optString(userId, "").takeIf { it.isNotBlank() } }
-            .getOrNull()
+    /**
+     * [WeChat v2] Session keys are scoped to the bound bot id, so re-binding a
+     * different WeChat bot never reuses another account's conversations. The
+     * legacy bare-userId key is still read as a fallback for sessions created
+     * before this change.
+     */
+    private fun sessionKey(context: Context, userId: String): String {
+        val bot = botId(context)
+        return if (bot.isBlank()) userId else "$bot|$userId"
+    }
+
+    fun sessionFor(context: Context, userId: String): String? {
+        val o = runCatching { JSONObject(prefs(context).getString(K_SESSIONS, "{}")) }.getOrNull() ?: return null
+        val scoped = o.optString(sessionKey(context, userId), "")
+        return scoped.takeIf { it.isNotBlank() } ?: o.optString(userId, "").takeIf { it.isNotBlank() }
+    }
 
     fun setSessionFor(context: Context, userId: String, sessionId: String) {
         val o = runCatching { JSONObject(prefs(context).getString(K_SESSIONS, "{}")) }.getOrDefault(JSONObject())
-        o.put(userId, sessionId)
+        o.put(sessionKey(context, userId), sessionId)
+        o.remove(userId)
         prefs(context).edit().putString(K_SESSIONS, o.toString()).apply()
     }
+
+    /**
+     * [WeChat v2] Replay guard: returns true the first time [messageId] is
+     * seen (and records it, newest first, at most [MAX_SEEN_IDS]), false for a
+     * duplicate delivered again after a reconnect / cursor replay. An empty id
+     * cannot be deduplicated and is treated as new.
+     */
+    fun markMessageSeenIfNew(context: Context, messageId: String): Boolean {
+        val id = messageId.trim()
+        if (id.isEmpty()) return true
+        val (next, isNew) = WeChatDedup.record(seenIds(context), id, MAX_SEEN_IDS)
+        if (!isNew) return false
+        prefs(context).edit().putString(K_SEEN_IDS, JSONArray(next).toString()).apply()
+        return true
+    }
+
+    private fun seenIds(context: Context): List<String> = runCatching {
+        val a = JSONArray(prefs(context).getString(K_SEEN_IDS, "[]"))
+        (0 until a.length()).mapNotNull { a.optString(it).takeIf(String::isNotBlank) }
+    }.getOrDefault(emptyList())
 
     fun clearSessions(context: Context) {
         prefs(context).edit().remove(K_SESSIONS).apply()
