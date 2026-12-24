@@ -23,4 +23,17 @@
     <string name="multi_agent_invalid">Sub agents must be 1 to 6 and the round cap must be 3 to 500.</string>
     <string name="multi_agent_spawn_confirm_question">Start a sub agent %1$s with this task: %2$s</string>
     <string name="multi_agent_spawn_confirm_impact">The sub agent runs its own model calls and tool loop right away. It costs a full model run and may read files, browse or run commands depending on the tools enabled.</string>
+    <string name="group_chat_topic">Topic</string>
+    <string name="group_chat_run_button">Trial run (calls model)</string>
+    <string name="group_chat_stop">Stop</string>
+    <string name="group_chat_running">Running…</string>
+    <string name="group_chat_run_confirm_title">Start group chat trial?</string>
+    <string name="group_chat_run_confirm_body">This creates one new chat session and asks the model once per speaker slot: %1$d scheduled turn(s), at most %2$d. It uses your current model and may cost tokens.</string>
+    <string name="group_chat_run_confirm">Start</string>
+    <string name="group_chat_cancel">Cancel</string>
+    <string name="group_chat_done">Finished: %1$d speech(es), %2$d turn(s) skipped by cap</string>
+    <string name="group_chat_stopped">Stopped by user</string>
+    <string name="group_chat_history_title">Trial history</string>
+    <string name="group_chat_history_footer">Kept locally (newest first, at most 80 lines); appears in the new chat session too.</string>
+    <string name="group_chat_history_clear">Clear history</string>
 </resources>

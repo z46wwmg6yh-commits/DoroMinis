@@ -2,17 +2,21 @@ package com.openminis.app.ui.settings
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +30,8 @@ import com.openminis.app.data.GroupChatPrefs
 import com.openminis.app.agent.MultiAgentPolicy
 import com.openminis.app.agent.jobs.SubAgentModelChoice
 import com.openminis.app.data.MultiAgentPrefs
+import com.openminis.app.agent.GroupChatRunner
+import kotlinx.coroutines.launch
 
 /**
  * [Doro fusion / Ultra multi-agent] Settings for the four fields that are
@@ -46,11 +52,11 @@ import com.openminis.app.data.MultiAgentPrefs
  * [Doro fusion / Ultra AI group chat] A fifth, SEPARATE section stores the AI
  * group chat settings (off by default): real members picked from the sub agent
  * roster above, a turn order, a round cap and a shuffle seed. It also runs an
- * explicit initiation gate and renders the local speaker preview. It is local
- * settings only: **execution is not wired** - no session is created, no prompt
- * is sent, no model is called, so the group chat is not available yet. The
- * group chat section shares nothing with the four dispatch fields above and
- * cannot change them.
+ * explicit initiation gate, renders the local speaker preview and offers an
+ * explicit, confirmed trial run (GroupChatRunner): one new chat session, one
+ * real model prompt per speaker slot, capped and cancellable. The group chat
+ * section shares nothing with the four dispatch fields above and cannot change
+ * them.
  */
 @Composable
 fun MultiAgentSettingsScreen(onBack: () -> Unit) {
@@ -77,6 +83,14 @@ fun MultiAgentSettingsScreen(onBack: () -> Unit) {
     var gcSeed by remember { mutableStateOf(storedGroupChat.seed.toString()) }
     var gcGate by remember { mutableStateOf<GroupChatPolicy.Gate?>(null) }
     var gcPlan by remember { mutableStateOf<List<GroupChatPolicy.SpeakerTurn>>(emptyList()) }
+    // [Doro fusion] Real group chat trial run state.
+    val gcScope = rememberCoroutineScope()
+    var gcTopic by remember { mutableStateOf("") }
+    var gcRunning by remember { mutableStateOf(false) }
+    var gcConfirm by remember { mutableStateOf(false) }
+    var gcSpeeches by remember { mutableStateOf<List<GroupChatRunner.Speech>>(emptyList()) }
+    var gcHistory by remember { mutableStateOf(GroupChatPrefs.loadHistory(context)) }
+    var gcRunJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var gcMessage by remember { mutableStateOf<String?>(null) }
 
     fun gcStrategyLabel(s: GroupChatPolicy.TurnStrategy): Int = when (s) {
@@ -422,9 +436,96 @@ fun MultiAgentSettingsScreen(onBack: () -> Unit) {
                                 modifier = Modifier.padding(top = 2.dp),
                             )
                         }
+                        // [Doro fusion] REAL trial run: user picks a topic, confirms,
+                        // and the plan turns become real model prompts in one new
+                        // session. Cancellable; capped at 12 turns.
+                        OutlinedTextField(
+                            value = gcTopic,
+                            onValueChange = { gcTopic = it.take(200) },
+                            label = { Text(stringResource(R.string.group_chat_topic)) },
+                            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                            enabled = !gcRunning,
+                        )
+                        Row(Modifier.padding(top = 8.dp)) {
+                            Button(
+                                enabled = !gcRunning && gcTopic.isNotBlank() && gcPlan.isNotEmpty(),
+                                onClick = { gcConfirm = true },
+                            ) { Text(stringResource(R.string.group_chat_run_button)) }
+                            if (gcRunning) {
+                                TextButton(onClick = { gcRunJob?.cancel(); gcRunning = false }) {
+                                    Text(stringResource(R.string.group_chat_stop))
+                                }
+                            }
+                        }
+                        if (gcRunning) Text(stringResource(R.string.group_chat_running), modifier = Modifier.padding(top = 4.dp))
+                        for (sp in gcSpeeches) {
+                            Text(
+                                "第${sp.round}轮 · ${sp.name}：${sp.text}",
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+
+    // ---- [Doro fusion] trial history (read-only, newest first) ----
+    if (gcHistory.isNotEmpty()) {
+        Spacer(modifier = Modifier.padding(top = 16.dp))
+        SettingsSection(
+            header = stringResource(R.string.group_chat_history_title),
+            footer = stringResource(R.string.group_chat_history_footer),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                for (h in gcHistory.take(20)) {
+                    Text("话题：${h.topic} · 第${h.round}轮 · ${h.name}：${h.text}", modifier = Modifier.padding(top = 4.dp))
+                }
+                TextButton(onClick = {
+                    GroupChatPrefs.clearHistory(context)
+                    gcHistory = emptyList()
+                }) { Text(stringResource(R.string.group_chat_history_clear)) }
+            }
+        }
+    }
+
+    if (gcConfirm) {
+        AlertDialog(
+            onDismissRequest = { gcConfirm = false },
+            title = { Text(stringResource(R.string.group_chat_run_confirm_title)) },
+            text = { Text(stringResource(R.string.group_chat_run_confirm_body, gcPlan.size, gcPlan.take(GroupChatRunner.MAX_TURNS).size)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    gcConfirm = false
+                    val cfg = gcConfig() ?: return@TextButton
+                    val names = roster.associate { it.id to it.displayName(context) }
+                    gcSpeeches = emptyList()
+                    gcRunning = true
+                    gcRunJob = gcScope.launch {
+                        try {
+                            val out = GroupChatRunner.run(
+                                context = context,
+                                config = cfg,
+                                knownMemberIds = roster.map { it.id },
+                                names = names,
+                                topic = gcTopic,
+                            )
+                            gcSpeeches = out.speeches
+                            gcMessage = if (out.ok) {
+                                context.getString(R.string.group_chat_done, out.speeches.size, out.skippedTurns)
+                            } else out.message
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            gcMessage = context.getString(R.string.group_chat_stopped)
+                        } finally {
+                            gcRunning = false
+                            gcHistory = GroupChatPrefs.loadHistory(context)
+                        }
+                    }
+                }) { Text(stringResource(R.string.group_chat_run_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { gcConfirm = false }) { Text(stringResource(R.string.group_chat_cancel)) }
+            },
+        )
     }
 }

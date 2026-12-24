@@ -23,4 +23,17 @@
     <string name="multi_agent_invalid">并发数需为 1 到 6，轮数上限需为 3 到 500。</string>
     <string name="multi_agent_spawn_confirm_question">要启动子代理 %1$s，任务：%2$s</string>
     <string name="multi_agent_spawn_confirm_impact">子代理会立刻开始自己的模型调用与工具循环：会花掉一次完整模型运行，并且可能读写文件、浏览网页或执行命令（取决于已开启的工具）。</string>
+    <string name="group_chat_topic">群聊话题</string>
+    <string name="group_chat_run_button">试跑（会调用模型）</string>
+    <string name="group_chat_stop">停止</string>
+    <string name="group_chat_running">试跑中…</string>
+    <string name="group_chat_run_confirm_title">开始群聊试跑？</string>
+    <string name="group_chat_run_confirm_body">会新建一个会话，并按发言顺序逐个让模型以成员身份发言：计划 %1$d 个发言位，最多执行 %2$d 个。用的是你当前默认模型，可能产生费用。</string>
+    <string name="group_chat_run_confirm">开始</string>
+    <string name="group_chat_cancel">取消</string>
+    <string name="group_chat_done">完成：%1$d 段发言，%2$d 个发言位因上限跳过</string>
+    <string name="group_chat_stopped">已停止</string>
+    <string name="group_chat_history_title">试跑记录</string>
+    <string name="group_chat_history_footer">只存本机（最新在前，最多 80 行）；同一段内容也在新建的会话里。</string>
+    <string name="group_chat_history_clear">清空记录</string>
 </resources>
