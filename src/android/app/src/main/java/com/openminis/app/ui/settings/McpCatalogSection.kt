@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +51,7 @@ fun McpCatalogSection(servers: List<MCPRepository.MCPServerConfig>) {
     var note by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
+    // [Doro fusion] Re-read the local catalog file from disk (no network).
     val referenced = remember(servers) { servers.mapTo(HashSet()) { it.id } }
     val orphans = catalogs.keys.filter { it !in referenced }
 
@@ -57,6 +59,13 @@ fun McpCatalogSection(servers: List<MCPRepository.MCPServerConfig>) {
         header = stringResource(R.string.mcp_catalog_section),
         footer = stringResource(R.string.mcp_catalog_footer),
     ) {
+        TextButton(onClick = {
+            catalogs = store.load()
+            note = context.getString(R.string.mcp_catalog_refreshed)
+            error = null
+        }, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+            Text(stringResource(R.string.mcp_catalog_refresh))
+        }
         note?.let { text ->
             Text(
                 text,

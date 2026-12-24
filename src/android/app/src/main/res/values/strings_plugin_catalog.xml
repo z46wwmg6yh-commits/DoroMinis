@@ -11,4 +11,6 @@
     <string name="plugin_catalog_network_tag">uses network</string>
     <string name="plugin_catalog_local_tag">stays local</string>
     <string name="plugin_catalog_footer">Read-only reference list shipped inside the app. Nothing here downloads a registry, installs a plugin, runs a command or registers an MCP server; a preset marked “uses network” would send data off the device if you ever set it up by hand. Configuring real MCP servers stays on the existing MCP settings page.</string>
+    <string name="plugin_catalog_all">All</string>
+    <string name="plugin_catalog_copy">Copy summary</string>
 </resources>

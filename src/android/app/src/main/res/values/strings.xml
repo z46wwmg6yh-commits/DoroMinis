@@ -2786,4 +2786,8 @@
     <string name="appearance_show_round_title">Show turn number under replies</string>
     <string name="agent_tools_screen">Screen automation (experimental)</string>
     <string name="agent_tools_screen_footer">Lets the agent read the screen and tap/type/swipe through the accessibility service (ui_read / ui_action). Off by default; structured device tools remain the preferred path. Respects Settings → Permissions → accessibility app policy.</string>
+    <string name="drawer_sort_recent">Sorted: recent</string>
+    <string name="drawer_sort_name">Sorted: name</string>
+    <string name="drawer_sort_switch_to_name">By name</string>
+    <string name="drawer_sort_switch_to_recent">By recent</string>
 </resources>

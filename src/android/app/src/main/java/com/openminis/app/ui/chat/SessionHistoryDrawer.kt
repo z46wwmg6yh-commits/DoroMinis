@@ -73,7 +73,12 @@ fun SessionHistoryDrawer(
 ) {
     BackHandler(enabled = isOpen, onBack = onClose)
     var selectedProjectId by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
-    val visibleSessions = filterSessionDrawerItems(sessions, query, selectedProjectId)
+    // [Doro fusion] Sort order toggle: recent first (default) or name A→Z.
+    var sortByName by remember { mutableStateOf(false) }
+    val filteredSessions = filterSessionDrawerItems(sessions, query, selectedProjectId)
+    val visibleSessions = if (sortByName) {
+        filteredSessions.sortedWith(compareBy(java.text.Collator.getInstance()) { it.title.orEmpty() })
+    } else filteredSessions
     val newChatLabel = stringResource(R.string.new_chat)
 
     ModalDrawerSheet(modifier = modifier) {
@@ -123,6 +128,21 @@ fun SessionHistoryDrawer(
                             modifier = Modifier.padding(end = 6.dp),
                         )
                     }
+                }
+            }
+            // [Doro fusion] Sort toggle row (recent / name).
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(if (sortByName) R.string.drawer_sort_name else R.string.drawer_sort_recent),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { sortByName = !sortByName }) {
+                    Text(stringResource(if (sortByName) R.string.drawer_sort_switch_to_recent else R.string.drawer_sort_switch_to_name))
                 }
             }
             HorizontalDivider()

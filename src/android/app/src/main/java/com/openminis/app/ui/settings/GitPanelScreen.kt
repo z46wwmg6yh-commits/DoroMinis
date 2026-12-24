@@ -78,16 +78,22 @@ fun GitPanelScreen(onBack: () -> Unit) {
                 } else {
                     for (repo in repos) {
                         val active = repo.name == selected
-                        TextButton(
-                            enabled = !busy,
-                            onClick = {
-                                selected = repo.name
-                                summary = null
-                                output = null
-                                run(GitPanelPolicy.ReadOnlyCommand.STATUS)
-                            },
-                        ) {
-                            Text((if (active) "● " else "○ ") + repo.name.take(8))
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            TextButton(
+                                enabled = !busy,
+                                onClick = {
+                                    selected = repo.name
+                                    summary = null
+                                    output = null
+                                    run(GitPanelPolicy.ReadOnlyCommand.STATUS)
+                                },
+                            ) {
+                                Text((if (active) "● " else "○ ") + repo.name.take(8))
+                            }
+                            // [Doro fusion] Copy this repo's workspace path.
+                            TextButton(onClick = { clipboard.setText(AnnotatedString(repo.path)) }) {
+                                Text(stringResource(R.string.git_panel_copy_path))
+                            }
                         }
                     }
                 }

@@ -17,4 +17,5 @@
     <string name="git_panel_loading">读取中…</string>
     <string name="git_panel_read_footer">这里每个动作都是只读 git 命令，走沙箱 git（15 秒上限、输出有截断）。暂存、提交、推送、拉取、切分支和改写历史在本版本里刻意没有实现。沙箱若没有 git，会原样显示错误，不做假成功。命令输出只留在当前页面，不会发给模型。</string>
     <string name="git_panel_copy_output">复制结果</string>
+    <string name="git_panel_copy_path">复制路径</string>
 </resources>

@@ -6,7 +6,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.openminis.app.data.db.AppDatabase
 import com.openminis.app.ui.settings.SettingsScaffold
@@ -22,6 +24,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun WorkflowRunScreen(runId: String, onBack: () -> Unit) {
     val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     val runtime = remember { ManualWorkflowRuntime(AppDatabase.getInstance(context)) }
     val scope = rememberCoroutineScope()
     var snapshot by remember(runId) { mutableStateOf<ManualWorkflowRuntime.Snapshot?>(null) }
@@ -71,6 +74,10 @@ fun WorkflowRunScreen(runId: String, onBack: () -> Unit) {
                             Text("执行：${attempt?.state ?: "PENDING"}   验收：${results.lastOrNull()?.verdict ?: "NOT_RUN"}",
                                 style = MaterialTheme.typography.labelMedium)
                             Text(runtime.renderedQuery(s, step))
+                            // [Doro fusion] Copy this step's rendered prompt.
+                            TextButton(onClick = {
+                                clipboard.setText(AnnotatedString(runtime.renderedQuery(s, step)))
+                            }) { Text("复制本步骤提示词") }
                             results.forEach { result -> Text(result.detail ?: "人工验收记录", style = MaterialTheme.typography.bodySmall) }
                             if (index == s.currentIndex && ManualWorkflowPolicy.canBegin(s.run.state, attempt?.state)) {
                                 Button(enabled = !busy, onClick = { action(ManualWorkflowRuntime.Action.BEGIN) }) { Text("手动开始此步骤") }

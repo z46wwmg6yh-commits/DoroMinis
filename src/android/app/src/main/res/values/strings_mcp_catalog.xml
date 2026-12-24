@@ -24,4 +24,6 @@
     <string name="mcp_catalog_err_json">The pasted text is not a valid JSON object.</string>
     <string name="mcp_catalog_err_entries">No usable resource or prompt metadata was found.</string>
     <string name="mcp_catalog_err_write">Could not write the local catalog file. Nothing else was changed.</string>
+    <string name="mcp_catalog_refresh">Refresh</string>
+    <string name="mcp_catalog_refreshed">Reloaded from local file</string>
 </resources>

@@ -24,4 +24,6 @@
     <string name="mcp_catalog_err_json">粘贴内容不是合法的 JSON 对象。</string>
     <string name="mcp_catalog_err_entries">没有解析到可用的资源或 prompt 元数据。</string>
     <string name="mcp_catalog_err_write">本地目录文件写入失败，其他内容未被改动。</string>
+    <string name="mcp_catalog_refresh">刷新</string>
+    <string name="mcp_catalog_refreshed">已从本地文件重新读取</string>
 </resources>
