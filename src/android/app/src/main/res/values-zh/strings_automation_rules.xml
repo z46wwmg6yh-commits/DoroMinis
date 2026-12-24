@@ -49,4 +49,9 @@
     <string name="automation_rules_err_generic">这条规则不合法，没有保存。</string>
     <string name="automation_rules_disable_all">全部停用规则</string>
     <string name="automation_rules_duplicate">复制</string>
+    <string name="automation_rules_export">导出到剪贴板</string>
+    <string name="automation_rules_import">从剪贴板导入</string>
+    <string name="automation_rules_exported">已复制 %1$d 条规则</string>
+    <string name="automation_rules_imported">已导入 %1$d 条，跳过 %2$d 条</string>
+    <string name="automation_rules_export_empty">没有可导出的规则</string>
 </resources>

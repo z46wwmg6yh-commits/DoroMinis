@@ -16,4 +16,6 @@
     <string name="goal_plan_clear_all_confirm">再点一次确认清除全部目标记录</string>
     <string name="goal_plan_footer">目标记录只存在本机配置里：不新增数据库表、不注册后台任务、不发起任何网络请求。这一页不能执行也不能验证任何步骤，应用也不会自己继续跑会话。</string>
     <string name="goal_plan_copy">复制计划文本</string>
+    <string name="goal_plan_delete">删除此计划</string>
+    <string name="goal_plan_delete_confirm">确认删除？</string>
 </resources>

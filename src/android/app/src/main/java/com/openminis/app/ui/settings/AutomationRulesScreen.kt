@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -19,7 +20,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.openminis.app.R
@@ -52,6 +55,7 @@ import kotlinx.coroutines.launch
 fun AutomationRulesScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val clipboard = LocalClipboardManager.current
     var simHistory by remember { mutableStateOf(AutomationSimHistoryStore.load(context)) }
     fun simStamp(ms: Long): String = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date(ms))
     var rules by remember { mutableStateOf(AutomationRuleStore.load(context)) }
@@ -65,6 +69,8 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
     var confirmRunner by remember { mutableStateOf(false) }
     var runLog by remember { mutableStateOf(AutomationExecutionStore.loadLog(context)) }
     var error by remember { mutableStateOf<String?>(null) }
+    // [Doro fusion] Clipboard export/import result note.
+    var transferNote by remember { mutableStateOf<String?>(null) }
     var saved by remember { mutableStateOf(false) }
     var editingId by remember { mutableStateOf<String?>(null) }
     var pendingDelete by remember { mutableStateOf<String?>(null) }
@@ -212,6 +218,46 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
                 Text(stringResource(R.string.automation_rules_count, AutomationRulePolicy.summary(rules)))
                 if (rules.isEmpty()) {
                     Text(stringResource(R.string.automation_rules_empty), modifier = Modifier.padding(top = 8.dp))
+                }
+                // [Doro fusion] Export / import rules as JSON text via clipboard
+                // (imported copies always arrive disabled and still validated).
+                Row(Modifier.padding(bottom = 4.dp)) {
+                    OutlinedButton(
+                        modifier = Modifier.padding(end = 8.dp),
+                        onClick = {
+                            transferNote = if (rules.isEmpty()) {
+                                context.getString(R.string.automation_rules_export_empty)
+                            } else {
+                                clipboard.setText(AnnotatedString(AutomationRuleTransfer.encode(rules)))
+                                context.getString(R.string.automation_rules_exported, rules.size)
+                            }
+                        },
+                    ) { Text(stringResource(R.string.automation_rules_export)) }
+                    OutlinedButton(
+                        onClick = {
+                            val raw = clipboard.getText()?.text
+                            val (drafts, skipped) = AutomationRuleTransfer.decode(raw)
+                            var current = rules
+                            var added = 0
+                            var rejected = skipped
+                            for (d in drafts) {
+                                val out = AutomationRuleStore.add(
+                                    context, d.name, d.trigger, d.param, d.actionNote,
+                                    actionType = d.actionType,
+                                )
+                                if (out.ok) { current = out.rules; added++ } else rejected++
+                            }
+                            if (added > 0) {
+                                rules = current
+                                error = null
+                                AutomationRuntime.onRulesChanged(context)
+                            }
+                            transferNote = context.getString(R.string.automation_rules_imported, added, rejected)
+                        },
+                    ) { Text(stringResource(R.string.automation_rules_import)) }
+                }
+                transferNote?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall)
                 }
                 // [Doro fusion] One-tap: switch every enabled rule off.
                 if (rules.any { it.enabled }) {

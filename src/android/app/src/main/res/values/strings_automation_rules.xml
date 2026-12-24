@@ -49,4 +49,9 @@
     <string name="automation_rules_err_generic">This rule is not valid and was not saved.</string>
     <string name="automation_rules_disable_all">Disable all rules</string>
     <string name="automation_rules_duplicate">Duplicate</string>
+    <string name="automation_rules_export">Export to clipboard</string>
+    <string name="automation_rules_import">Import from clipboard</string>
+    <string name="automation_rules_exported">Copied %1$d rule(s)</string>
+    <string name="automation_rules_imported">Imported %1$d, skipped %2$d</string>
+    <string name="automation_rules_export_empty">No rules to export</string>
 </resources>

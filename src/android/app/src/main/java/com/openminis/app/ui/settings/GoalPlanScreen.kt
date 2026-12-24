@@ -42,6 +42,8 @@ fun GoalPlanScreen(onBack: () -> Unit) {
     var toolEnabled by remember { mutableStateOf(AgentToolSwitch.GOAL.isEnabled(context)) }
     var plans by remember { mutableStateOf(GoalPlanStore.loadAll(context)) }
     var pendingClearAll by remember { mutableStateOf(false) }
+    // [Doro fusion] Two-step delete of one plan.
+    var pendingDeleteId by remember { mutableStateOf<String?>(null) }
     val fmt = remember { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()) }
     val clipboard = LocalClipboardManager.current
 
@@ -104,6 +106,24 @@ fun GoalPlanScreen(onBack: () -> Unit) {
                             }
                             clipboard.setText(AnnotatedString(sb.toString()))
                         }) { Text(stringResource(R.string.goal_plan_copy)) }
+                        Row {
+                            TextButton(onClick = {
+                                if (pendingDeleteId == plan.sessionId) {
+                                    GoalPlanStore.clear(context, plan.sessionId)
+                                    plans = GoalPlanStore.loadAll(context)
+                                    pendingDeleteId = null
+                                } else {
+                                    pendingDeleteId = plan.sessionId
+                                }
+                            }) {
+                                Text(
+                                    stringResource(
+                                        if (pendingDeleteId == plan.sessionId) R.string.goal_plan_delete_confirm
+                                        else R.string.goal_plan_delete,
+                                    ),
+                                )
+                            }
+                        }
                     }
                 }
                 if (plans.isNotEmpty()) {

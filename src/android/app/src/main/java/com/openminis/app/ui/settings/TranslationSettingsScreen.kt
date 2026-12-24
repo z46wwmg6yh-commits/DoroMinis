@@ -1,9 +1,11 @@
 package com.openminis.app.ui.settings
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,6 +62,19 @@ fun TranslationSettingsScreen(onBack: () -> Unit) {
         }
         SettingsSection(header = stringResource(R.string.translation_language)) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                // [Doro fusion] Quick target-language chips (applied + saved on tap).
+                Row(Modifier.padding(bottom = 4.dp)) {
+                    for (chip in listOf("English", "日本語", "한국어", "繁體中文")) {
+                        OutlinedButton(
+                            modifier = Modifier.padding(end = 6.dp),
+                            onClick = {
+                                lang = chip
+                                TranslationPrefs.setLang(context, chip)
+                                saved = true
+                            },
+                        ) { Text(chip) }
+                    }
+                }
                 OutlinedTextField(value = lang, onValueChange = { lang = it; saved = false },
                     modifier = Modifier.fillMaxWidth(), singleLine = true,
                     label = { Text(stringResource(R.string.translation_language)) })
