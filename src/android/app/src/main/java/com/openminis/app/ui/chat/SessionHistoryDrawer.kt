@@ -106,13 +106,21 @@ fun SessionHistoryDrawer(
                     )
                 }
             }
-            OutlinedTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                label = { Text(stringResource(R.string.search_chats_placeholder)) },
-                singleLine = true,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    modifier = Modifier.weight(1f),
+                    label = { Text(stringResource(R.string.search_chats_placeholder)) },
+                    singleLine = true,
+                )
+                // [Doro fusion] One-tap clear of the search box.
+                if (query.isNotEmpty()) {
+                    TextButton(onClick = { onQueryChange("") }) {
+                        Text(stringResource(R.string.search_clear))
+                    }
+                }
+            }
             if (projects.isNotEmpty()) {
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())

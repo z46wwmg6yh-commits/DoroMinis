@@ -10,6 +10,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,6 +22,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.openminis.app.R
 import com.openminis.app.i18n.TranslationPrefs
+import com.openminis.app.i18n.TranslationPolicy
+import com.openminis.app.ui.quota.rememberProviderRepository
 
 /** [Ultra fusion] Translation settings: enable optional tool + target language. */
 @Composable
@@ -31,6 +34,14 @@ fun TranslationSettingsScreen(onBack: () -> Unit) {
     var lang by remember { mutableStateOf(TranslationPrefs.lang(context)) }
     var saved by remember { mutableStateOf(false) }
     var showPad by rememberSaveable { mutableStateOf(false) }
+    // [Doro fusion] Show which model is currently picked for translation.
+    val repo = rememberProviderRepository()
+    val cfg = repo?.config?.collectAsState()?.value
+    val chosenId = TranslationPrefs.entryId(context)
+    val chosen = remember(cfg, chosenId) {
+        if (cfg == null || chosenId == null) null
+        else TranslationPolicy.usableEntries(cfg.modelEntries, cfg.instances).find { it.id == chosenId }
+    }
     if (showPad) {
         TranslateScreen(onBack = { showPad = false })
         return
@@ -61,6 +72,11 @@ fun TranslationSettingsScreen(onBack: () -> Unit) {
                 Button(onClick = { showPad = true }) {
                     Text(stringResource(R.string.translate_pad_title))
                 }
+                Text(
+                    text = if (chosen != null) stringResource(R.string.translation_current_model, chosen.baseModel.displayName)
+                    else stringResource(R.string.translation_no_model),
+                    modifier = Modifier.padding(top = 6.dp),
+                )
                 // [Doro fusion] Forget the picked translation model (explicit).
                 var hasEntry by remember { mutableStateOf(TranslationPrefs.entryId(context) != null) }
                 if (hasEntry) {

@@ -65,6 +65,18 @@ fun ClientHeaderCompatScreen(onBack: () -> Unit) {
         }
         SettingsSection {
             Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                // [Doro fusion] Read-only summary of the saved mode.
+                Text(
+                    stringResource(
+                        R.string.client_compat_effective,
+                        when (ClientHeaderCompat.mode(context)) {
+                            ClientHeaderCompat.Mode.OFF -> context.getString(R.string.client_compat_off)
+                            ClientHeaderCompat.Mode.DORO -> context.getString(R.string.client_compat_doro)
+                            else -> ClientHeaderCompat.customUserAgent(context).take(60)
+                        },
+                    ),
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
                 Button(onClick = {
                     if (mode == ClientHeaderCompat.Mode.CUSTOM &&
                         !ClientHeaderCompat.setCustomUserAgent(context, custom)) {

@@ -18,4 +18,6 @@
     <string name="message_translate_result_label">Translation (%1$s)</string>
     <string name="translate_pad_copy">Copy translation</string>
     <string name="translation_clear_model">Clear chosen translation model</string>
+    <string name="translation_current_model">Translation model: %1$s</string>
+    <string name="translation_no_model">No translation model chosen yet</string>
 </resources>

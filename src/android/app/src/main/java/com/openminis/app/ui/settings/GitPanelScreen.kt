@@ -108,7 +108,15 @@ fun GitPanelScreen(onBack: () -> Unit) {
                 if (selected == null) {
                     Text(stringResource(R.string.git_panel_pick_repo))
                 } else {
-                    summary?.let { Text(it, modifier = Modifier.padding(bottom = 8.dp)) }
+                    summary?.let { sum ->
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Text(sum, modifier = Modifier.weight(1f).padding(bottom = 8.dp))
+                            // [Doro fusion] Copy the parsed status summary.
+                            TextButton(onClick = { clipboard.setText(AnnotatedString(sum)) }) {
+                                Text(stringResource(R.string.git_panel_copy_summary))
+                            }
+                        }
+                    }
                     Row {
                         Button(enabled = !busy, onClick = { run(GitPanelPolicy.ReadOnlyCommand.STATUS) }) {
                             Text(stringResource(R.string.git_panel_status))

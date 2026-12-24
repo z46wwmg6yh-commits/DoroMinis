@@ -2587,4 +2587,5 @@
     <string name="drawer_sort_name">排序：名称</string>
     <string name="drawer_sort_switch_to_name">按名称</string>
     <string name="drawer_sort_switch_to_recent">按最近</string>
+    <string name="search_clear">清空</string>
 </resources>
