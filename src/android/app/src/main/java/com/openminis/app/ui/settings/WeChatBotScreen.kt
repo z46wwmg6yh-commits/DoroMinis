@@ -28,6 +28,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,8 +44,12 @@ import com.openminis.app.R
 import com.openminis.app.data.model.ProviderConfig
 import com.openminis.app.i18n.TranslationPolicy
 import com.openminis.app.ui.quota.rememberProviderRepository
+import io.github.nanomuse.wechat.IlinkClient
 import io.github.nanomuse.wechat.WeChatBinder
 import io.github.nanomuse.wechat.WeChatBot
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 
@@ -74,6 +79,10 @@ fun WeChatBotScreen(onBack: () -> Unit) {
     }
     var replyEntryId by remember { mutableStateOf(WeChatBot.replyEntryId(context)) }
     var choosingModel by remember { mutableStateOf(false) }
+    // [WeChat v2.1] Undelivered replies queue (manual retry / discard).
+    var failedOut by remember { mutableStateOf(WeChatBot.failedOut(context)) }
+    var failedNote by remember { mutableStateOf<String?>(null) }
+    val uiScope = rememberCoroutineScope()
 
     val binder = remember { WeChatBinder(context) }
     val bindState by binder.state.collectAsState()
@@ -309,6 +318,62 @@ fun WeChatBotScreen(onBack: () -> Unit) {
                         TextButton(onClick = { WeChatBot.clearLog(context) }) {
                             Text(stringResource(R.string.wechat_bot_recent_clear))
                         }
+                    }
+                }
+            }
+
+            if (failedOut.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(16.dp))
+                SettingsSection(
+                    header = stringResource(R.string.wechat_bot_failed_title),
+                    footer = stringResource(R.string.wechat_bot_failed_footer),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        for (f in failedOut) {
+                            Text(
+                                text = "[${f.who.filter { it.isLetterOrDigit() }.take(6)}] ${f.text}",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(onClick = {
+                                    failedNote = null
+                                    uiScope.launch {
+                                        val token = WeChatBot.token(context)
+                                        val ct = WeChatBot.contextToken(context, f.who).orEmpty()
+                                        if (token == null || ct.isBlank()) {
+                                            failedNote = context.getString(R.string.wechat_bot_failed_no_token)
+                                            return@launch
+                                        }
+                                        val ok = withContext(Dispatchers.IO) {
+                                            runCatching {
+                                                IlinkClient(WeChatBot.baseUrl(context), token)
+                                                    .sendTextChunked(f.who, ct, f.text).ok
+                                            }.getOrDefault(false)
+                                        }
+                                        if (ok) {
+                                            WeChatBot.log(context, "out", f.who, f.text)
+                                            failedOut = WeChatBot.removeFailedOut(context, f.at, f.who, f.text)
+                                        } else {
+                                            failedNote = context.getString(R.string.wechat_bot_failed_retry_failed)
+                                        }
+                                    }
+                                }) { Text(stringResource(R.string.wechat_bot_failed_retry)) }
+                                TextButton(onClick = {
+                                    failedOut = WeChatBot.removeFailedOut(context, f.at, f.who, f.text)
+                                }) { Text(stringResource(R.string.wechat_bot_failed_discard)) }
+                            }
+                        }
+                        failedNote?.let {
+                            Text(
+                                it,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        TextButton(onClick = {
+                            WeChatBot.clearFailedOut(context)
+                            failedOut = emptyList()
+                        }) { Text(stringResource(R.string.wechat_bot_failed_clear)) }
                     }
                 }
             }

@@ -42,7 +42,7 @@ class WeChatBotService : Service() {
     // any older pending one for that peer and cancels its in-flight reply
     // (stopping the headless generation too); up to three peers are answered
     // at the same time, the rest wait for a slot.
-    private data class Pending(val client: IlinkClient, val msg: IlinkClient.InboundMsg)
+    private data class Pending(val client: IlinkClient, val msgs: List<IlinkClient.InboundMsg>)
     private val pending = ConcurrentHashMap<String, Pending>()
     private val peerJobs = ConcurrentHashMap<String, Job>()
     private val replySlots = Semaphore(3)
@@ -153,7 +153,13 @@ class WeChatBotService : Service() {
             return
         }
         val peer = m.fromUserId
-        pending[peer] = Pending(client, m)
+        // [WeChat v2.1] Rapid messages from the same peer are MERGED (newest
+        // last, at most 6) and answered once — mirroring the mature plugin's
+        // "coalesce pending messages per user" behaviour. A message arriving
+        // while an older reply is still generating cancels it and the new
+        // worker answers the merged text.
+        val merged = ((pending[peer]?.msgs ?: emptyList()) + m).takeLast(6)
+        pending[peer] = Pending(client, merged)
         val previous = peerJobs[peer]
         if (previous != null && previous.isActive) {
             // A newer message from the same peer wins: cancel the old reply
@@ -171,7 +177,7 @@ class WeChatBotService : Service() {
         replySlots.withPermit {
             val item = pending[peer] ?: return@withPermit
             try {
-                handleMessage(item.client, item.msg)
+                handleMessages(item.client, item.msgs)
             } catch (e: CancellationException) {
                 // Superseded by a newer message or the service is stopping:
                 // stop the in-flight generation for this peer's session.
@@ -195,33 +201,46 @@ class WeChatBotService : Service() {
         }.onFailure { AppLogger.warning(TAG, "stopGeneration failed: ${it.javaClass.simpleName}") }
     }
 
-    private suspend fun handleMessage(client: IlinkClient, m: IlinkClient.InboundMsg) {
-        val text = m.text.trim()
-        val quote = m.quoteText.trim()
-        if (m.contextToken.isNotBlank()) WeChatBot.setContextToken(this, m.fromUserId, m.contextToken)
+    /**
+     * Handle one merged batch of inbound messages from the same peer: answer
+     * once, in order. Replies that still cannot be delivered after retries
+     * are queued locally (WeChatBot.failedOut) for the settings page to retry.
+     */
+    private suspend fun handleMessages(client: IlinkClient, msgs: List<IlinkClient.InboundMsg>) {
+        if (msgs.isEmpty()) return
+        val last = msgs.last()
+        val peer = last.fromUserId
+        val text = msgs.map { it.text.trim() }.filter { it.isNotEmpty() }.joinToString("\n")
+        val quotes = msgs.mapNotNull { it.quoteText.trim().takeIf { q -> q.isNotEmpty() } }
+        val quote = quotes.distinct().joinToString("\n")
+        for (m in msgs) {
+            if (m.contextToken.isNotBlank()) WeChatBot.setContextToken(this, m.fromUserId, m.contextToken)
+            WeChatBot.log(this, "in", m.fromUserId, if (m.text.isNotBlank()) m.text.trim() else "[${m.kind}]")
+        }
 
-        // [WeChat v2] Inbound image: download + AES-ECB decrypt to a local file
-        // and hand it to the chat as an image attachment. Other media types
-        // get an honest notice (voice transcripts already arrive as text).
+        // [WeChat v2] Inbound images: download + AES-ECB decrypt to local files
+        // and hand them to the chat as image attachments (one per image item).
         val attachments = mutableListOf<com.openminis.app.ui.chat.InputAttachment>()
-        if (m.kind == "image" && m.media != null) {
-            val att = runCatching { fetchImageAttachment(client, m) }.getOrNull()
-            if (att != null) {
-                attachments.add(att)
-            } else if (text.isEmpty()) {
-                replyNotice(client, m, "收到图片啦，但图片没下下来（网络或解密失败），稍后再发一次试试 🍊")
-                return
+        var imageFailed = false
+        for (m in msgs) {
+            if (m.kind == "image" && m.media != null) {
+                val att = runCatching { fetchImageAttachment(client, m) }.getOrNull()
+                if (att != null) attachments.add(att) else imageFailed = true
             }
         }
         if (text.isEmpty() && attachments.isEmpty()) {
-            val notice = when (m.kind) {
+            if (imageFailed) {
+                replyNotice(client, last, "收到图片啦，但图片没下下来（网络或解密失败），稍后再发一次试试 🍊")
+                return
+            }
+            val notice = when (last.kind) {
                 "voice", "voice_media" -> "收到语音啦，但这条没转出文字，本姑娘还听不了原始语音… 发文字吧 🍊"
-                "file" -> "收到文件" + (m.media?.fileName?.takeIf { it.isNotBlank() }?.let { "「$it」" } ?: "") +
+                "file" -> "收到文件" + (last.media?.fileName?.takeIf { it.isNotBlank() }?.let { "「$it」" } ?: "") +
                     "啦，暂时还不支持自动读取文件内容。"
                 "video" -> "收到视频啦，暂时还不支持自动看视频…"
                 else -> "本姑娘现在还只看得懂文字和图片消息 🍊"
             }
-            replyNotice(client, m, notice)
+            replyNotice(client, last, notice)
             return
         }
         // [WeChat v2] Quoted/referenced text is folded in front of the user's
@@ -229,34 +248,52 @@ class WeChatBotService : Service() {
         val promptText = when {
             quote.isNotBlank() && text.isNotEmpty() -> "[引用]\n$quote\n\n$text"
             quote.isNotBlank() -> "[引用]\n$quote\n\n" +
-                (if (attachments.isNotEmpty()) "用户发来一张图片，请查看并回复。" else "（对方引用了上面这条消息）")
+                (if (attachments.isNotEmpty()) "用户发来图片，请查看并回复。" else "（对方引用了上面这条消息）")
             text.isNotEmpty() -> text
-            else -> "用户发来一张图片，请查看并回复。"
+            else -> "用户发来图片，请查看并回复。"
         }
-        WeChatBot.log(this, "in", m.fromUserId, if (text.isNotEmpty()) text else "[${m.kind}]")
         WeChatBot.setStatus("replying", promptText.take(40))
 
         var ticket: String? = null
-        runCatching { ticket = client.getTypingTicket(m.fromUserId, m.contextToken) }
-        runCatching { ticket?.let { client.sendTyping(m.fromUserId, it, true) } }
+        runCatching { ticket = client.getTypingTicket(peer, last.contextToken) }
+        runCatching { ticket?.let { client.sendTyping(peer, it, true) } }
 
-        val reply = WeChatReplyRunner.reply(this, m.fromUserId, promptText, attachments)
-        runCatching { ticket?.let { client.sendTyping(m.fromUserId, it, false) } }
+        val reply = WeChatReplyRunner.reply(this, peer, promptText, attachments)
+        runCatching { ticket?.let { client.sendTyping(peer, it, false) } }
 
         val out = reply?.takeIf { it.isNotBlank() } ?: "（本姑娘这会儿没想出来… 稍后再发一次试试）"
-        val ct = m.contextToken.ifBlank { WeChatBot.contextToken(this, m.fromUserId).orEmpty() }
-        if (ct.isBlank()) {
-            AppLogger.warning(TAG, "no context_token for peer — cannot send")
-            return
-        }
-        val res = client.sendTextChunked(m.fromUserId, ct, out)
-        if (res.ok) {
-            WeChatBot.log(this, "out", m.fromUserId, out)
-        } else {
-            AppLogger.warning(TAG, "sendmessage failed ret=${res.ret}")
-            WeChatBot.setStatus("send_failed", "ret=${res.ret}")
-        }
+        sendReplyWithRetry(client, last, out)
         WeChatBot.setStatus("polling")
+    }
+
+    /**
+     * [WeChat v2.1] Send one reply with two automatic retries (1s, 3s). If it
+     * still fails (or there is no context token) the text is stored in the
+     * local "undelivered" queue so the settings page can retry it later.
+     */
+    private suspend fun sendReplyWithRetry(client: IlinkClient, m: IlinkClient.InboundMsg, out: String): Boolean {
+        val peer = m.fromUserId
+        val ct = m.contextToken.ifBlank { WeChatBot.contextToken(this, peer).orEmpty() }
+        if (ct.isBlank()) {
+            AppLogger.warning(TAG, "no context_token for peer — reply queued as undelivered")
+            WeChatBot.addFailedOut(this, peer, out)
+            return false
+        }
+        var res = client.sendTextChunked(peer, ct, out)
+        var attempt = 1
+        while (!res.ok && attempt <= 2) {
+            delay(if (attempt == 1) 1_000L else 3_000L)
+            attempt += 1
+            res = client.sendTextChunked(peer, ct, out)
+        }
+        if (res.ok) {
+            WeChatBot.log(this, "out", peer, out)
+            return true
+        }
+        AppLogger.warning(TAG, "sendmessage failed after retries ret=${res.ret}")
+        WeChatBot.setStatus("send_failed", "ret=${res.ret}")
+        WeChatBot.addFailedOut(this, peer, out)
+        return false
     }
 
     /** Send a short fixed notice for a message we cannot turn into a prompt. */

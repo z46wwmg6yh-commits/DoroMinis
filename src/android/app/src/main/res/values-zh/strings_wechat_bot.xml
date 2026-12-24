@@ -55,4 +55,11 @@
     <string name="wechat_bot_reply_model_choose">选择回复模型</string>
     <string name="wechat_bot_reply_model_clear">改回默认</string>
     <string name="wechat_bot_reply_model_empty">没有可用的文本模型，请先添加提供商与模型。</string>
+    <string name="wechat_bot_failed_title">未送达的回复</string>
+    <string name="wechat_bot_failed_footer">自动重试后仍发送失败的回复，最新在前，最多 20 条，只存本机。重试会用该用户最新的 context token 再发一次（可能重复已送达的部分）；忽略会删掉这一条。</string>
+    <string name="wechat_bot_failed_retry">重试</string>
+    <string name="wechat_bot_failed_discard">忽略</string>
+    <string name="wechat_bot_failed_clear">全部清除</string>
+    <string name="wechat_bot_failed_no_token">没有保存的 context token——等对方再发条消息后再重试。</string>
+    <string name="wechat_bot_failed_retry_failed">重试失败，仍保留在列表里。</string>
 </resources>

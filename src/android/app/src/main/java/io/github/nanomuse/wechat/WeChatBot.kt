@@ -48,6 +48,9 @@ object WeChatBot {
     /** One line of the local transcript ring (kept on device only). */
     data class Entry(val at: Long, val dir: String, val who: String, val text: String)
 
+    /** [WeChat v2] A reply that could not be delivered (kept locally for manual retry). */
+    data class FailedOut(val at: Long, val who: String, val text: String)
+
     /** Runtime status for the settings screen. */
     data class Status(val state: String, val detail: String = "", val at: Long = 0L)
 
@@ -267,6 +270,45 @@ object WeChatBot {
     fun clearLog(context: Context) {
         prefs(context).edit().remove(K_LOG).apply()
         _recent.value = emptyList()
+    }
+
+    // ---- undelivered replies (manual retry) -------------------------------
+
+    fun failedOut(context: Context): List<FailedOut> = runCatching {
+        val a = JSONArray(prefs(context).getString(K_FAILED_OUT, "[]"))
+        (0 until a.length()).mapNotNull { i ->
+            val o = a.optJSONObject(i) ?: return@mapNotNull null
+            val who = o.optString("w"); val text = o.optString("x")
+            if (who.isBlank() || text.isBlank()) null
+            else FailedOut(o.optLong("t"), who, text)
+        }
+    }.getOrDefault(emptyList())
+
+    /** Record one failed delivery (newest first, at most [MAX_FAILED_OUT]). */
+    fun addFailedOut(context: Context, who: String, text: String): List<FailedOut> {
+        val entry = FailedOut(System.currentTimeMillis(), who, text.take(4000))
+        val next = (listOf(entry) + failedOut(context)).take(MAX_FAILED_OUT)
+        writeFailed(context, next)
+        return next
+    }
+
+    /** Drop the first queue entry matching (at, who, text) — the one just retried/skipped. */
+    fun removeFailedOut(context: Context, at: Long, who: String, text: String): List<FailedOut> {
+        val cur = failedOut(context).toMutableList()
+        val idx = cur.indexOfFirst { it.at == at && it.who == who && it.text == text }
+        if (idx >= 0) cur.removeAt(idx)
+        writeFailed(context, cur)
+        return cur
+    }
+
+    fun clearFailedOut(context: Context) {
+        prefs(context).edit().remove(K_FAILED_OUT).apply()
+    }
+
+    private fun writeFailed(context: Context, list: List<FailedOut>) {
+        val arr = JSONArray()
+        list.forEach { arr.put(JSONObject().put("t", it.at).put("w", it.who).put("x", it.text)) }
+        prefs(context).edit().putString(K_FAILED_OUT, arr.toString()).apply()
     }
 
     // ---- status -----------------------------------------------------------
