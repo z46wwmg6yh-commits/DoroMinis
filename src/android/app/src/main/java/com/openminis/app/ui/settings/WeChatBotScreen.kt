@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +40,9 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.openminis.app.R
+import com.openminis.app.data.model.ProviderConfig
+import com.openminis.app.i18n.TranslationPolicy
+import com.openminis.app.ui.quota.rememberProviderRepository
 import io.github.nanomuse.wechat.WeChatBinder
 import io.github.nanomuse.wechat.WeChatBot
 import java.text.DateFormat
@@ -59,6 +64,16 @@ fun WeChatBotScreen(onBack: () -> Unit) {
     var whitelistSaved by remember { mutableStateOf(false) }
     var confirmUnbind by remember { mutableStateOf(false) }
     var pin by remember { mutableStateOf("") }
+    // [WeChat v2] Optional dedicated reply model (null = default primary group).
+    val repo = rememberProviderRepository()
+    val providerCfg by remember(repo) {
+        repo?.config ?: kotlinx.coroutines.flow.MutableStateFlow(ProviderConfig())
+    }.collectAsState()
+    val modelCandidates = remember(providerCfg) {
+        TranslationPolicy.usableEntries(providerCfg.modelEntries, providerCfg.instances)
+    }
+    var replyEntryId by remember { mutableStateOf(WeChatBot.replyEntryId(context)) }
+    var choosingModel by remember { mutableStateOf(false) }
 
     val binder = remember { WeChatBinder(context) }
     val bindState by binder.state.collectAsState()
@@ -138,6 +153,41 @@ fun WeChatBotScreen(onBack: () -> Unit) {
                             OutlinedButton(onClick = { confirmUnbind = true }) {
                                 Text(stringResource(R.string.wechat_bot_unbind))
                             }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+            SettingsSection(
+                header = stringResource(R.string.wechat_bot_reply_model_title),
+                footer = stringResource(R.string.wechat_bot_reply_model_footer),
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    val chosen = modelCandidates.find { it.id == replyEntryId }
+                    val chosenInst = providerCfg.instances.find { it.id == chosen?.providerInstanceId }
+                    Text(
+                        text = if (chosen != null) {
+                            stringResource(
+                                R.string.wechat_bot_reply_model_current,
+                                chosenInst?.label.orEmpty(),
+                                chosen.baseModel.displayName,
+                            )
+                        } else {
+                            stringResource(R.string.wechat_bot_reply_model_default)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedButton(onClick = { choosingModel = true }) {
+                            Text(stringResource(R.string.wechat_bot_reply_model_choose))
+                        }
+                        if (replyEntryId != null) {
+                            TextButton(onClick = {
+                                replyEntryId = null
+                                WeChatBot.setReplyEntryId(context, null)
+                            }) { Text(stringResource(R.string.wechat_bot_reply_model_clear)) }
                         }
                     }
                 }
@@ -272,6 +322,36 @@ fun WeChatBotScreen(onBack: () -> Unit) {
             )
             Spacer(modifier = Modifier.height(28.dp))
         }
+    }
+
+    if (choosingModel) {
+        AlertDialog(
+            onDismissRequest = { choosingModel = false },
+            title = { Text(stringResource(R.string.wechat_bot_reply_model_choose)) },
+            text = {
+                if (modelCandidates.isEmpty()) {
+                    Text(stringResource(R.string.wechat_bot_reply_model_empty))
+                } else {
+                    LazyColumn {
+                        items(modelCandidates, key = { it.id }) { candidate ->
+                            val inst = providerCfg.instances.find { it.id == candidate.providerInstanceId }
+                            TextButton(onClick = {
+                                replyEntryId = candidate.id
+                                WeChatBot.setReplyEntryId(context, candidate.id)
+                                choosingModel = false
+                            }) {
+                                Text("${inst?.label.orEmpty()} · ${candidate.baseModel.displayName}")
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { choosingModel = false }) {
+                    Text(stringResource(R.string.wechat_bot_cancel))
+                }
+            },
+        )
     }
 
     if (confirmUnbind) {

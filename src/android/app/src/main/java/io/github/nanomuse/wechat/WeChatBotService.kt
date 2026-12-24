@@ -197,23 +197,50 @@ class WeChatBotService : Service() {
 
     private suspend fun handleMessage(client: IlinkClient, m: IlinkClient.InboundMsg) {
         val text = m.text.trim()
+        val quote = m.quoteText.trim()
         if (m.contextToken.isNotBlank()) WeChatBot.setContextToken(this, m.fromUserId, m.contextToken)
-        if (text.isEmpty()) {
-            // Non-text (image/file/video): not supported by this bridge yet.
-            val ct = m.contextToken.ifBlank { WeChatBot.contextToken(this, m.fromUserId).orEmpty() }
-            if (ct.isNotBlank()) {
-                runCatching { client.sendText(m.fromUserId, ct, "本姑娘现在还只看得懂文字消息 🍊") }
+
+        // [WeChat v2] Inbound image: download + AES-ECB decrypt to a local file
+        // and hand it to the chat as an image attachment. Other media types
+        // get an honest notice (voice transcripts already arrive as text).
+        val attachments = mutableListOf<com.openminis.app.ui.chat.InputAttachment>()
+        if (m.kind == "image" && m.media != null) {
+            val att = runCatching { fetchImageAttachment(client, m) }.getOrNull()
+            if (att != null) {
+                attachments.add(att)
+            } else if (text.isEmpty()) {
+                replyNotice(client, m, "收到图片啦，但图片没下下来（网络或解密失败），稍后再发一次试试 🍊")
+                return
             }
+        }
+        if (text.isEmpty() && attachments.isEmpty()) {
+            val notice = when (m.kind) {
+                "voice", "voice_media" -> "收到语音啦，但这条没转出文字，本姑娘还听不了原始语音… 发文字吧 🍊"
+                "file" -> "收到文件" + (m.media?.fileName?.takeIf { it.isNotBlank() }?.let { "「$it」" } ?: "") +
+                    "啦，暂时还不支持自动读取文件内容。"
+                "video" -> "收到视频啦，暂时还不支持自动看视频…"
+                else -> "本姑娘现在还只看得懂文字和图片消息 🍊"
+            }
+            replyNotice(client, m, notice)
             return
         }
-        WeChatBot.log(this, "in", m.fromUserId, text)
-        WeChatBot.setStatus("replying", text.take(40))
+        // [WeChat v2] Quoted/referenced text is folded in front of the user's
+        // own text so the model sees what the reply refers to.
+        val promptText = when {
+            quote.isNotBlank() && text.isNotEmpty() -> "[引用]\n$quote\n\n$text"
+            quote.isNotBlank() -> "[引用]\n$quote\n\n" +
+                (if (attachments.isNotEmpty()) "用户发来一张图片，请查看并回复。" else "（对方引用了上面这条消息）")
+            text.isNotEmpty() -> text
+            else -> "用户发来一张图片，请查看并回复。"
+        }
+        WeChatBot.log(this, "in", m.fromUserId, if (text.isNotEmpty()) text else "[${m.kind}]")
+        WeChatBot.setStatus("replying", promptText.take(40))
 
         var ticket: String? = null
         runCatching { ticket = client.getTypingTicket(m.fromUserId, m.contextToken) }
         runCatching { ticket?.let { client.sendTyping(m.fromUserId, it, true) } }
 
-        val reply = WeChatReplyRunner.reply(this, m.fromUserId, text)
+        val reply = WeChatReplyRunner.reply(this, m.fromUserId, promptText, attachments)
         runCatching { ticket?.let { client.sendTyping(m.fromUserId, it, false) } }
 
         val out = reply?.takeIf { it.isNotBlank() } ?: "（本姑娘这会儿没想出来… 稍后再发一次试试）"
@@ -230,6 +257,46 @@ class WeChatBotService : Service() {
             WeChatBot.setStatus("send_failed", "ret=${res.ret}")
         }
         WeChatBot.setStatus("polling")
+    }
+
+    /** Send a short fixed notice for a message we cannot turn into a prompt. */
+    private suspend fun replyNotice(client: IlinkClient, m: IlinkClient.InboundMsg, notice: String) {
+        val ct = m.contextToken.ifBlank { WeChatBot.contextToken(this, m.fromUserId).orEmpty() }
+        if (ct.isBlank()) return
+        runCatching { client.sendText(m.fromUserId, ct, notice) }
+            .onSuccess { WeChatBot.log(this, "out", m.fromUserId, notice) }
+    }
+
+    /**
+     * [WeChat v2] Download one inbound image, decrypt it, store it under
+     * filesDir/wechat_incoming and return an IMAGE attachment. Returns null
+     * when the URL/key is missing or decryption/saving fails.
+     */
+    private suspend fun fetchImageAttachment(
+        client: IlinkClient,
+        m: IlinkClient.InboundMsg,
+    ): com.openminis.app.ui.chat.InputAttachment? {
+        val media = m.media ?: return null
+        val url = WeChatMedia.downloadUrl(media.fullUrl, media.encryptQueryParam) ?: return null
+        val key = WeChatMedia.resolveKeyHex(media.imageAesKey, media.mediaAesKey) ?: return null
+        return withContext(Dispatchers.IO) {
+            val enc = runCatching { client.downloadBytes(url, WeChatMedia.MAX_MEDIA_BYTES) }.getOrNull()
+                ?: return@withContext null
+            val plain = runCatching { WeChatMedia.decryptEcb(enc, key) }.getOrNull()
+                ?: return@withContext null
+            val mime = WeChatMedia.sniffImageMime(plain)
+            if (!mime.startsWith("image/")) return@withContext null
+            val dir = java.io.File(filesDir, "wechat_incoming").apply { mkdirs() }
+            val safeId = m.messageId.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(40)
+            val file = java.io.File(dir, "wx-" + safeId + "-" + System.currentTimeMillis() + "." + WeChatMedia.extensionFor(mime))
+            runCatching { file.writeBytes(plain) }.getOrNull() ?: return@withContext null
+            com.openminis.app.ui.chat.InputAttachment(
+                fileName = file.name,
+                uri = android.net.Uri.fromFile(file),
+                mimeType = mime,
+                kind = com.openminis.app.ui.chat.InputAttachment.Kind.IMAGE,
+            )
+        }
     }
 
     private fun buildNotification(): android.app.Notification {

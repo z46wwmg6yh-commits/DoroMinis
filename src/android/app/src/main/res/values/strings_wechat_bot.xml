@@ -48,4 +48,11 @@
     <string name="wechat_bot_service_title">WeChat bot running</string>
     <string name="wechat_bot_service_text">Listening for WeChat messages</string>
     <string name="wechat_bot_service_stop">Stop</string>
+    <string name="wechat_bot_reply_model_title">Reply model</string>
+    <string name="wechat_bot_reply_model_footer">Optional. When empty, replies try the default main model group first and fall back to other usable models on failure. Picking a model here uses it first for WeChat replies only — it never changes the app default.</string>
+    <string name="wechat_bot_reply_model_default">Following the default main model group</string>
+    <string name="wechat_bot_reply_model_current">Using: %1$s · %2$s</string>
+    <string name="wechat_bot_reply_model_choose">Choose reply model</string>
+    <string name="wechat_bot_reply_model_clear">Use default</string>
+    <string name="wechat_bot_reply_model_empty">No usable text model found. Add a provider and a model first.</string>
 </resources>

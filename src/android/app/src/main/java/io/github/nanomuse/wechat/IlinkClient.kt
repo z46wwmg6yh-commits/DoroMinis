@@ -33,6 +33,17 @@ class IlinkClient(
         val redirectHost: String = "",
     )
 
+    /** [WeChat v2] One media item on an inbound message (image/voice/file/video). */
+    data class InboundMedia(
+        val kind: String,             // image | voice | file | video
+        val fullUrl: String = "",
+        val encryptQueryParam: String = "",
+        val mediaAesKey: String = "", // media.aes_key (base64 text)
+        val imageAesKey: String = "", // image_item.aeskey (hex text, when present)
+        val fileName: String = "",
+        val voiceFormat: Int = 0,
+    )
+
     data class InboundMsg(
         val messageId: String,
         val fromUserId: String,
@@ -44,6 +55,10 @@ class IlinkClient(
         val messageState: Int,
         val groupId: String,
         val createTimeMs: Long,
+        /** [WeChat v2] Text of a quoted message (inline item or ref_msg.title), if any. */
+        val quoteText: String = "",
+        /** [WeChat v2] First media item on the message, if any. */
+        val media: InboundMedia? = null,
     )
 
     data class UpdatesResult(
@@ -160,6 +175,8 @@ class IlinkClient(
     private fun parseMsg(o: JSONObject): InboundMsg {
         var text = ""
         var kind = "other"
+        var quote = ""
+        var media: InboundMedia? = null
         o.optJSONArray("item_list")?.let { a ->
             for (i in 0 until a.length()) {
                 val it = a.optJSONObject(i) ?: continue
@@ -168,11 +185,79 @@ class IlinkClient(
                         val t = it.optJSONObject("text_item")?.optString("text").orEmpty()
                         if (t.isNotEmpty() && text.isEmpty()) { text = t; kind = "text" }
                     }
+                    2 -> {
+                        if (media == null) {
+                            val img = it.optJSONObject("image_item")
+                            val m = img?.optJSONObject("media")
+                            media = InboundMedia(
+                                kind = "image",
+                                fullUrl = m?.optString("full_url").orEmpty(),
+                                encryptQueryParam = m?.optString("encrypt_query_param").orEmpty(),
+                                mediaAesKey = m?.optString("aes_key").orEmpty(),
+                                imageAesKey = img?.optString("aeskey").orEmpty(),
+                            )
+                            if (kind == "other") kind = "image"
+                        }
+                    }
                     3 -> {
-                        val t = it.optJSONObject("voice_item")?.optString("text").orEmpty()
+                        val voice = it.optJSONObject("voice_item")
+                        val t = voice?.optString("text").orEmpty()
                         if (t.isNotEmpty() && text.isEmpty()) { text = t; kind = "voice" }
+                        if (media == null && voice?.optJSONObject("media") != null) {
+                            val m = voice.optJSONObject("media")
+                            media = InboundMedia(
+                                kind = "voice",
+                                fullUrl = m?.optString("full_url").orEmpty(),
+                                encryptQueryParam = m?.optString("encrypt_query_param").orEmpty(),
+                                mediaAesKey = m?.optString("aes_key").orEmpty(),
+                                voiceFormat = voice.optInt("encode_type", 0),
+                            )
+                            if (kind == "other" && t.isEmpty()) kind = "voice_media"
+                        }
+                    }
+                    4 -> {
+                        if (media == null) {
+                            val f = it.optJSONObject("file_item")
+                            val m = f?.optJSONObject("media")
+                            media = InboundMedia(
+                                kind = "file",
+                                fullUrl = m?.optString("full_url").orEmpty(),
+                                encryptQueryParam = m?.optString("encrypt_query_param").orEmpty(),
+                                mediaAesKey = m?.optString("aes_key").orEmpty(),
+                                fileName = f?.optString("file_name").orEmpty(),
+                            )
+                            if (kind == "other") kind = "file"
+                        }
+                    }
+                    5 -> {
+                        if (media == null) {
+                            val v = it.optJSONObject("video_item")
+                            val m = v?.optJSONObject("media")
+                            media = InboundMedia(
+                                kind = "video",
+                                fullUrl = m?.optString("full_url").orEmpty(),
+                                encryptQueryParam = m?.optString("encrypt_query_param").orEmpty(),
+                                mediaAesKey = m?.optString("aes_key").orEmpty(),
+                            )
+                            if (kind == "other") kind = "video"
+                        }
                     }
                     else -> {}
+                }
+                // [WeChat v2] Quoted/referenced message: inline text item wins,
+                // otherwise ref_msg.title is used as a short fallback.
+                if (quote.isEmpty()) {
+                    it.optJSONObject("ref_msg")?.let { ref ->
+                        val quoted = ref.optJSONObject("message_item")
+                        if (quoted != null && quoted.optInt("type") == 1) {
+                            val t = quoted.optJSONObject("text_item")?.optString("text").orEmpty()
+                            if (t.isNotBlank()) quote = t
+                        }
+                        if (quote.isEmpty()) {
+                            val t = ref.optString("title").orEmpty()
+                            if (t.isNotBlank()) quote = t
+                        }
+                    }
                 }
             }
         }
@@ -187,7 +272,24 @@ class IlinkClient(
             messageState = o.optInt("message_state"),
             groupId = o.optString("group_id"),
             createTimeMs = o.optLong("create_time_ms"),
+            quoteText = quote.take(2000),
+            media = media,
         )
+    }
+
+    /** [WeChat v2] Download raw (still encrypted) bytes from a WeChat CDN URL. */
+    fun downloadBytes(url: String, maxBytes: Long = 25L * 1024 * 1024): ByteArray {
+        val b = Request.Builder().url(url).get()
+        commonHeaders(b)
+        shortClient(60).newCall(b.build()).execute().use { resp ->
+            if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
+            val body = resp.body ?: throw IOException("empty body")
+            val declared = body.contentLength()
+            if (declared > maxBytes) throw IOException("media too large")
+            val bytes = body.bytes()
+            if (bytes.size > maxBytes) throw IOException("media too large")
+            return bytes
+        }
     }
 
     // ---- send -------------------------------------------------------------

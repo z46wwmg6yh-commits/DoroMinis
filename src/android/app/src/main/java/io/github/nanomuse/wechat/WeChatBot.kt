@@ -40,6 +40,7 @@ object WeChatBot {
     private const val K_BOUND_AT = "wc.bound_at"
     private const val K_CONTEXT_TOKENS = "wc.context_tokens"
     private const val K_SEEN_IDS = "wc.seen_ids"
+    private const val K_REPLY_ENTRY = "wc.reply_entry_id"
 
     private const val MAX_LOG = 20
     private const val MAX_SEEN_IDS = 200
@@ -227,6 +228,19 @@ object WeChatBot {
 
     fun clearSessions(context: Context) {
         prefs(context).edit().remove(K_SESSIONS).apply()
+    }
+
+    /**
+     * [WeChat v2] Optional dedicated reply model (a ModelEntry id picked in
+     * the settings page). Null / blank = follow the default primary group.
+     */
+    fun replyEntryId(context: Context): String? =
+        prefs(context).getString(K_REPLY_ENTRY, null)?.takeIf { it.isNotBlank() }
+
+    fun setReplyEntryId(context: Context, id: String?) {
+        val e = prefs(context).edit()
+        if (id.isNullOrBlank()) e.remove(K_REPLY_ENTRY) else e.putString(K_REPLY_ENTRY, id.trim())
+        e.apply()
     }
 
     // ---- local transcript ring -------------------------------------------

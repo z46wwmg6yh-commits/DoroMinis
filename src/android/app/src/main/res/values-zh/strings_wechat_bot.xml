@@ -48,4 +48,11 @@
     <string name="wechat_bot_service_title">微信 Bot 运行中</string>
     <string name="wechat_bot_service_text">正在监听微信消息</string>
     <string name="wechat_bot_service_stop">停止</string>
+    <string name="wechat_bot_reply_model_title">回复模型</string>
+    <string name="wechat_bot_reply_model_footer">可选。留空时优先用默认主模型组，失败会自动换其他可用模型重试。在这里选定后，微信回复会优先用它，但不改 App 的默认模型。</string>
+    <string name="wechat_bot_reply_model_default">跟随默认主模型组</string>
+    <string name="wechat_bot_reply_model_current">当前：%1$s · %2$s</string>
+    <string name="wechat_bot_reply_model_choose">选择回复模型</string>
+    <string name="wechat_bot_reply_model_clear">改回默认</string>
+    <string name="wechat_bot_reply_model_empty">没有可用的文本模型，请先添加提供商与模型。</string>
 </resources>

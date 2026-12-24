@@ -6,6 +6,7 @@ import com.openminis.app.data.MemoryGlobalPrefs
 import com.openminis.app.data.model.ModelEntry
 import com.openminis.app.debug.HeadlessChatRunner
 import com.openminis.app.logging.AppLogger
+import com.openminis.app.ui.chat.InputAttachment
 
 /**
  * [WeChat/iLink] Generates the bot's reply by running the inbound text as a
@@ -19,7 +20,12 @@ object WeChatReplyRunner {
     /** [WeChat v2] How many models one reply may try before giving up. */
     private const val MAX_MODEL_ATTEMPTS = 3
 
-    suspend fun reply(context: Context, userId: String, text: String): String? {
+    suspend fun reply(
+        context: Context,
+        userId: String,
+        text: String,
+        attachments: List<InputAttachment> = emptyList(),
+    ): String? {
         val app = context.applicationContext as? MinisApp ?: return null
         if (!app.subsystemsReady()) {
             AppLogger.warning(TAG, "app subsystems not ready — skipping reply")
@@ -34,7 +40,20 @@ object WeChatReplyRunner {
         // bound model first, then up to two other usable entries (rebinding
         // the session to the fallback before the retry). A completed reply
         // with text wins; otherwise the caller sends the "try again" notice.
-        val candidates = candidateModels(app, sessionId)
+        // [WeChat v2] A dedicated reply model chosen in settings goes first:
+        // rebind the session to it before the first attempt so attempt 0 uses
+        // it directly (otherwise the session's existing binding is tried).
+        val preferred = preferredEntry(app, context)
+        if (preferred != null) {
+            runCatching {
+                app.chatRepository.updateSessionBinding(
+                    sessionId,
+                    """{"type":"entry","entryId":"${preferred.id}"}""",
+                    preferred.baseModel.id,
+                )
+            }
+        }
+        val candidates = candidateModels(app, sessionId, preferred)
         if (candidates.isEmpty()) {
             AppLogger.warning(TAG, "no usable model entry for reply")
             return null
@@ -60,6 +79,7 @@ object WeChatReplyRunner {
                     context = context,
                     sessionId = sessionId,
                     text = text,
+                    attachments = attachments,
                     wait = true,
                     timeoutMs = REPLY_TIMEOUT_MS,
                 )
@@ -86,10 +106,22 @@ object WeChatReplyRunner {
      * [MAX_MODEL_ATTEMPTS], de-duplicated by entry id. Pure local reads: no
      * network, no provider probe.
      */
-    private suspend fun candidateModels(app: MinisApp, sessionId: String): List<ModelEntry> {
+    /** Entry picked in the WeChat Bot settings page, if it is still usable. */
+    private fun preferredEntry(app: MinisApp, context: Context): ModelEntry? {
+        val id = WeChatBot.replyEntryId(context) ?: return null
+        return runCatching {
+            app.providerRepository.allVisibleEntries().find { it.id == id }
+        }.getOrNull()
+    }
+
+    private suspend fun candidateModels(
+        app: MinisApp,
+        sessionId: String,
+        preferred: ModelEntry?,
+    ): List<ModelEntry> {
         val repo = app.providerRepository
         val session = runCatching { app.chatRepository.getSession(sessionId) }.getOrNull()
-        val currentModelId = session?.modelId.orEmpty()
+        val currentModelId = preferred?.baseModel?.id ?: session?.modelId.orEmpty()
         val binding = session?.modelBinding.orEmpty()
         val boundEntryId = Regex("\"entryId\"\\s*:\\s*\"([^\"]+)\"").find(binding)?.groupValues?.getOrNull(1)
         val groupId = Regex("\"groupId\"\\s*:\\s*\"([^\"]+)\"").find(binding)?.groupValues?.getOrNull(1)
@@ -104,6 +136,7 @@ object WeChatReplyRunner {
         val group = groupId?.let { gid -> runCatching { repo.group(gid) }.getOrNull() }
         val groupEntries = group?.let { g -> runCatching { repo.availableMemberEntries(g) }.getOrDefault(emptyList()) }
             .orEmpty()
+        if (preferred != null) add(listOf(preferred))
         if (!boundEntryId.isNullOrBlank()) add(listOfNotNull(all.find { it.id == boundEntryId }))
         add(groupEntries.sortedByDescending { it.baseModel.id == currentModelId })
         add(all.sortedByDescending { it.baseModel.id == currentModelId })
@@ -115,10 +148,12 @@ object WeChatReplyRunner {
             if (app.chatRepository.getSession(sid) != null) return sid
         }
         val defaultGroupId = app.providerRepository.defaultPrimaryGroupId
+        val replyEntry = preferredEntry(app, context)
         val seedModelId =
-            defaultGroupId
-                ?.let { gid -> app.providerRepository.group(gid) }
-                ?.let { g -> app.providerRepository.availableMemberEntries(g).firstOrNull()?.model?.id }
+            replyEntry?.baseModel?.id
+                ?: defaultGroupId
+                    ?.let { gid -> app.providerRepository.group(gid) }
+                    ?.let { g -> app.providerRepository.availableMemberEntries(g).firstOrNull()?.baseModel?.id }
                 ?: app.providerRepository.allVisibleEntries().firstOrNull()?.baseModel?.id
                 ?: return null
         val title = "微信 · " + userId.filter { it.isLetterOrDigit() }.takeLast(8)
