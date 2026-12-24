@@ -77,6 +77,13 @@ fun ClientHeaderCompatScreen(onBack: () -> Unit) {
                     ),
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
+                // [Doro fusion] One-tap reset to the default OFF mode.
+                TextButton(onClick = {
+                    ClientHeaderCompat.setMode(context, ClientHeaderCompat.Mode.OFF)
+                    mode = ClientHeaderCompat.Mode.OFF
+                    saved = true
+                    error = null
+                }) { Text(stringResource(R.string.client_compat_reset)) }
                 Button(onClick = {
                     if (mode == ClientHeaderCompat.Mode.CUSTOM &&
                         !ClientHeaderCompat.setCustomUserAgent(context, custom)) {

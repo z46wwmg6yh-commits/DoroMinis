@@ -31,4 +31,5 @@
     <string name="projects_preview_prompt">Preview prompt</string>
     <string name="projects_preview_prompt_title">Prompt for %1$s</string>
     <string name="projects_preview_prompt_empty">（empty — this project has no name/description to inject）</string>
+    <string name="projects_copy_all">Copy all names</string>
 </resources>

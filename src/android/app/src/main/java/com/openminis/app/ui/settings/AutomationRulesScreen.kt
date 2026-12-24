@@ -678,6 +678,15 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
                     }
                 }
                 if (runLog.isNotEmpty()) {
+                    // [Doro fusion] Copy the run log as plain text.
+                    TextButton(onClick = {
+                        val txt = runLog.joinToString("\n") { rec ->
+                            stamp(rec.atMs) + " · " + rec.ruleName + " · " + rec.trigger.wire +
+                                (if (rec.eventValue.isBlank()) "" else " · " + rec.eventValue) +
+                                " -> " + rec.action.wire + " · " + rec.outcome
+                        }
+                        clipboard.setText(AnnotatedString(txt))
+                    }) { Text(stringResource(R.string.automation_exec_runs_copy)) }
                     OutlinedButton(
                         modifier = Modifier.padding(top = 12.dp),
                         onClick = {

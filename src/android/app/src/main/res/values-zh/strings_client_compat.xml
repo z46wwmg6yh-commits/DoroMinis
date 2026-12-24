@@ -12,4 +12,5 @@
     <string name="client_compat_invalid">User-Agent 无效：请使用 1～256 个可打印 ASCII 字符，不能换行。</string>
     <string name="client_compat_custom_clear">清空</string>
     <string name="client_compat_effective">当前生效：%1$s</string>
+    <string name="client_compat_reset">恢复默认（关闭）</string>
 </resources>

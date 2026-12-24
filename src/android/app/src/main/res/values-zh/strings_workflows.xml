@@ -10,4 +10,5 @@
     <string name="workflows_step_title">步骤 1</string>
     <string name="workflows_version">版本 %1$d</string>
     <string name="workflows_settings_subtitle">可复用步骤模板与验收</string>
+    <string name="workflows_copy_all">复制全部模板摘要</string>
 </resources>

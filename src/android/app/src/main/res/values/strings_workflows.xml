@@ -10,4 +10,5 @@
     <string name="workflows_step_title">Step 1</string>
     <string name="workflows_version">Version %1$d</string>
     <string name="workflows_settings_subtitle">Reusable step templates and acceptance</string>
+    <string name="workflows_copy_all">Copy all templates</string>
 </resources>

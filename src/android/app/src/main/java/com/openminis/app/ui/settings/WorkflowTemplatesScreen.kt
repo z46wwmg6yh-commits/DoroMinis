@@ -17,7 +17,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.openminis.app.R
@@ -42,6 +44,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun WorkflowTemplatesScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     val store = remember {
         WorkflowTemplateStore(context, AppDatabase.getInstance(context).workflowDao())
@@ -88,6 +91,12 @@ fun WorkflowTemplatesScreen(onBack: () -> Unit) {
         SettingsSection(header = stringResource(R.string.workflows_list)) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                 if (templates.isEmpty()) Text(stringResource(R.string.workflows_empty))
+                else TextButton(onClick = {
+                    val txt = templates.joinToString("\n") { t ->
+                        t.name + " (v" + t.currentVersion + ")" + (t.description?.let { " — " + it } ?: "")
+                    }
+                    clipboard.setText(AnnotatedString(txt))
+                }) { Text(stringResource(R.string.workflows_copy_all)) }
                 templates.forEach { t ->
                     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                         Text(t.name)

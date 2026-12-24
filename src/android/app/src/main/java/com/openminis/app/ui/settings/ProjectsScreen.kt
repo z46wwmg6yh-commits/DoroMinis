@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.first
 @Composable
 fun ProjectsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     val store = remember {
         ProjectStore(context, AppDatabase.getInstance(context).projectDao())
@@ -88,6 +89,9 @@ fun ProjectsScreen(onBack: () -> Unit) {
         SettingsSection(header = stringResource(R.string.projects_list)) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                 if (projects.isEmpty()) Text(stringResource(R.string.projects_empty))
+                else TextButton(onClick = {
+                    clipboard.setText(AnnotatedString(projects.joinToString("\n") { it.name }))
+                }) { Text(stringResource(R.string.projects_copy_all)) }
                 projects.forEach { p ->
                     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                         Text(p.name)

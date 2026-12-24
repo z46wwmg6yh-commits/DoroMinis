@@ -58,4 +58,5 @@
     <string name="automation_rules_enable_all">全部启用规则</string>
     <string name="automation_rules_enable_all_rejected">%1$d 条规则无法启用（无效或未填完）</string>
     <string name="automation_rules_next_fire">下次触发：%1$s</string>
+    <string name="automation_exec_runs_copy">复制运行记录</string>
 </resources>
