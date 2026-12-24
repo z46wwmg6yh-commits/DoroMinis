@@ -40,4 +40,5 @@
     <string name="free_lane_remove_done">已移除添加的提供商及 %1$d 个模型。</string>
     <string name="free_lane_remove_none">没有可移除的内容。</string>
     <string name="free_lane_remove_failed">未能完全移除：%1$s</string>
+    <string name="free_lane_refresh_ms">上次刷新耗时：%1$d ms</string>
 </resources>

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,6 +60,8 @@ fun FreeLaneDirectoryScreen(onBack: () -> Unit) {
     var removing by remember { mutableStateOf<String?>(null) }
     var confirmRemove by remember { mutableStateOf<FreeLaneDirectory.Lane?>(null) }
     var removeOutcomes by remember { mutableStateOf<Map<String, FreeLaneProviderImport.RemoveOutcome>>(emptyMap()) }
+    // [Doro fusion] Last measured refresh round-trip per lane (ms), local only.
+    var refreshMs by remember { mutableStateOf<Map<String, Long>>(emptyMap()) }
     val providerConfig by remember(repository) {
         repository?.config ?: MutableStateFlow(ProviderConfig())
     }.collectAsState()
@@ -86,6 +89,13 @@ fun FreeLaneDirectoryScreen(onBack: () -> Unit) {
                         onClick = { confirm = lane },
                         modifier = Modifier.padding(top = 8.dp),
                     ) { Text(if (busy == lane.id) stringResource(R.string.free_lane_refreshing) else stringResource(R.string.free_lane_refresh)) }
+                    refreshMs[lane.id]?.let { ms ->
+                        Text(
+                            stringResource(R.string.free_lane_refresh_ms, ms),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
 
                     Spacer(Modifier.height(12.dp))
                     Text(stringResource(R.string.free_lane_pick_models))
@@ -232,7 +242,9 @@ fun FreeLaneDirectoryScreen(onBack: () -> Unit) {
                     confirm = null
                     busy = lane.id
                     scope.launch {
+                        val startedAt = System.currentTimeMillis()
                         val updated = FreeLaneDirectory.refresh(context, lane)
+                        refreshMs = refreshMs + (lane.id to (System.currentTimeMillis() - startedAt))
                         states = FreeLaneDirectory.loadLocal(context).map {
                             if (it.lane == lane) updated else it
                         }

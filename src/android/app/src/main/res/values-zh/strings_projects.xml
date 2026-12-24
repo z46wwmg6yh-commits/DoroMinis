@@ -22,4 +22,10 @@
     <string name="projects_workdir_missing">工作目录（尚未创建）：%1$s</string>
     <string name="projects_copy_path">复制路径</string>
     <string name="projects_session_count">%1$d 个会话</string>
+    <string name="projects_edit">编辑</string>
+    <string name="projects_edit_title">编辑项目</string>
+    <string name="projects_field_desc">说明（可选）</string>
+    <string name="projects_memory_switch">共用项目记忆（AGENTS.md）</string>
+    <string name="projects_save">保存</string>
+    <string name="projects_cancel">取消</string>
 </resources>

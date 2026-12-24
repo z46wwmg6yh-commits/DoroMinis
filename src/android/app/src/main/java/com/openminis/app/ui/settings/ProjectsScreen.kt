@@ -1,12 +1,14 @@
 package com.openminis.app.ui.settings
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -16,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -45,6 +48,11 @@ fun ProjectsScreen(onBack: () -> Unit) {
     var archived by remember { mutableStateOf<List<ProjectEntity>>(emptyList()) }
     // [Doro fusion] Session count per project (loaded on reload; read-only).
     var counts by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    // [Doro fusion] Edit dialog state (name / description / project-memory switch).
+    var editing by remember { mutableStateOf<ProjectEntity?>(null) }
+    var editName by remember { mutableStateOf("") }
+    var editDesc by remember { mutableStateOf("") }
+    var editMemory by remember { mutableStateOf(true) }
     var creating by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -87,6 +95,13 @@ fun ProjectsScreen(onBack: () -> Unit) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         androidx.compose.foundation.layout.Row(Modifier.padding(top = 4.dp)) {
+                            TextButton(onClick = {
+                                editing = p
+                                editName = p.name
+                                editDesc = p.description.orEmpty()
+                                editMemory = p.memoryOn
+                                error = null
+                            }) { Text(stringResource(R.string.projects_edit)) }
                             TextButton(onClick = {
                                 scope.launch {
                                     withContext(Dispatchers.IO) { store.archive(p.id) }
@@ -162,6 +177,64 @@ fun ProjectsScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+
+    editing?.let { proj ->
+        AlertDialog(
+            onDismissRequest = { editing = null },
+            title = { Text(stringResource(R.string.projects_edit_title)) },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = editName,
+                        onValueChange = { editName = it; error = null },
+                        label = { Text(stringResource(R.string.projects_name)) },
+                        singleLine = true,
+                    )
+                    OutlinedTextField(
+                        value = editDesc,
+                        onValueChange = { editDesc = it },
+                        label = { Text(stringResource(R.string.projects_field_desc)) },
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                        Text(
+                            stringResource(R.string.projects_memory_switch),
+                            modifier = Modifier.weight(1f),
+                        )
+                        Switch(checked = editMemory, onCheckedChange = { editMemory = it })
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val target = proj
+                    val nm = editName
+                    val ds = editDesc
+                    val mem = editMemory
+                    scope.launch {
+                        val res = withContext(Dispatchers.IO) {
+                            store.update(
+                                target.id,
+                                ProjectStore.Draft(
+                                    name = nm,
+                                    description = ds.ifBlank { null },
+                                    defaultModelBinding = target.defaultModelBinding,
+                                    memoryEnabled = mem,
+                                    skillsAllowJson = target.skillsAllowJson,
+                                ),
+                            )
+                        }
+                        if (res is ProjectStore.Result.Rejected) error = res.reason
+                        editing = null
+                        reload()
+                    }
+                }) { Text(stringResource(R.string.projects_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { editing = null }) { Text(stringResource(R.string.projects_cancel)) }
+            },
+        )
     }
 
     memberFor?.let { project ->

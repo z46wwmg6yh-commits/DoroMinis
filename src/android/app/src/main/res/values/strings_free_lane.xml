@@ -40,4 +40,5 @@
     <string name="free_lane_remove_done">Removed the added provider and %1$d model(s).</string>
     <string name="free_lane_remove_none">Nothing to remove.</string>
     <string name="free_lane_remove_failed">Could not remove completely: %1$s</string>
+    <string name="free_lane_refresh_ms">Last refresh: %1$d ms</string>
 </resources>

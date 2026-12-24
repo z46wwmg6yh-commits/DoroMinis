@@ -15,4 +15,5 @@
     <string name="goal_plan_clear_all">Clear all goal notes</string>
     <string name="goal_plan_clear_all_confirm">Tap again to clear all goal notes</string>
     <string name="goal_plan_footer">Goal notes are kept in this device preferences only: no database table, no background work, no network call. This page cannot run or verify a step, and the app never continues a conversation by itself.</string>
+    <string name="goal_plan_copy">Copy plan</string>
 </resources>

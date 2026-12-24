@@ -22,4 +22,10 @@
     <string name="projects_workdir_missing">Workspace (not created yet): %1$s</string>
     <string name="projects_copy_path">Copy path</string>
     <string name="projects_session_count">%1$d conversation(s)</string>
+    <string name="projects_edit">Edit</string>
+    <string name="projects_edit_title">Edit project</string>
+    <string name="projects_field_desc">Description (optional)</string>
+    <string name="projects_memory_switch">Share project memory (AGENTS.md)</string>
+    <string name="projects_save">Save</string>
+    <string name="projects_cancel">Cancel</string>
 </resources>

@@ -270,6 +270,24 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
                                     error = null
                                 },
                             ) { Text(stringResource(R.string.automation_rules_edit)) }
+                            // [Doro fusion] Duplicate this rule as a disabled copy.
+                            OutlinedButton(
+                                modifier = Modifier.padding(start = 8.dp),
+                                onClick = {
+                                    val copyName = (rule.name + " (2)").take(60)
+                                    val out = AutomationRuleStore.add(
+                                        context, copyName, rule.trigger, rule.param, rule.actionNote,
+                                        actionType = rule.actionType,
+                                    )
+                                    if (out.ok) {
+                                        rules = out.rules
+                                        error = null
+                                        AutomationRuntime.onRulesChanged(context)
+                                    } else {
+                                        error = out.error?.let { errorText(it) }
+                                    }
+                                },
+                            ) { Text(stringResource(R.string.automation_rules_duplicate)) }
                             if (pendingDelete == rule.id) {
                                 Button(
                                     modifier = Modifier.padding(start = 8.dp),
