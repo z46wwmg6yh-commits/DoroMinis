@@ -21,7 +21,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.openminis.app.MinisApp
@@ -135,8 +137,15 @@ fun TranslateScreen(onBack: () -> Unit) {
             }
         }
         if (result.isNotBlank()) {
+            val clipboard = LocalClipboardManager.current
             SettingsSection(header = stringResource(R.string.translate_pad_result)) {
-                Text(result, modifier = Modifier.fillMaxWidth().padding(16.dp))
+                Column(Modifier.fillMaxWidth()) {
+                    Text(result, modifier = Modifier.fillMaxWidth().padding(16.dp))
+                    TextButton(
+                        modifier = Modifier.padding(start = 8.dp, bottom = 4.dp),
+                        onClick = { clipboard.setText(AnnotatedString(result)) },
+                    ) { Text(stringResource(R.string.translate_pad_copy)) }
+                }
             }
         }
     }

@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +50,7 @@ import java.util.Locale
 @Composable
 fun AutomationRulesScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var simHistory by remember { mutableStateOf(AutomationSimHistoryStore.load(context)) }
     fun simStamp(ms: Long): String = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date(ms))
     var rules by remember { mutableStateOf(AutomationRuleStore.load(context)) }
@@ -209,6 +211,24 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
                 Text(stringResource(R.string.automation_rules_count, AutomationRulePolicy.summary(rules)))
                 if (rules.isEmpty()) {
                     Text(stringResource(R.string.automation_rules_empty), modifier = Modifier.padding(top = 8.dp))
+                }
+                // [Doro fusion] One-tap: switch every enabled rule off.
+                if (rules.any { it.enabled }) {
+                    OutlinedButton(
+                        modifier = Modifier.padding(top = 8.dp),
+                        onClick = {
+                            scope.launch {
+                                var latest = rules
+                                for (r in rules.filter { it.enabled }) {
+                                    val out = AutomationRuleStore.setEnabled(context, r.id, false)
+                                    if (out.ok) latest = out.rules
+                                }
+                                rules = latest
+                                error = null
+                                AutomationRuntime.onRulesChanged(context)
+                            }
+                        },
+                    ) { Text(stringResource(R.string.automation_rules_disable_all)) }
                 }
                 for (rule in rules) {
                     Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {

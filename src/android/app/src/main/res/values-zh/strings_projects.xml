@@ -18,4 +18,8 @@
     <string name="projects_archived_section">已归档项目</string>
     <string name="projects_archived_empty">没有已归档的项目</string>
     <string name="projects_restore">恢复</string>
+    <string name="projects_workdir_exists">工作目录：%1$s</string>
+    <string name="projects_workdir_missing">工作目录（尚未创建）：%1$s</string>
+    <string name="projects_copy_path">复制路径</string>
+    <string name="projects_session_count">%1$d 个会话</string>
 </resources>

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -16,7 +17,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.openminis.app.R
@@ -40,6 +43,8 @@ fun ProjectsScreen(onBack: () -> Unit) {
     var projects by remember { mutableStateOf<List<ProjectEntity>>(emptyList()) }
     // [Doro fusion] Archived projects are listed separately so they can be restored.
     var archived by remember { mutableStateOf<List<ProjectEntity>>(emptyList()) }
+    // [Doro fusion] Session count per project (loaded on reload; read-only).
+    var counts by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var creating by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -49,11 +54,14 @@ fun ProjectsScreen(onBack: () -> Unit) {
     val chatDao = remember { AppDatabase.getInstance(context).chatDao() }
 
     suspend fun reload() {
-        val (active, archivedList) = withContext(Dispatchers.IO) {
-            store.listActive() to store.listArchived()
+        val (active, archivedList, countMap) = withContext(Dispatchers.IO) {
+            val a = store.listActive()
+            val ar = store.listArchived()
+            Triple(a, ar, a.associate { it.id to store.sessionsInProject(it.id).size })
         }
         projects = active
         archived = archivedList
+        counts = countMap
     }
     LaunchedEffect(Unit) { reload() }
 
@@ -73,6 +81,11 @@ fun ProjectsScreen(onBack: () -> Unit) {
                     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                         Text(p.name)
                         if (!p.description.isNullOrBlank()) Text(p.description ?: "")
+                        Text(
+                            text = stringResource(R.string.projects_session_count, counts[p.id] ?: 0),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                         androidx.compose.foundation.layout.Row(Modifier.padding(top = 4.dp)) {
                             TextButton(onClick = {
                                 scope.launch {
@@ -95,6 +108,27 @@ fun ProjectsScreen(onBack: () -> Unit) {
                                     memberFor = p
                                 }
                             }) { Text(stringResource(R.string.projects_members)) }
+                        }
+                        // [Doro fusion] Show the project workspace folder and
+                        // let the user copy its path (read-only; creating the
+                        // folder still only happens when a session runs).
+                        val workspacePath = remember(p.id) {
+                            runCatching { store.projectRoot(p)?.absolutePath }.getOrNull()
+                        }
+                        if (!workspacePath.isNullOrBlank()) {
+                            val exists = remember(workspacePath) { java.io.File(workspacePath).exists() }
+                            val clipboard = LocalClipboardManager.current
+                            Text(
+                                text = stringResource(
+                                    if (exists) R.string.projects_workdir_exists else R.string.projects_workdir_missing,
+                                    workspacePath,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            TextButton(onClick = { clipboard.setText(AnnotatedString(workspacePath)) }) {
+                                Text(stringResource(R.string.projects_copy_path))
+                            }
                         }
                     }
                 }

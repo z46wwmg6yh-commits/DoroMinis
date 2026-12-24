@@ -193,6 +193,36 @@ fun WeChatBotScreen(onBack: () -> Unit) {
                         },
                         style = MaterialTheme.typography.bodyMedium,
                     )
+                    val lastGood = remember {
+                        modelCandidates.find { it.id == WeChatBot.lastGoodEntryId(context) }
+                    }
+                    if (lastGood != null) {
+                        val lgInst = providerCfg.instances.find { it.id == lastGood.providerInstanceId }
+                        Text(
+                            text = stringResource(
+                                R.string.wechat_bot_last_good,
+                                lgInst?.label.orEmpty(),
+                                lastGood.baseModel.displayName,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    var cooledCount by remember { mutableStateOf(WeChatBot.cooledEntryIds(context).size) }
+                    if (cooledCount > 0) {
+                        val cooledNames = remember {
+                            WeChatBot.cooledEntryIds(context).mapNotNull { id -> modelCandidates.find { it.id == id }?.baseModel?.displayName }
+                        }
+                        Text(
+                            text = stringResource(R.string.wechat_bot_cooled_models, cooledCount, cooledNames.joinToString("、")),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        TextButton(onClick = {
+                            WeChatBot.cooledEntryIds(context).forEach { WeChatBot.clearEntryCooldown(context, it) }
+                            cooledCount = 0
+                        }) { Text(stringResource(R.string.wechat_bot_clear_cooldown)) }
+                    }
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedButton(onClick = { choosingModel = true }) {

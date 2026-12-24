@@ -16,4 +16,5 @@
     <string name="message_translate_model_unavailable">已选的翻译模型当前不可用，请到「设置→翻译」重新选择。</string>
     <string name="message_translate_too_long">这条消息太长，无法整段翻译。</string>
     <string name="message_translate_result_label">译文（%1$s）</string>
+    <string name="translate_pad_copy">复制译文</string>
 </resources>

@@ -16780,6 +16780,28 @@ ${browserPromptBullet}${userAskPromptLine}${toolListMemoryBullets}"""
                 com.openminis.app.goal.GoalPlanStore.load(context, activeSessionId),
             )
         } else null
+        // [Doro fusion / project space] When this conversation belongs to a
+        // project, inject the project's name/description/work-dir fragment
+        // (ProjectStore.promptFragment) and make sure its workspace folder
+        // exists. Tiny point queries run on IO; wrapped so prompt building can
+        // never throw.
+        val projectFragment = runCatching {
+            val sid = activeSessionId
+            if (sid.isBlank()) null else kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
+                val pid = chatRepository.getSession(sid)?.projectId
+                if (pid.isNullOrBlank()) null else {
+                    val store = com.openminis.app.project.ProjectStore(
+                        context,
+                        com.openminis.app.data.db.AppDatabase.getInstance(context).projectDao(),
+                    )
+                    val project = store.get(pid)
+                    if (project == null) null else {
+                        store.ensureProjectRoot(project)
+                        store.promptFragment(project)
+                    }
+                }
+            }
+        }.getOrNull()
         // [XSessionDiag] Hypothesis 3: ties the memory-injection sizes to a
         // SESSION id. MemoryRepository itself has no session context, so its own
         // `memory/daily-inject` line (which names the source files) cannot say who
@@ -16817,6 +16839,10 @@ ${browserPromptBullet}${userAskPromptLine}${toolListMemoryBullets}"""
             if (goalPlanFragment != null) {
                 append("\n\n")
                 append(goalPlanFragment)
+            }
+            if (projectFragment != null) {
+                append("\n\n")
+                append(projectFragment)
             }
             // Runtime context goes last so the prefix above stays byte-stable
             // across requests within the same day. Keep ordering deterministic

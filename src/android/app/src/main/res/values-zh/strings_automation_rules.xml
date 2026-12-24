@@ -47,4 +47,5 @@
     <string name="automation_rules_err_duplicate">已经有一条同名规则了。</string>
     <string name="automation_rules_err_not_found">这条规则已经不在了。</string>
     <string name="automation_rules_err_generic">这条规则不合法，没有保存。</string>
+    <string name="automation_rules_disable_all">全部停用规则</string>
 </resources>

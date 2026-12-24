@@ -63,4 +63,7 @@
     <string name="wechat_bot_failed_no_token">没有保存的 context token——等对方再发条消息后再重试。</string>
     <string name="wechat_bot_failed_retry_failed">重试失败，仍保留在列表里。</string>
     <string name="wechat_bot_restart">重新启动监听</string>
+    <string name="wechat_bot_last_good">上次成功：%1$s · %2$s</string>
+    <string name="wechat_bot_cooled_models">冷却中（%1$d）：%2$s</string>
+    <string name="wechat_bot_clear_cooldown">清除冷却</string>
 </resources>

@@ -63,4 +63,7 @@
     <string name="wechat_bot_failed_no_token">No saved context token — wait for that user\'s next message, then retry.</string>
     <string name="wechat_bot_failed_retry_failed">Retry failed; kept in the list.</string>
     <string name="wechat_bot_restart">Restart listener</string>
+    <string name="wechat_bot_last_good">Last good model: %1$s · %2$s</string>
+    <string name="wechat_bot_cooled_models">Cooling down (%1$d): %2$s</string>
+    <string name="wechat_bot_clear_cooldown">Clear cooldown</string>
 </resources>

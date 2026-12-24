@@ -47,4 +47,5 @@
     <string name="automation_rules_err_duplicate">Another rule already uses that name.</string>
     <string name="automation_rules_err_not_found">That rule no longer exists.</string>
     <string name="automation_rules_err_generic">This rule is not valid and was not saved.</string>
+    <string name="automation_rules_disable_all">Disable all rules</string>
 </resources>
