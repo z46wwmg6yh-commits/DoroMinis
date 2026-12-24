@@ -12,6 +12,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,10 +24,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.openminis.app.R
+import com.openminis.app.data.model.ProviderConfig
 import com.openminis.app.provider.freelane.FreeLaneAddPolicy
 import com.openminis.app.provider.freelane.FreeLaneDirectory
 import com.openminis.app.provider.freelane.FreeLaneProviderImport
 import com.openminis.app.ui.quota.rememberProviderRepository
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -51,6 +54,14 @@ fun FreeLaneDirectoryScreen(onBack: () -> Unit) {
     var consented by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
     var adding by remember { mutableStateOf<String?>(null) }
     var outcomes by remember { mutableStateOf<Map<String, FreeLaneProviderImport.Outcome>>(emptyMap()) }
+    // [Doro fusion / free-lane remove] Undo entry: only the instance this
+    // page created can be removed, after a confirmation dialog.
+    var removing by remember { mutableStateOf<String?>(null) }
+    var confirmRemove by remember { mutableStateOf<FreeLaneDirectory.Lane?>(null) }
+    var removeOutcomes by remember { mutableStateOf<Map<String, FreeLaneProviderImport.RemoveOutcome>>(emptyMap()) }
+    val providerConfig by remember(repository) {
+        repository?.config ?: MutableStateFlow(ProviderConfig())
+    }.collectAsState()
 
     SettingsScaffold(title = stringResource(R.string.free_lane_title), onBack = onBack) {
         SettingsSection(footer = stringResource(R.string.free_lane_disclaimer)) {
@@ -177,6 +188,35 @@ fun FreeLaneDirectoryScreen(onBack: () -> Unit) {
                             }
                         }
                     }
+                    // [Doro fusion / free-lane remove] Only shown when an
+                    // instance created by this page exists for the lane.
+                    val ownInstance = providerConfig.instances.firstOrNull {
+                        FreeLaneAddPolicy.isOwnInstance(it.label, it.customBaseURL, lane)
+                    }
+                    if (ownInstance != null) {
+                        Column(Modifier.padding(top = 12.dp)) {
+                            Text(stringResource(R.string.free_lane_remove_present, ownInstance.label))
+                            OutlinedButton(
+                                enabled = removing == null,
+                                onClick = { confirmRemove = lane },
+                                modifier = Modifier.padding(top = 4.dp),
+                            ) {
+                                Text(
+                                    if (removing == lane.id) stringResource(R.string.free_lane_remove_busy)
+                                    else stringResource(R.string.free_lane_remove_button),
+                                )
+                            }
+                            removeOutcomes[lane.id]?.let { r ->
+                                if (!r.ok) {
+                                    Text(stringResource(R.string.free_lane_remove_failed, r.error.orEmpty()))
+                                } else if (r.removed) {
+                                    Text(stringResource(R.string.free_lane_remove_done, r.removedModels))
+                                } else {
+                                    Text(stringResource(R.string.free_lane_remove_none))
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -201,6 +241,29 @@ fun FreeLaneDirectoryScreen(onBack: () -> Unit) {
                 }) { Text(stringResource(R.string.free_lane_confirm)) }
             },
             dismissButton = { TextButton(onClick = { confirm = null }) { Text(stringResource(R.string.free_lane_cancel)) } },
+        )
+    }
+
+    confirmRemove?.let { lane ->
+        AlertDialog(
+            onDismissRequest = { confirmRemove = null },
+            title = { Text(stringResource(R.string.free_lane_remove_confirm_title, FreeLaneAddPolicy.instanceLabel(lane))) },
+            text = { Text(stringResource(R.string.free_lane_remove_confirm_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val target = lane
+                    confirmRemove = null
+                    val repo = repository
+                    if (repo == null) return@TextButton
+                    removing = target.id
+                    scope.launch {
+                        val r = FreeLaneProviderImport.removeFromProviders(repo, target)
+                        removeOutcomes = removeOutcomes + (target.id to r)
+                        removing = null
+                    }
+                }) { Text(stringResource(R.string.free_lane_remove_confirm)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmRemove = null }) { Text(stringResource(R.string.free_lane_cancel)) } },
         )
     }
 }

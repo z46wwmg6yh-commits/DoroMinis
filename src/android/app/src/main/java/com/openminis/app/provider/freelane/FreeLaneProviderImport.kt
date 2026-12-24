@@ -222,4 +222,44 @@ object FreeLaneProviderImport {
             groupKept = groupKept,
         )
     }
+
+    /** Result of undoing "Add as provider" for one lane. */
+    data class RemoveOutcome(
+        val lane: FreeLaneDirectory.Lane,
+        val removed: Boolean,
+        val removedModels: Int,
+        val error: String?,
+    ) {
+        val ok: Boolean get() = error == null
+    }
+
+    /**
+     * Remove the provider instance(s) this feature created for [lane]: only
+     * instances matching [FreeLaneAddPolicy.isOwnInstance] (our exact label
+     * AND the lane's own base URL) are touched — a provider the user added by
+     * hand is never removed. Goes through the existing
+     * [ProviderRepository.removeInstance], which already deletes the
+     * instance's model entries and stored key, drops them from every model
+     * group, and removes groups that became empty; a shared group that still
+     * holds other entries keeps those entries untouched.
+     */
+    suspend fun removeFromProviders(
+        repo: ProviderRepository,
+        lane: FreeLaneDirectory.Lane,
+    ): RemoveOutcome = withContext(Dispatchers.IO) {
+        try {
+            val own = repo.instances.filter {
+                FreeLaneAddPolicy.isOwnInstance(it.label, it.customBaseURL, lane)
+            }
+            if (own.isEmpty()) return@withContext RemoveOutcome(lane, false, 0, null)
+            var models = 0
+            for (inst in own) {
+                models += runCatching { repo.entriesFor(inst.id).size }.getOrDefault(0)
+                repo.removeInstance(inst.id)
+            }
+            RemoveOutcome(lane, true, models, null)
+        } catch (t: Throwable) {
+            RemoveOutcome(lane, false, 0, safeKind(t))
+        }
+    }
 }
