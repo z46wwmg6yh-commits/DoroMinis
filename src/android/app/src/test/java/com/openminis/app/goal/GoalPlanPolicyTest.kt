@@ -113,4 +113,25 @@ class GoalPlanPolicyTest {
             GoalPlanStore.decode("""[{"sessionId":"s","objective":"g","steps":[]}]""").isEmpty(),
         )
     }
+
+    @Test
+    fun promptFragmentIsNullWithoutAPlanAndFormatsStepsWithMarks() {
+        assertNull(GoalPlanPolicy.promptFragment(null))
+        val plan = GoalPlan(
+            sessionId = "s1",
+            objective = "Ship batch 33",
+            steps = listOf(
+                GoalStep(id = "s1", text = "wire plan injection", markedDone = true),
+                GoalStep(id = "s2", text = "run cloud build", markedDone = false),
+            ),
+            createdAtMs = 1L,
+            updatedAtMs = 2L,
+        )
+        val frag = GoalPlanPolicy.promptFragment(plan)
+        assertTrue(frag != null)
+        assertTrue(frag!!.contains("Objective: Ship batch 33"))
+        assertTrue(frag.contains("1. [x] wire plan injection"))
+        assertTrue(frag.contains("2. [ ] run cloud build"))
+        assertTrue(frag.length <= GoalPlanPolicy.MAX_PROMPT_CHARS)
+    }
 }

@@ -16772,6 +16772,14 @@ ${browserPromptBullet}${userAskPromptLine}${toolListMemoryBullets}"""
         val projectMemoryFragment = if (memoryOn) {
             com.openminis.app.memory.ProjectAgentsMemory.fragmentFor(context, activeSessionId)
         } else null
+        // [Doro fusion / goal plan injection] Show this conversation's saved
+        // goal plan to the model when the explicit goal_plan tool is switched
+        // on. Read-only text: still no auto-continuation and no verification.
+        val goalPlanFragment = if (com.openminis.app.tools.AgentToolSwitch.GOAL.isEnabled(context)) {
+            com.openminis.app.goal.GoalPlanPolicy.promptFragment(
+                com.openminis.app.goal.GoalPlanStore.load(context, activeSessionId),
+            )
+        } else null
         // [XSessionDiag] Hypothesis 3: ties the memory-injection sizes to a
         // SESSION id. MemoryRepository itself has no session context, so its own
         // `memory/daily-inject` line (which names the source files) cannot say who
@@ -16805,6 +16813,10 @@ ${browserPromptBullet}${userAskPromptLine}${toolListMemoryBullets}"""
             }
             if (projectMemoryFragment != null) {
                 append(projectMemoryFragment)
+            }
+            if (goalPlanFragment != null) {
+                append("\n\n")
+                append(goalPlanFragment)
             }
             // Runtime context goes last so the prefix above stays byte-stable
             // across requests within the same day. Keep ordering deterministic

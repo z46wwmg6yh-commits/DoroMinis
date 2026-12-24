@@ -41,6 +41,9 @@ class ProjectStore(
 
     suspend fun listActive(): List<ProjectEntity> = dao.listActive()
 
+    /** [Doro fusion] Archived projects for the archived section (restore / delete). */
+    suspend fun listArchived(): List<ProjectEntity> = dao.listAll().filter { it.archivedAt != null }
+
     suspend fun get(id: String): ProjectEntity? = dao.get(id)
 
     suspend fun create(draft: Draft, now: Long = System.currentTimeMillis()): Result<ProjectEntity> {

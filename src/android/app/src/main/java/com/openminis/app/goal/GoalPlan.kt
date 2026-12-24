@@ -33,6 +33,34 @@ object GoalPlanPolicy {
     const val MAX_STEPS = 12
     const val MAX_STEP_TEXT = 200
 
+    /** Overall cap on the injected goal-plan prompt fragment. */
+    const val MAX_PROMPT_CHARS = 1600
+
+    /**
+     * Plain-text fragment shown to the model for the conversation's saved goal
+     * plan, or null when there is no plan. Pure; the text is the user's/model's
+     * own note — no verification is implied, and a done mark is only a claim.
+     */
+    fun promptFragment(plan: GoalPlan?): String? {
+        if (plan == null) return null
+        val objective = plan.objective.trim()
+        if (objective.isEmpty()) return null
+        val b = StringBuilder()
+        b.append("Goal plan for this conversation (local note; not auto-verified):\n")
+        b.append("Objective: ").append(objective.take(MAX_OBJECTIVE)).append("\n")
+        if (plan.steps.isNotEmpty()) {
+            b.append("Steps:\n")
+            plan.steps.take(MAX_STEPS).forEachIndexed { i, st ->
+                val mark = if (st.markedDone) "x" else " "
+                b.append(i + 1).append(". [").append(mark).append("] ")
+                    .append(st.text.trim().take(MAX_STEP_TEXT)).append("\n")
+            }
+        }
+        b.append("Use the goal_plan tool to update this note; only mark a step done after a real result shows it finished.")
+        val out = b.toString()
+        return if (out.length <= MAX_PROMPT_CHARS) out else out.take(MAX_PROMPT_CHARS - 1) + "…"
+    }
+
     enum class Error {
         SESSION_MISSING,
         OBJECTIVE_EMPTY,

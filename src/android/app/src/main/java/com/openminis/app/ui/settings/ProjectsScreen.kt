@@ -38,6 +38,8 @@ fun ProjectsScreen(onBack: () -> Unit) {
         ProjectStore(context, AppDatabase.getInstance(context).projectDao())
     }
     var projects by remember { mutableStateOf<List<ProjectEntity>>(emptyList()) }
+    // [Doro fusion] Archived projects are listed separately so they can be restored.
+    var archived by remember { mutableStateOf<List<ProjectEntity>>(emptyList()) }
     var creating by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -47,7 +49,11 @@ fun ProjectsScreen(onBack: () -> Unit) {
     val chatDao = remember { AppDatabase.getInstance(context).chatDao() }
 
     suspend fun reload() {
-        projects = withContext(Dispatchers.IO) { store.listActive() }
+        val (active, archivedList) = withContext(Dispatchers.IO) {
+            store.listActive() to store.listArchived()
+        }
+        projects = active
+        archived = archivedList
     }
     LaunchedEffect(Unit) { reload() }
 
@@ -89,6 +95,34 @@ fun ProjectsScreen(onBack: () -> Unit) {
                                     memberFor = p
                                 }
                             }) { Text(stringResource(R.string.projects_members)) }
+                        }
+                    }
+                }
+            }
+        }
+        // [Doro fusion] Archived projects: read-only list with explicit restore
+        // and delete. Nothing happens until a button is tapped.
+        SettingsSection(header = stringResource(R.string.projects_archived_section)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                if (archived.isEmpty()) Text(stringResource(R.string.projects_archived_empty))
+                archived.forEach { p ->
+                    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                        Text(p.name)
+                        if (!p.description.isNullOrBlank()) Text(p.description ?: "")
+                        androidx.compose.foundation.layout.Row(Modifier.padding(top = 4.dp)) {
+                            TextButton(onClick = {
+                                scope.launch {
+                                    withContext(Dispatchers.IO) { store.unarchive(p.id) }
+                                    reload()
+                                }
+                            }) { Text(stringResource(R.string.projects_restore)) }
+                            TextButton(onClick = {
+                                scope.launch {
+                                    val res = withContext(Dispatchers.IO) { store.delete(p.id) }
+                                    if (res is ProjectStore.Result.Rejected) error = res.reason
+                                    reload()
+                                }
+                            }) { Text(stringResource(R.string.projects_delete)) }
                         }
                     }
                 }

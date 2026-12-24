@@ -15,4 +15,7 @@
     <string name="projects_bind">Add</string>
     <string name="projects_unbind">Remove</string>
     <string name="projects_filter_all">All</string>
+    <string name="projects_archived_section">Archived projects</string>
+    <string name="projects_archived_empty">No archived projects</string>
+    <string name="projects_restore">Restore</string>
 </resources>
