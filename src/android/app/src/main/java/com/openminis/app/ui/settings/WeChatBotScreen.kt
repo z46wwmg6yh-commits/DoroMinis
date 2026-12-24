@@ -434,10 +434,38 @@ fun WeChatBotScreen(onBack: () -> Unit) {
                                 color = MaterialTheme.colorScheme.error,
                             )
                         }
-                        TextButton(onClick = {
-                            WeChatBot.clearFailedOut(context)
-                            failedOut = emptyList()
-                        }) { Text(stringResource(R.string.wechat_bot_failed_clear)) }
+                        Row {
+                            TextButton(onClick = {
+                                WeChatBot.clearFailedOut(context)
+                                failedOut = emptyList()
+                            }) { Text(stringResource(R.string.wechat_bot_failed_clear)) }
+                            // [Doro fusion] Retry every queued reply once, oldest first.
+                            TextButton(onClick = {
+                                failedNote = null
+                                uiScope.launch {
+                                    val token = WeChatBot.token(context) ?: return@launch
+                                    var remaining = failedOut
+                                    var okCount = 0
+                                    for (f in failedOut.reversed()) {
+                                        val ct = WeChatBot.contextToken(context, f.who).orEmpty()
+                                        if (ct.isBlank()) continue
+                                        val ok = withContext(Dispatchers.IO) {
+                                            runCatching {
+                                                IlinkClient(WeChatBot.baseUrl(context), token)
+                                                    .sendTextChunked(f.who, ct, f.text).ok
+                                            }.getOrDefault(false)
+                                        }
+                                        if (ok) {
+                                            WeChatBot.log(context, "out", f.who, f.text)
+                                            remaining = WeChatBot.removeFailedOut(context, f.at, f.who, f.text)
+                                            okCount++
+                                        }
+                                    }
+                                    failedOut = remaining
+                                    failedNote = context.getString(R.string.wechat_bot_failed_retry_all_done, okCount, remaining.size)
+                                }
+                            }) { Text(stringResource(R.string.wechat_bot_failed_retry_all)) }
+                        }
                     }
                 }
             }

@@ -261,6 +261,28 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
                 transferNote?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall)
                 }
+                // [Doro fusion] One-tap: try to enable every disabled rule
+                // (each still goes through the normal enable-time validation).
+                if (rules.any { !it.enabled }) {
+                    OutlinedButton(
+                        modifier = Modifier.padding(top = 4.dp),
+                        onClick = {
+                            scope.launch {
+                                var latest = rules
+                                var rejected = 0
+                                for (r in rules.filter { !it.enabled }) {
+                                    val out = AutomationRuleStore.setEnabled(context, r.id, true)
+                                    if (out.ok) latest = out.rules else rejected++
+                                }
+                                rules = latest
+                                error = if (rejected > 0) {
+                                    context.getString(R.string.automation_rules_enable_all_rejected, rejected)
+                                } else null
+                                AutomationRuntime.onRulesChanged(context)
+                            }
+                        },
+                    ) { Text(stringResource(R.string.automation_rules_enable_all)) }
+                }
                 // [Doro fusion] One-tap: switch every enabled rule off.
                 if (rules.any { it.enabled }) {
                     OutlinedButton(

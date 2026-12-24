@@ -8,4 +8,5 @@
     <string name="lifecycle_run_history_event_start">Start event (new session)</string>
     <string name="lifecycle_run_history_event_end">End event (session deleted)</string>
     <string name="lifecycle_run_history_clear">Clear this list</string>
+    <string name="lifecycle_run_history_copy">Copy history</string>
 </resources>

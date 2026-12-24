@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -23,7 +24,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.openminis.app.R
@@ -51,6 +54,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun LifecycleHooksScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     val initial = remember { LifecycleHooks.config(context) }
     var start by remember { mutableStateOf(initial.startCommand) }
@@ -205,6 +209,12 @@ fun LifecycleHooksScreen(onBack: () -> Unit) {
                     )
                 }
                 if (runs.isNotEmpty()) {
+                    TextButton(onClick = {
+                        val txt = runs.joinToString("\n") { r ->
+                            runStamp(r.atMs) + " · " + r.eventWire + " · " + r.outcome
+                        }
+                        clipboard.setText(AnnotatedString(txt))
+                    }) { Text(stringResource(R.string.lifecycle_run_history_copy)) }
                     OutlinedButton(
                         modifier = Modifier.padding(top = 12.dp),
                         onClick = {

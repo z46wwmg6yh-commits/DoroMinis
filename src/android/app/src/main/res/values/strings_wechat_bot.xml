@@ -69,4 +69,6 @@
     <string name="wechat_bot_copy_id">Copy Bot ID</string>
     <string name="wechat_bot_whitelist_clear">Clear</string>
     <string name="wechat_bot_recent_copy">Copy</string>
+    <string name="wechat_bot_failed_retry_all">Retry all</string>
+    <string name="wechat_bot_failed_retry_all_done">Retried: %1$d sent, %2$d still queued</string>
 </resources>

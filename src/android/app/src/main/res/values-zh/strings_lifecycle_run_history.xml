@@ -8,4 +8,5 @@
     <string name="lifecycle_run_history_event_start">开始事件（新建会话）</string>
     <string name="lifecycle_run_history_event_end">结束事件（删除会话）</string>
     <string name="lifecycle_run_history_clear">清空此列表</string>
+    <string name="lifecycle_run_history_copy">复制记录</string>
 </resources>

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,8 +57,18 @@ fun TranslationSettingsScreen(onBack: () -> Unit) {
             )
         }
         SettingsSection {
-            Button(onClick = { showPad = true }, modifier = Modifier.padding(16.dp)) {
-                Text(stringResource(R.string.translate_pad_title))
+            Column(modifier = Modifier.padding(16.dp)) {
+                Button(onClick = { showPad = true }) {
+                    Text(stringResource(R.string.translate_pad_title))
+                }
+                // [Doro fusion] Forget the picked translation model (explicit).
+                var hasEntry by remember { mutableStateOf(TranslationPrefs.entryId(context) != null) }
+                if (hasEntry) {
+                    TextButton(onClick = {
+                        TranslationPrefs.setEntryId(context, null)
+                        hasEntry = false
+                    }) { Text(stringResource(R.string.translation_clear_model)) }
+                }
             }
         }
         SettingsSection(header = stringResource(R.string.translation_language)) {

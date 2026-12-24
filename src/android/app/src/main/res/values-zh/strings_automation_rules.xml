@@ -55,4 +55,6 @@
     <string name="automation_rules_imported">已导入 %1$d 条，跳过 %2$d 条</string>
     <string name="automation_rules_export_empty">没有可导出的规则</string>
     <string name="automation_sim_copy_preview">复制预览结果</string>
+    <string name="automation_rules_enable_all">全部启用规则</string>
+    <string name="automation_rules_enable_all_rejected">%1$d 条规则无法启用（无效或未填完）</string>
 </resources>
