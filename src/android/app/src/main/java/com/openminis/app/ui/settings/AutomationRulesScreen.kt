@@ -33,6 +33,7 @@ import com.openminis.app.automation.AutomationExecutionStore
 import com.openminis.app.automation.AutomationRule
 import com.openminis.app.automation.AutomationRulePolicy
 import com.openminis.app.automation.AutomationRuleStore
+import com.openminis.app.automation.AutomationRuleTransfer
 import com.openminis.app.automation.AutomationRuntime
 import com.openminis.app.automation.AutomationSimHistoryPolicy
 import com.openminis.app.automation.AutomationSimHistoryStore
