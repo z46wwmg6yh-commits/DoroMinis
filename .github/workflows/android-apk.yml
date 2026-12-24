@@ -10,6 +10,9 @@ on:
       - 'scripts/**'
       - '.github/workflows/android-apk.yml'
 
+permissions:
+  contents: write
+
 concurrency:
   group: android-apk-${{ github.ref }}
   cancel-in-progress: true
@@ -82,7 +85,26 @@ jobs:
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: DoroMinis-githubDebug-apk
           path: src/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
+
+      # GitHub artifact storage quota can fill up (many 250MB debug builds).
+      # Always publish the APK to a rolling release too, so the build stays
+      # downloadable even when upload-artifact is rejected.
+      - name: Publish APK to rolling release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="doro-latest"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "DoroMinis latest build" --notes "Rolling latest debug build (overwritten each build)." --prerelease --target "$GITHUB_SHA"
+          n=0
+          for f in $(find src/android/app/build/outputs/apk -name '*.apk'); do
+            base=$(basename "$f")
+            n=$((n+1))
+            gh release upload "$TAG" "$f#$base" --clobber
+          done
+          test "$n" -gt 0
+          gh release view "$TAG" --json assets --jq '.assets[] | .name + " " + (.size|tostring)' 
