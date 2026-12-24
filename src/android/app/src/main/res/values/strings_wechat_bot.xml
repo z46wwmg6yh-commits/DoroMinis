@@ -56,10 +56,10 @@
     <string name="wechat_bot_reply_model_clear">Use default</string>
     <string name="wechat_bot_reply_model_empty">No usable text model found. Add a provider and a model first.</string>
     <string name="wechat_bot_failed_title">Undelivered replies</string>
-    <string name="wechat_bot_failed_footer">Replies that still failed after automatic retries, newest first, at most 20, kept on this device. Retry sends the text again with the peer's latest context token (it may duplicate parts already delivered); Discard drops one entry.</string>
+    <string name="wechat_bot_failed_footer">Replies that still failed after automatic retries, newest first, at most 20, kept on this device. Retry sends the text again with the peer\'s latest context token (it may duplicate parts already delivered); Discard drops one entry.</string>
     <string name="wechat_bot_failed_retry">Retry</string>
     <string name="wechat_bot_failed_discard">Discard</string>
     <string name="wechat_bot_failed_clear">Clear all</string>
-    <string name="wechat_bot_failed_no_token">No saved context token — wait for that user's next message, then retry.</string>
+    <string name="wechat_bot_failed_no_token">No saved context token — wait for that user\'s next message, then retry.</string>
     <string name="wechat_bot_failed_retry_failed">Retry failed; kept in the list.</string>
 </resources>
