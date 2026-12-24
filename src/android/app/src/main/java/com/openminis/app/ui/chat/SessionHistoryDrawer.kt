@@ -133,10 +133,12 @@ fun SessionHistoryDrawer(
                         modifier = Modifier.padding(end = 6.dp),
                     )
                     projects.forEach { (id, name) ->
+                        // [Doro fusion] Show how many conversations are in each project.
+                        val count = sessions.count { it.projectId == id }
                         FilterChip(
                             selected = selectedProjectId == id,
                             onClick = { selectedProjectId = id },
-                            label = { Text(name.take(12), maxLines = 1) },
+                            label = { Text(name.take(12) + " · " + count, maxLines = 1) },
                             modifier = Modifier.padding(end = 6.dp),
                         )
                     }

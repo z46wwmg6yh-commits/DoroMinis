@@ -17,7 +17,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.openminis.app.MinisApp
@@ -61,6 +63,7 @@ internal fun MessageTranslateRow(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     if (!TranslationPrefs.isMessageButtonEnabled(context)) return
     var busy by remember(messageKey) { mutableStateOf(false) }
     var statusRes by remember(messageKey) { mutableStateOf<Int?>(null) }
@@ -125,6 +128,10 @@ internal fun MessageTranslateRow(
                     statusRes = R.string.message_translate_cancelled
                 }) { Text(stringResource(R.string.message_translate_cancel)) }
             } else if (result != null) {
+                // [Doro fusion] Copy the shown translation.
+                TextButton(onClick = { clipboard.setText(AnnotatedString(result)) }) {
+                    Text(stringResource(R.string.message_translate_copy))
+                }
                 TextButton(onClick = { MessageTranslateCache.results.remove(messageKey) }) {
                     Text(stringResource(R.string.message_translate_hide))
                 }

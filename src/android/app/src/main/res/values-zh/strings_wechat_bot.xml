@@ -71,4 +71,5 @@
     <string name="wechat_bot_recent_copy">复制</string>
     <string name="wechat_bot_failed_retry_all">重试全部</string>
     <string name="wechat_bot_failed_retry_all_done">重试完成：%1$d 条已发，%2$d 条仍在队列</string>
+    <string name="wechat_bot_last_latency">上次回复耗时约 %1$d 秒</string>
 </resources>

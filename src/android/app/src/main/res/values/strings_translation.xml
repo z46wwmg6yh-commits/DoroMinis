@@ -20,4 +20,5 @@
     <string name="translation_clear_model">Clear chosen translation model</string>
     <string name="translation_current_model">Translation model: %1$s</string>
     <string name="translation_no_model">No translation model chosen yet</string>
+    <string name="message_translate_copy">Copy</string>
 </resources>

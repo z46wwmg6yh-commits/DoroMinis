@@ -20,4 +20,5 @@
     <string name="translation_clear_model">清除已选翻译模型</string>
     <string name="translation_current_model">当前翻译模型：%1$s</string>
     <string name="translation_no_model">还没有选翻译模型</string>
+    <string name="message_translate_copy">复制</string>
 </resources>

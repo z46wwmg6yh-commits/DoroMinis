@@ -71,4 +71,5 @@
     <string name="wechat_bot_recent_copy">Copy</string>
     <string name="wechat_bot_failed_retry_all">Retry all</string>
     <string name="wechat_bot_failed_retry_all_done">Retried: %1$d sent, %2$d still queued</string>
+    <string name="wechat_bot_last_latency">Last reply took about %1$d s</string>
 </resources>

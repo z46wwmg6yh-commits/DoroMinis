@@ -38,6 +38,7 @@ import com.openminis.app.automation.AutomationRuleTransfer
 import com.openminis.app.automation.AutomationRuntime
 import com.openminis.app.automation.AutomationSimHistoryPolicy
 import com.openminis.app.automation.AutomationSimHistoryStore
+import com.openminis.app.automation.AutomationTimePolicy
 import com.openminis.app.automation.AutomationTrigger
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -303,6 +304,16 @@ fun AutomationRulesScreen(onBack: () -> Unit) {
                 }
                 for (rule in rules) {
                     Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                        // [Doro fusion] Next alarm time for an enabled daily-time rule.
+                        if (rule.enabled && rule.trigger == AutomationTrigger.TIME) {
+                            val next = AutomationTimePolicy.nextOccurrence(System.currentTimeMillis(), rule.param)
+                            if (next != null) {
+                                Text(
+                                    stringResource(R.string.automation_rules_next_fire, stamp(next)),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                        }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(rule.name)

@@ -358,6 +358,22 @@ fun WeChatBotScreen(onBack: () -> Unit) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     } else {
+                        // [Doro fusion] Last reply latency: newest "out" minus the
+                        // newest "in" that precedes it in the same peer's log.
+                        val latency = run {
+                            val newestOut = recent.firstOrNull { it.dir == "out" } ?: return@run null
+                            val beforeIn = recent.firstOrNull { it.dir == "in" && it.who == newestOut.who && it.at <= newestOut.at }
+                                ?: return@run null
+                            ((newestOut.at - beforeIn.at).coerceAtLeast(0)) / 1000
+                        }
+                        if (latency != null) {
+                            Text(
+                                stringResource(R.string.wechat_bot_last_latency, latency),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(bottom = 6.dp),
+                            )
+                        }
                         for (e in recent) {
                             val tag = stringResource(if (e.dir == "out") R.string.wechat_bot_recent_out else R.string.wechat_bot_recent_in)
                             val who = e.who.filter { it.isLetterOrDigit() }.take(6)

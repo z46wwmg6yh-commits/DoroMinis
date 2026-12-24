@@ -57,4 +57,5 @@
     <string name="automation_sim_copy_preview">Copy preview</string>
     <string name="automation_rules_enable_all">Enable all rules</string>
     <string name="automation_rules_enable_all_rejected">%1$d rule(s) could not be enabled (invalid or incomplete)</string>
+    <string name="automation_rules_next_fire">Next fire: %1$s</string>
 </resources>
