@@ -7,6 +7,8 @@ import com.openminis.app.data.model.ModelEntry
 import com.openminis.app.debug.HeadlessChatRunner
 import com.openminis.app.logging.AppLogger
 import com.openminis.app.ui.chat.InputAttachment
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * [WeChat/iLink] Generates the bot's reply by running the inbound text as a
@@ -18,7 +20,7 @@ object WeChatReplyRunner {
     private const val TAG = "WeChatReplyRunner"
     private const val REPLY_TIMEOUT_MS = 120_000L
     /** [WeChat v2] How many models one reply may try before giving up. */
-    private const val MAX_MODEL_ATTEMPTS = 3
+    private const val MAX_MODEL_ATTEMPTS = 4
 
     suspend fun reply(
         context: Context,
@@ -35,70 +37,99 @@ object WeChatReplyRunner {
             AppLogger.warning(TAG, "no model/provider to answer with — skipping reply")
             return null
         }
-        // [WeChat v2] Model fallback: the default group's first entry can be a
-        // free model that is rate-limited (HTTP 429) at that moment. Try the
-        // bound model first, then up to two other usable entries (rebinding
-        // the session to the fallback before the retry). A completed reply
-        // with text wins; otherwise the caller sends the "try again" notice.
-        // [WeChat v2] A dedicated reply model chosen in settings goes first:
-        // rebind the session to it before the first attempt so attempt 0 uses
-        // it directly (otherwise the session's existing binding is tried).
+        // [WeChat v2.3] Model fallback, reworked after real 429 storms:
+        //  - candidates are instance-diverse (at most one entry per provider
+        //    instance until every enabled instance was tried), so a broken /
+        //    rate-limited gateway cannot eat all attempts;
+        //  - entries that just failed are cooled down for 5 minutes and tried
+        //    last (WeChatBot.cooledEntryIds);
+        //  - attempt 0 sends the user's message via prompt(); later attempts
+        //    switch the model with ChatViewModel.selectEntry and call
+        //    HeadlessChatRunner.retry(...) so the same user message is NOT
+        //    appended to the history again.
         val preferred = preferredEntry(app, context)
-        if (preferred != null) {
-            runCatching {
-                app.chatRepository.updateSessionBinding(
-                    sessionId,
-                    """{"type":"entry","entryId":"${preferred.id}"}""",
-                    preferred.baseModel.id,
-                )
-            }
-        }
-        val candidates = candidateModels(app, sessionId, preferred)
+        val candidates = candidateModels(app, context, sessionId, preferred)
         if (candidates.isEmpty()) {
             AppLogger.warning(TAG, "no usable model entry for reply")
             return null
         }
         var lastStatus = ""
         for ((idx, entry) in candidates.withIndex()) {
-            if (idx > 0) {
-                val rebound = runCatching {
-                    app.chatRepository.updateSessionBinding(
-                        sessionId,
-                        """{"type":"entry","entryId":"${entry.id}"}""",
-                        entry.baseModel.id,
-                    )
-                }.isSuccess
-                if (!rebound) {
-                    AppLogger.warning(TAG, "rebind to fallback #$idx failed")
+            if (idx > 0 || (preferred != null && entry.id == preferred.id)) {
+                val switched = switchEntryModel(context, sessionId, entry.id)
+                if (!switched) {
+                    AppLogger.warning(TAG, "switch to model #$idx failed")
                     continue
                 }
-                AppLogger.info(TAG, "retrying reply on fallback model #$idx")
             }
-            val res = try {
-                HeadlessChatRunner.prompt(
-                    context = context,
-                    sessionId = sessionId,
-                    text = text,
-                    attachments = attachments,
-                    wait = true,
-                    timeoutMs = REPLY_TIMEOUT_MS,
-                )
+            val res: HeadlessChatRunner.PromptResult = try {
+                if (idx == 0) {
+                    HeadlessChatRunner.prompt(
+                        context = context,
+                        sessionId = sessionId,
+                        text = text,
+                        attachments = attachments,
+                        wait = true,
+                        timeoutMs = REPLY_TIMEOUT_MS,
+                    )
+                } else {
+                    AppLogger.info(TAG, "retrying reply on fallback model #$idx")
+                    val retried = HeadlessChatRunner.retry(
+                        context = context,
+                        sessionId = sessionId,
+                        messageId = null,
+                        wait = true,
+                        timeoutMs = REPLY_TIMEOUT_MS,
+                    )
+                    if (retried.status == "Error") {
+                        // No usable user message to retry (prompt() never got to
+                        // create one) — fall back to a normal prompt.
+                        HeadlessChatRunner.prompt(
+                            context = context,
+                            sessionId = sessionId,
+                            text = text,
+                            attachments = attachments,
+                            wait = true,
+                            timeoutMs = REPLY_TIMEOUT_MS,
+                        )
+                    } else retried
+                }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
                 AppLogger.warning(TAG, "prompt failed: ${e.javaClass.simpleName}: ${e.message}")
+                WeChatBot.markEntryCooled(context, entry.id)
                 continue
             }
             lastStatus = res.status
             if (res.status == "Completed") {
                 val txt = res.responseText?.trim()
-                if (!txt.isNullOrEmpty()) return txt
+                if (!txt.isNullOrEmpty()) {
+                    WeChatBot.clearEntryCooldown(context, entry.id)
+                    return txt
+                }
             } else {
                 AppLogger.warning(TAG, "prompt status=${res.status} timedOut=${res.timedOut} attempt=$idx")
             }
+            WeChatBot.markEntryCooled(context, entry.id)
         }
         AppLogger.warning(TAG, "no reply after ${candidates.size} model attempt(s), lastStatus=$lastStatus")
         return null
+    }
+
+    /** Switch the headless VM to [entryId] (persists the session binding). */
+    private suspend fun switchEntryModel(context: Context, sessionId: String, entryId: String): Boolean {
+        return try {
+            withContext(Dispatchers.Main) {
+                HeadlessChatRunner.viewModelFor(context, sessionId).selectEntry(entryId)
+            }
+            true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLogger.warning(TAG, "selectEntry failed: ${e.javaClass.simpleName}")
+            false
+        }
     }
 
     /**
@@ -116,6 +147,7 @@ object WeChatReplyRunner {
 
     private suspend fun candidateModels(
         app: MinisApp,
+        context: Context,
         sessionId: String,
         preferred: ModelEntry?,
     ): List<ModelEntry> {
@@ -136,10 +168,24 @@ object WeChatReplyRunner {
         val group = groupId?.let { gid -> runCatching { repo.group(gid) }.getOrNull() }
         val groupEntries = group?.let { g -> runCatching { repo.availableMemberEntries(g) }.getOrDefault(emptyList()) }
             .orEmpty()
-        if (preferred != null) add(listOf(preferred))
-        if (!boundEntryId.isNullOrBlank()) add(listOfNotNull(all.find { it.id == boundEntryId }))
-        add(groupEntries.sortedByDescending { it.baseModel.id == currentModelId })
-        add(all.sortedByDescending { it.baseModel.id == currentModelId })
+        val cooled = runCatching { WeChatBot.cooledEntryIds(context) }.getOrDefault(emptySet())
+        val primary = preferred ?: boundEntryId?.let { id -> all.find { it.id == id } }
+        if (primary != null) add(listOf(primary))
+        // One best entry from every OTHER enabled instance first (diversity),
+        // skipping entries that recently failed.
+        val pool = (groupEntries + all).filter { !cooled.contains(it.id) }
+        val seenInstances = HashSet<String>()
+        primary?.let { seenInstances.add(it.providerInstanceId) }
+        for ((instId, entries) in pool.groupBy { it.providerInstanceId }) {
+            if (instId in seenInstances) continue
+            val pick = entries.sortedByDescending { it.baseModel.id == currentModelId }.firstOrNull() ?: continue
+            if (out.size >= MAX_MODEL_ATTEMPTS) break
+            add(listOf(pick))
+            seenInstances.add(instId)
+        }
+        // Then the rest of the non-cooled pool, then cooled entries as last resort.
+        add(pool.sortedByDescending { it.baseModel.id == currentModelId })
+        add((groupEntries + all).filter { cooled.contains(it.id) }.sortedByDescending { it.baseModel.id == currentModelId })
         return out.values.toList().take(MAX_MODEL_ATTEMPTS)
     }
 

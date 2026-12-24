@@ -42,6 +42,7 @@ object WeChatBot {
     private const val K_SEEN_IDS = "wc.seen_ids"
     private const val K_REPLY_ENTRY = "wc.reply_entry_id"
     private const val K_FAILED_OUT = "wc.failed_out"
+    private const val K_ENTRY_COOLDOWN = "wc.entry_cooldown"
 
     private const val MAX_LOG = 20
     private const val MAX_FAILED_OUT = 20
@@ -241,6 +242,42 @@ object WeChatBot {
      */
     fun replyEntryId(context: Context): String? =
         prefs(context).getString(K_REPLY_ENTRY, null)?.takeIf { it.isNotBlank() }
+
+    // ---- failed-model cooldown (5 min) ------------------------------------
+
+    private const val ENTRY_COOLDOWN_MS = 5 * 60_000L
+
+    /** Entry ids that recently failed to produce a reply; expired ones are pruned. */
+    fun cooledEntryIds(context: Context, now: Long = System.currentTimeMillis()): Set<String> = runCatching {
+        val o = JSONObject(prefs(context).getString(K_ENTRY_COOLDOWN, "{}"))
+        val keep = JSONObject()
+        val out = HashSet<String>()
+        val it = o.keys()
+        while (it.hasNext()) {
+            val k = it.next()
+            val until = o.optLong(k, 0L)
+            if (until > now) { out.add(k); keep.put(k, until) }
+        }
+        if (keep.length() != o.length()) {
+            prefs(context).edit().putString(K_ENTRY_COOLDOWN, keep.toString()).apply()
+        }
+        out
+    }.getOrDefault(emptySet())
+
+    fun markEntryCooled(context: Context, entryId: String, now: Long = System.currentTimeMillis()) {
+        if (entryId.isBlank()) return
+        val o = runCatching { JSONObject(prefs(context).getString(K_ENTRY_COOLDOWN, "{}")) }.getOrDefault(JSONObject())
+        o.put(entryId, now + ENTRY_COOLDOWN_MS)
+        prefs(context).edit().putString(K_ENTRY_COOLDOWN, o.toString()).apply()
+    }
+
+    fun clearEntryCooldown(context: Context, entryId: String) {
+        val o = runCatching { JSONObject(prefs(context).getString(K_ENTRY_COOLDOWN, "{}")) }.getOrDefault(JSONObject())
+        if (o.has(entryId)) {
+            o.remove(entryId)
+            prefs(context).edit().putString(K_ENTRY_COOLDOWN, o.toString()).apply()
+        }
+    }
 
     fun setReplyEntryId(context: Context, id: String?) {
         val e = prefs(context).edit()

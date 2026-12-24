@@ -261,7 +261,8 @@ class WeChatBotService : Service() {
         val reply = WeChatReplyRunner.reply(this, peer, promptText, attachments)
         runCatching { ticket?.let { client.sendTyping(peer, it, false) } }
 
-        val out = reply?.takeIf { it.isNotBlank() } ?: "（本姑娘这会儿没想出来… 稍后再发一次试试）"
+        val out = reply?.takeIf { it.isNotBlank() }
+            ?: "（本姑娘这会儿脑袋卡壳… 几条路线的模型都限流或没回话，稍后再发一次；也可以在「设置→微信 Bot」里换个回复模型 🍊）"
         sendReplyWithRetry(client, last, out)
         WeChatBot.setStatus("polling")
     }
