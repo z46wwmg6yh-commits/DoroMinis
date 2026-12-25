@@ -41,4 +41,7 @@
     <string name="free_lane_remove_none">Nothing to remove.</string>
     <string name="free_lane_remove_failed">Could not remove completely: %1$s</string>
     <string name="free_lane_refresh_ms">Last refresh: %1$d ms</string>
+    <string name="free_lane_probe">Health probe</string>
+    <string name="free_lane_probing">Probing…</string>
+    <string name="free_lane_probe_result">Probe: HTTP %1$d · %2$d ms · %3$s</string>
 </resources>

@@ -13,7 +13,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.openminis.app.R
@@ -114,6 +116,7 @@ fun AgentTraceScreen(onBack: () -> Unit) {
         }
     }
 
+    val clipboard = LocalClipboardManager.current
     LaunchedEffect(Unit) { loadSessions() }
     LaunchedEffect(selectedSession) {
         selectedSession?.let { loadTraceList(it) }
@@ -215,6 +218,18 @@ fun AgentTraceScreen(onBack: () -> Unit) {
                             )
                         }
                     }
+                    // [Doro fusion] Copy the advisory supervision summary as text.
+                    TextButton(onClick = {
+                        val sb = StringBuilder()
+                        sb.append("turns=").append(supervision.turns)
+                            .append(" toolCalls=").append(supervision.toolCalls)
+                            .append(" toolResults=").append(supervision.toolResults)
+                            .append(" failures=").append(supervision.failures)
+                            .append(" errors=").append(supervision.errors).append("\n")
+                        if (supervision.findings.isEmpty()) sb.append("没有发现需要提醒的模式\n")
+                        else supervision.findings.forEach { sb.append(AgentSupervisionPolicy.findingLine(it)).append("\n") }
+                        clipboard.setText(AnnotatedString(sb.toString().trim()))
+                    }) { Text(stringResource(R.string.trace_copy_supervision)) }
                     Text(
                         stringResource(R.string.supervision_note),
                         modifier = Modifier.padding(top = 4.dp),

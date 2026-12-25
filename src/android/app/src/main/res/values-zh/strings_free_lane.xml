@@ -41,4 +41,7 @@
     <string name="free_lane_remove_none">没有可移除的内容。</string>
     <string name="free_lane_remove_failed">未能完全移除：%1$s</string>
     <string name="free_lane_refresh_ms">上次刷新耗时：%1$d ms</string>
+    <string name="free_lane_probe">健康探测</string>
+    <string name="free_lane_probing">探测中…</string>
+    <string name="free_lane_probe_result">探测：HTTP %1$d · %2$d ms · %3$s</string>
 </resources>

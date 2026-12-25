@@ -19,4 +19,5 @@
     <string name="lifecycle_hooks_running">执行中…</string>
     <string name="lifecycle_hooks_not_run">未执行：功能未开启、未授权，或新建会话命令为空。</string>
     <string name="lifecycle_hooks_run_footer">这里只有上面两个会话事件，没有每轮回复钩子。每次执行是一条沙箱 shell 脚本，上限 20 秒。脚本能读沙箱工作区、也能借设备联网，所以只粘贴你自己写的或信任的命令。命令文本不会写日志；自动触发不保存输出。</string>
+    <string name="lifecycle_hooks_copy_commands">复制两个命令</string>
 </resources>

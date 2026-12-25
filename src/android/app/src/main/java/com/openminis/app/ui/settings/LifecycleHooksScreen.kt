@@ -120,6 +120,11 @@ fun LifecycleHooksScreen(onBack: () -> Unit) {
                     stringResource(R.string.lifecycle_hooks_authorize_hint),
                     modifier = Modifier.padding(top = 4.dp),
                 )
+                // [Doro fusion] Copy both hook commands as a two-line text.
+                TextButton(onClick = {
+                    val txt = "START: " + start.trim() + "\nEND: " + end.trim()
+                    clipboard.setText(AnnotatedString(txt))
+                }) { Text(stringResource(R.string.lifecycle_hooks_copy_commands)) }
                 if (error != null) Text(error!!, modifier = Modifier.padding(top = 8.dp))
                 if (saved) Text(stringResource(R.string.lifecycle_hooks_saved), modifier = Modifier.padding(top = 8.dp))
                 Button(

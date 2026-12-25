@@ -20,4 +20,5 @@
     <string name="trace_gaps">Evidence gaps: %1$s</string>
     <string name="trace_events_header">Timeline (%1$d events)</string>
     <string name="trace_footer">Read-only viewer for JSONL traces written under each session workspace .traces folder (at most 20 files per session, 1.5 MB per trace, free text redacted and truncated). Nothing here is edited, uploaded or sent to a model. Redaction is a last-resort net, not permission to record secrets.</string>
+    <string name="trace_copy_supervision">Copy supervision summary</string>
 </resources>

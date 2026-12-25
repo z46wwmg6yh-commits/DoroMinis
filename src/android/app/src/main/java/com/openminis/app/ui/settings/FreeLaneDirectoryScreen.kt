@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.openminis.app.R
 import com.openminis.app.data.model.ProviderConfig
+import com.openminis.app.provider.freelane.FreeLaneHealthProbe
 import com.openminis.app.provider.freelane.FreeLaneAddPolicy
 import com.openminis.app.provider.freelane.FreeLaneDirectory
 import com.openminis.app.provider.freelane.FreeLaneProviderImport
@@ -62,6 +63,9 @@ fun FreeLaneDirectoryScreen(onBack: () -> Unit) {
     var removeOutcomes by remember { mutableStateOf<Map<String, FreeLaneProviderImport.RemoveOutcome>>(emptyMap()) }
     // [Doro fusion] Last measured refresh round-trip per lane (ms), local only.
     var refreshMs by remember { mutableStateOf<Map<String, Long>>(emptyMap()) }
+    // [Doro fusion] Explicit health probe result per lane (HTTP code + ms, local only).
+    var probeResult by remember { mutableStateOf<Map<String, FreeLaneHealthProbe.Result>>(emptyMap()) }
+    var probing by remember { mutableStateOf<String?>(null) }
     val providerConfig by remember(repository) {
         repository?.config ?: MutableStateFlow(ProviderConfig())
     }.collectAsState()
@@ -89,6 +93,25 @@ fun FreeLaneDirectoryScreen(onBack: () -> Unit) {
                         onClick = { confirm = lane },
                         modifier = Modifier.padding(top = 8.dp),
                     ) { Text(if (busy == lane.id) stringResource(R.string.free_lane_refreshing) else stringResource(R.string.free_lane_refresh)) }
+                    OutlinedButton(
+                        enabled = probing == null,
+                        onClick = {
+                            probing = lane.id
+                            scope.launch {
+                                val res = FreeLaneHealthProbe.probe(lane)
+                                probeResult = probeResult + (lane.id to res)
+                                probing = null
+                            }
+                        },
+                        modifier = Modifier.padding(top = 4.dp),
+                    ) { Text(if (probing == lane.id) stringResource(R.string.free_lane_probing) else stringResource(R.string.free_lane_probe)) }
+                    probeResult[lane.id]?.let { pr ->
+                        Text(
+                            stringResource(R.string.free_lane_probe_result, pr.code, pr.ms, pr.detail),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     refreshMs[lane.id]?.let { ms ->
                         Text(
                             stringResource(R.string.free_lane_refresh_ms, ms),

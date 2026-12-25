@@ -64,6 +64,15 @@ fun WorkflowRunScreen(runId: String, onBack: () -> Unit) {
                     s.run.lastError?.let { Text("人工验收未通过", color = MaterialTheme.colorScheme.error) }
                     if (s.run.state == "SUCCEEDED") Text("全部步骤已由人工验收通过（非自动产物验证）")
                     if (s.run.state == "CANCELLED") Text("已取消，不算完成；未验收步骤不计通过")
+                    // [Doro fusion] Copy every step's rendered prompt at once.
+                    TextButton(onClick = {
+                        val sb = StringBuilder()
+                        s.definition.steps.forEachIndexed { i, st ->
+                            sb.append("# ").append(i + 1).append(". ").append(st.title).append("\n")
+                                .append(runtime.renderedQuery(s, st)).append("\n\n")
+                        }
+                        clipboard.setText(AnnotatedString(sb.toString().trim()))
+                    }) { Text("复制全部步骤提示词") }
                     s.definition.steps.forEachIndexed { index, step ->
                         val attempt = s.attempts.lastOrNull { it.stepId == step.id }
                         val results = s.results.filter { it.stepId == step.id && it.attemptNo == attempt?.attemptNo }

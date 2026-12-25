@@ -20,4 +20,5 @@
     <string name="trace_gaps">证据缺口：%1$s</string>
     <string name="trace_events_header">时间线（%1$d 个事件）</string>
     <string name="trace_footer">只读查看各会话工作区 .traces 目录里的 JSONL 追踪（每个会话最多 20 个文件、单个 1.5 MB，自由文本先脱敏再截断）。这里不编辑、不上传、不发给模型。脱敏只是最后一道兜底，不是允许记录秘密的授权。</string>
+    <string name="trace_copy_supervision">复制监督摘要</string>
 </resources>
