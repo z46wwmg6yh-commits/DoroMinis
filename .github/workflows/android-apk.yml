@@ -109,6 +109,39 @@ jobs:
           test "$n" -gt 0
           gh release view "$TAG" --json assets --jq '.assets[] | .name + " " + (.size|tostring)' 
 
+      # [Doro fusion] Focused unit-test subset: the packages touched by the
+      # fusion batches (skill recording, automation runtime, WeChat bot) plus
+      # this batch's new tests. Fast enough to actually finish on the 2-core
+      # runner, so its result XMLs are real.
+      - name: Unit tests - focused subset
+        working-directory: src/android
+        continue-on-error: true
+        timeout-minutes: 35
+        run: |
+          set +e
+          timeout -k 30 1200 ./gradlew :app:testGithubDebugUnitTest --no-daemon --continue \
+            --tests 'com.openminis.app.skillrecord.*' \
+            --tests 'com.openminis.app.automation.*' \
+            --tests 'io.github.nanomuse.wechat.*' > /tmp/unit-subset.log 2>&1
+          echo "subset gradle rc=$?"
+          tail -n 80 /tmp/unit-subset.log
+          echo "=== subset summary ==="
+          ls app/build/test-results/testGithubDebugUnitTest 2>/dev/null | head -20 || true
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          t=s=f=e=0; fails=[]
+          for p in sorted(glob.glob('app/build/test-results/testGithubDebugUnitTest/*.xml')):
+              r=ET.parse(p).getroot()
+              t+=int(r.get('tests',0)); s+=int(r.get('skipped',0)); f+=int(r.get('failures',0)); e+=int(r.get('errors',0))
+              for tc in r.iter('testcase'):
+                  for c in tc:
+                      if c.tag in ('failure','error'):
+                          fails.append(f"{tc.get('classname')}.{tc.get('name')}: {(c.get('message') or '')[:160]}")
+          print(f"subset tests={t} skipped={s} failures={f} errors={e}")
+          for x in fails[:80]: print("FAIL", x)
+          PY
+          exit 0
+
       # [Doro fusion] JVM unit tests — run AFTER the APK is published so a slow
       # or red test suite never blocks the build. 753 test classes (42 of them
       # Robolectric) take far too long on the 2-core runner, so the run is
@@ -116,12 +149,12 @@ jobs:
       - name: Run unit tests (time-boxed)
         working-directory: src/android
         continue-on-error: true
-        timeout-minutes: 75
+        timeout-minutes: 55
         run: |
           set +e
-          timeout -k 30 4200 ./gradlew :app:testGithubDebugUnitTest --no-daemon --continue --stacktrace > /tmp/unit-tests.log 2>&1
+          timeout -k 30 3000 ./gradlew :app:testGithubDebugUnitTest --no-daemon --continue --stacktrace > /tmp/unit-tests.log 2>&1
           echo "gradle rc=$?"
-          tail -n 40 /tmp/unit-tests.log
+          tail -n 200 /tmp/unit-tests.log
           echo "=== summary ==="
           ls app/build/test-results 2>/dev/null || true
           python3 - <<'PY'

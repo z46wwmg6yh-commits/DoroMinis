@@ -178,23 +178,55 @@ object SkillRecorder {
         return clean(node.className?.toString()?.substringAfterLast('.') ?: "")
     }
 
+    /** Breadth-first search of at most 60 descendants for the first text / description. */
+    private fun firstDescendantLabel(node: AccessibilityNodeInfo?): String {
+        if (node == null) return ""
+        val queue = ArrayDeque<AccessibilityNodeInfo>()
+        queue.add(node)
+        var visited = 0
+        while (queue.isNotEmpty() && visited < 60) {
+            val n = queue.removeFirst()
+            visited++
+            val tx = n.text?.toString()?.trim().orEmpty()
+            if (tx.isNotEmpty()) return clean(tx)
+            val cd = n.contentDescription?.toString()?.trim().orEmpty()
+            if (cd.isNotEmpty()) return clean(cd)
+            val count = runCatching { n.childCount }.getOrDefault(0)
+            for (i in 0 until minOf(count, 12)) {
+                runCatching { n.getChild(i) }.getOrNull()?.let { queue.add(it) }
+            }
+        }
+        return ""
+    }
+
+    /**
+     * [12-25 device fix] Label for the clicked node. MIUI hands us the row
+     * container (e.g. a "LinearLayout" with no text of its own) or a null
+     * source; prefer the node's own text/desc, then the first descendant text,
+     * then the event's contentDescription / text — never just a class name
+     * when something better exists.
+     */
+    private fun labelFor(event: AccessibilityEvent, node: AccessibilityNodeInfo?): String {
+        val own = labelOf(node)
+        val ownClass = node?.className?.toString()?.substringAfterLast('.') ?: ""
+        val weak = own.isEmpty() || (ownClass.isNotEmpty() && own == ownClass)
+        if (!weak) return own
+        val descendant = firstDescendantLabel(node)
+        if (descendant.isNotEmpty()) return descendant
+        val fromEvent = clean(eventDesc(event).ifEmpty { eventText(event) })
+        if (fromEvent.isNotEmpty()) return fromEvent
+        return own
+    }
+
     private fun clean(raw: String): String =
         raw.replace('\n', ' ').replace('\r', ' ').trim().take(SkillRecordingPolicy.MAX_LABEL_CHARS)
 
     private fun recordTap(event: AccessibilityEvent, now: Long) {
         val node = runCatching { event.source }.getOrNull()
         val rect = boundsOf(node)
-        var label = labelOf(node)
+        val label = labelFor(event, node)
         val cx = rect?.centerX() ?: -1
         val cy = rect?.centerY() ?: -1
-        // [12-25 device fix] MIUI often hands us a VIEW_CLICKED event with a
-        // null source node. The event still carries the clicked view's text /
-        // content description, so fall back to that as the label (no
-        // coordinates; replay resolves the label through the live node tree).
-        if (node == null || (label.isEmpty() && cx < 0)) {
-            val fromEvent = clean(eventDesc(event).ifEmpty { eventText(event) })
-            if (fromEvent.isNotEmpty()) label = fromEvent
-        }
         log("click src=${node != null} label='$label' at=$cx,$cy evText='${eventText(event).take(40)}'")
         if (label.isEmpty() && cx < 0) return
         val key = "$label|$cx,$cy"
@@ -219,7 +251,7 @@ object SkillRecorder {
         val node = runCatching { event.source }.getOrNull()
         val masked = runCatching { event.isPassword }.getOrDefault(false) ||
             runCatching { node?.isPassword == true }.getOrDefault(false)
-        val label = labelOf(node)
+        val label = labelFor(event, node)
         val rect = boundsOf(node)
         val cx = rect?.centerX() ?: -1
         val cy = rect?.centerY() ?: -1
