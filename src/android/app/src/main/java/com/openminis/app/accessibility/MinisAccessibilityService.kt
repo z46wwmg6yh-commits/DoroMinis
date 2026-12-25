@@ -63,6 +63,15 @@ class MinisAccessibilityService : AccessibilityService() {
     private val eventRing = ConcurrentLinkedQueue<RecordedEvent>()
     private val eventListeners = CopyOnWriteArrayList<(RecordedEvent) -> Unit>()
 
+    @Volatile
+    private var lastForeignPkg: String? = null
+
+    @Volatile
+    private var lastForeignAtMs: Long = 0L
+
+    /** Last non-Minis foreground package seen by the service (and when, elapsedRealtime). */
+    fun lastForeignForeground(): Pair<String?, Long> = lastForeignPkg to lastForeignAtMs
+
     val nodeRegistry: NodeRegistry = NodeRegistry()
 
     override fun onCreate() {
@@ -104,8 +113,20 @@ class MinisAccessibilityService : AccessibilityService() {
                 try {
                     com.openminis.app.automation.AutomationRuntime.onForegroundPackage(applicationContext, fgPkg)
                 } catch (_: Throwable) {}
+                // [Doro fusion / skill recording] Remember the last non-Minis
+                // foreground package so the recorder UI can offer it as the
+                // recording target (the UI itself is always Minis' own package).
+                if (fgPkg != packageName) {
+                    lastForeignPkg = fgPkg
+                    lastForeignAtMs = android.os.SystemClock.elapsedRealtime()
+                }
             }
         }
+        // [Doro fusion / skill recording] Feeds the recorder only while a
+        // session is active (the recorder returns immediately otherwise).
+        try {
+            com.openminis.app.skillrecord.SkillRecorder.onEvent(event)
+        } catch (_: Throwable) {}
         val rec = RecordedEvent(
             type = AccessibilityEvent.eventTypeToString(event.eventType),
             packageName = event.packageName?.toString(),

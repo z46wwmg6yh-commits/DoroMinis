@@ -2,9 +2,9 @@
 <!-- [Doro fusion / Ultra skill recording] Policy-only foundation: off by default, per-app allowlist, no recording or replay is executed. -->
 <resources>
     <string name="skill_record_section">Skill recording and replay (policy only)</string>
-    <string name="skill_record_footer">Policy only. Nothing here records a screen, stores a script, injects a tap or replays a step, and the switch is off by default with an empty allowlist so every decision is blocked. This gate is additional to the per-app read and tap allowlist and to the ui safety guard; it never loosens either of them. The check row reads the current foreground package from the accessibility service, read-only, and nothing else.</string>
+    <string name="skill_record_footer">This part is only the policy gate: with the switch off and an empty allowlist everything is blocked. It sits on top of the per-app read/tap allowlist and the ui safety guard and never loosens them. The actual capture, library and replay live in the live section below.</string>
     <string name="skill_record_toggle">Allow skill recording and replay</string>
-    <string name="skill_record_toggle_sub">Off by default. On only means the policy would allow it for the packages listed below; no recording exists yet.</string>
+    <string name="skill_record_toggle_sub">Off by default. On only allows recording and replay for the packages listed below.</string>
     <string name="skill_record_allowlist_title">Allowed apps (allowlist)</string>
     <string name="skill_record_allowlist_empty">No app is allowed yet. An empty allowlist blocks everything.</string>
     <string name="skill_record_package_input">App package name</string>
@@ -15,7 +15,7 @@
     <string name="skill_record_saved">Recording policy saved locally.</string>
     <string name="skill_record_save_failed">Could not save the recording policy.</string>
     <string name="skill_record_check">Check current app (read-only, nothing recorded)</string>
-    <string name="skill_record_check_allowed">Current foreground app %1$s would be allowed by the policy. Nothing was recorded or replayed.</string>
+    <string name="skill_record_check_allowed">Current foreground app %1$s would be allowed by the policy.</string>
     <string name="skill_record_check_blocked">Current foreground app cannot be recorded or replayed: %1$s</string>
     <string name="skill_record_blocker_disabled">the switch is off</string>
     <string name="skill_record_blocker_empty_allowlist">the allowlist is empty</string>
@@ -23,4 +23,49 @@
     <string name="skill_record_blocker_package_not_allowed">the app is not on the allowlist</string>
     <string name="skill_record_blocker_no_steps">there are no steps</string>
     <string name="skill_record_blocker_step_limit">the step cap is exceeded</string>
+
+    <!-- [Doro fusion / skill recording] Live capture + library + replay (12-25) -->
+    <string name="skill_wb_section">Skill recording and replay (live)</string>
+    <string name="skill_wb_footer">Recording only captures taps, text input and scrolls you make in an allowlisted app, stored locally (password fields are never stored). Replay launches that app through the accessibility service and runs the steps; switching to another app stops it immediately, and password steps are never replayed.</string>
+    <string name="skill_wb_status_idle">Not recording.</string>
+    <string name="skill_wb_status_recording">Recording %1$s · %2$d/%3$d steps. Switch to that app and use it, then come back and tap Stop and save.</string>
+    <string name="skill_wb_status_limit">Step cap of %1$d reached; come back and tap Stop and save.</string>
+    <string name="skill_wb_choose_target">Pick the app to record (must be on the allowlist above)</string>
+    <string name="skill_wb_no_target">No app on the allowlist yet. Add a package above and turn the switch on first.</string>
+    <string name="skill_wb_start">Record %1$s</string>
+    <string name="skill_wb_start_blocked">Cannot start recording: %1$s</string>
+    <string name="skill_wb_stop_save">Stop and save</string>
+    <string name="skill_wb_cancel">Discard this recording</string>
+    <string name="skill_wb_saved">Saved skill: %1$s (%2$d steps)</string>
+    <string name="skill_wb_nothing_to_save">No steps were captured; discarded.</string>
+    <string name="skill_wb_steps_preview">Captured steps (latest %1$d)</string>
+    <string name="skill_wb_library_button">Skill library (%1$d)</string>
+    <string name="skill_wb_library_title">Recorded skills</string>
+    <string name="skill_wb_library_empty">No recorded skills yet.</string>
+    <string name="skill_wb_skill_meta">%1$s · %2$d steps · %3$s</string>
+    <string name="skill_wb_replay">Replay</string>
+    <string name="skill_wb_delete">Delete</string>
+    <string name="skill_wb_close">Close</string>
+    <string name="skill_wb_replay_confirm_title">Replay skill</string>
+    <string name="skill_wb_replay_confirm_body">This will launch %1$s and run %2$d steps automatically (tap / input / scroll). Switching to another app stops it at once; password steps are skipped.</string>
+    <string name="skill_wb_replay_ok">Start replay</string>
+    <string name="skill_wb_replay_cancel">Cancel</string>
+    <string name="skill_wb_replay_running">Replaying… (switch to the target app to watch; come back here for the result)</string>
+    <string name="skill_wb_replay_blocked">Policy blocks replay: %1$s</string>
+    <string name="skill_wb_replay_no_service">Accessibility service is not connected; cannot replay.</string>
+    <string name="skill_wb_replay_not_fg">Could not bring the target app to the foreground; replay aborted.</string>
+    <string name="skill_wb_replay_no_intent">That app has no launcher entry; open it manually first, then replay.</string>
+    <string name="skill_wb_replay_report_title">Replay result: %1$d / %2$d steps succeeded</string>
+    <string name="skill_wb_replay_stopped">Stopped: %1$s</string>
+    <string name="skill_wb_delete_confirm_title">Delete skill</string>
+    <string name="skill_wb_delete_confirm_body">Delete \"%1$s\"? This cannot be undone.</string>
+    <string name="skill_wb_outcome_tap_node">tapped a node</string>
+    <string name="skill_wb_outcome_tap_node_coord">tapped node coordinates</string>
+    <string name="skill_wb_outcome_tap_coord">tapped recorded coordinates</string>
+    <string name="skill_wb_outcome_input_set">text entered</string>
+    <string name="skill_wb_outcome_scroll">scrolled</string>
+    <string name="skill_wb_outcome_back">went back</string>
+    <string name="skill_wb_outcome_wait">waited</string>
+    <string name="skill_wb_outcome_ok">ok (%1$s)</string>
+    <string name="skill_wb_outcome_fail">failed (%1$s)</string>
 </resources>

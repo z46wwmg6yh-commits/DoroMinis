@@ -2,9 +2,9 @@
 <!-- [Doro 融合 / Ultra 技能录制回放] 仅策略基础：默认关、按应用白名单，不执行任何录制或回放。 -->
 <resources>
     <string name="skill_record_section">技能录制与回放（仅策略）</string>
-    <string name="skill_record_footer">这里只有策略。不录屏、不保存脚本、不注入点击、不回放任何步骤；开关默认关闭且白名单为空，所以所有判定都会被拦下。这道门是叠加在原有「按应用读屏/点击允许清单」和 ui 安全护栏之上的，只会更严，不会放宽任何一个。下面的检查只读地从无障碍服务取当前前台包名，不做别的。</string>
+    <string name="skill_record_footer">这一区只是策略门：开关默认关闭且白名单为空时，录制与回放全部被拦下。它叠加在「按应用读屏/点击允许清单」和 ui 安全护栏之上，只会更严。真正的录制、技能库和回放在下面「技能录制与回放（可用）」。</string>
     <string name="skill_record_toggle">允许技能录制与回放</string>
-    <string name="skill_record_toggle_sub">默认关闭。打开也只是表示策略层面允许下面列出的应用，当前还没有任何录制实现。</string>
+    <string name="skill_record_toggle_sub">默认关闭。打开后，下面白名单里的应用才允许录制与回放。</string>
     <string name="skill_record_allowlist_title">允许的应用（白名单）</string>
     <string name="skill_record_allowlist_empty">还没有允许任何应用。白名单为空时全部拦截。</string>
     <string name="skill_record_package_input">应用包名</string>
@@ -15,7 +15,7 @@
     <string name="skill_record_saved">录制策略已保存在本机。</string>
     <string name="skill_record_save_failed">录制策略保存失败。</string>
     <string name="skill_record_check">检查当前应用（只读，不录制）</string>
-    <string name="skill_record_check_allowed">当前前台应用 %1$s 按策略是允许的。没有录制也没有回放任何东西。</string>
+    <string name="skill_record_check_allowed">当前前台应用 %1$s 按策略是允许的。</string>
     <string name="skill_record_check_blocked">当前前台应用不能录制或回放：%1$s</string>
     <string name="skill_record_blocker_disabled">开关是关闭的</string>
     <string name="skill_record_blocker_empty_allowlist">白名单是空的</string>
@@ -23,4 +23,49 @@
     <string name="skill_record_blocker_package_not_allowed">该应用不在白名单里</string>
     <string name="skill_record_blocker_no_steps">没有步骤</string>
     <string name="skill_record_blocker_step_limit">超过步骤上限</string>
+
+    <!-- [Doro 融合 / 技能录制回放] 真录制 + 技能库 + 回放（12-25） -->
+    <string name="skill_wb_section">技能录制与回放（可用）</string>
+    <string name="skill_wb_footer">录制只记录你在白名单应用里的点击、输入和滚动，存在本机（密码框内容不记录）。回放会用无障碍服务启动该应用并逐步执行；中途切到别的应用会立即停止，含密码框的步骤不会回放。</string>
+    <string name="skill_wb_status_idle">不在录制中。</string>
+    <string name="skill_wb_status_recording">正在录制 %1$s · 已录 %2$d/%3$d 步。切到该应用正常操作，回来这里点「停止并保存」。</string>
+    <string name="skill_wb_status_limit">已达到步数上限 %1$d 步，回去点「停止并保存」。</string>
+    <string name="skill_wb_choose_target">选择要录制的应用（须在上面的白名单里）</string>
+    <string name="skill_wb_no_target">白名单里还没有应用。请先在上面添加包名并打开开关。</string>
+    <string name="skill_wb_start">开始录制 %1$s</string>
+    <string name="skill_wb_start_blocked">不能开始录制：%1$s</string>
+    <string name="skill_wb_stop_save">停止并保存</string>
+    <string name="skill_wb_cancel">放弃本次录制</string>
+    <string name="skill_wb_saved">已保存技能：%1$s（%2$d 步）</string>
+    <string name="skill_wb_nothing_to_save">没有录到任何步骤，已放弃。</string>
+    <string name="skill_wb_steps_preview">已录步骤（最近 %1$d 条）</string>
+    <string name="skill_wb_library_button">技能库（%1$d）</string>
+    <string name="skill_wb_library_title">录制的技能</string>
+    <string name="skill_wb_library_empty">还没有录制的技能。</string>
+    <string name="skill_wb_skill_meta">%1$s · %2$d 步 · %3$s</string>
+    <string name="skill_wb_replay">回放</string>
+    <string name="skill_wb_delete">删除</string>
+    <string name="skill_wb_close">关闭</string>
+    <string name="skill_wb_replay_confirm_title">回放技能</string>
+    <string name="skill_wb_replay_confirm_body">将启动 %1$s 并按 %2$d 步自动操作（点击 / 输入 / 滚动）。中途切到别的应用会立即停止；含密码框的步骤不会被回放。</string>
+    <string name="skill_wb_replay_ok">开始回放</string>
+    <string name="skill_wb_replay_cancel">取消</string>
+    <string name="skill_wb_replay_running">正在回放…（切到目标应用看效果，回来后这里显示结果）</string>
+    <string name="skill_wb_replay_blocked">策略不允许回放：%1$s</string>
+    <string name="skill_wb_replay_no_service">无障碍服务未连接，无法回放。</string>
+    <string name="skill_wb_replay_not_fg">没能把目标应用切到前台，回放已中止。</string>
+    <string name="skill_wb_replay_no_intent">该应用没有启动入口，请先手动打开它再回放。</string>
+    <string name="skill_wb_replay_report_title">回放结果：%1$d / %2$d 步成功</string>
+    <string name="skill_wb_replay_stopped">已停止：%1$s</string>
+    <string name="skill_wb_delete_confirm_title">删除技能</string>
+    <string name="skill_wb_delete_confirm_body">删除「%1$s」？此操作不可恢复。</string>
+    <string name="skill_wb_outcome_tap_node">已点击控件</string>
+    <string name="skill_wb_outcome_tap_node_coord">已按控件坐标点击</string>
+    <string name="skill_wb_outcome_tap_coord">已按记录坐标点击</string>
+    <string name="skill_wb_outcome_input_set">已填入文本</string>
+    <string name="skill_wb_outcome_scroll">已滚动</string>
+    <string name="skill_wb_outcome_back">已返回</string>
+    <string name="skill_wb_outcome_wait">已等待</string>
+    <string name="skill_wb_outcome_ok">成功（%1$s）</string>
+    <string name="skill_wb_outcome_fail">失败（%1$s）</string>
 </resources>

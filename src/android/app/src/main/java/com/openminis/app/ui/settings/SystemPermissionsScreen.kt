@@ -295,6 +295,9 @@ fun SystemPermissionsScreen(onBack: () -> Unit) {
                 }
             }
 
+            // [Doro fusion / Ultra skill recording] Live capture + library + replay.
+            SkillRecordingWorkbench()
+
             // [T-assist-screenshot] 助理唤起时是否附带当前屏幕截图。
             var assistShotEnabled by remember {
                 mutableStateOf(com.openminis.app.assist.AssistCapture.isEnabled(context))
