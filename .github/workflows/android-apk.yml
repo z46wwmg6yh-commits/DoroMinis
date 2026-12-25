@@ -83,6 +83,33 @@ jobs:
           free -h || true
           ./gradlew :app:assembleGithubDebug --no-daemon --stacktrace
 
+      # [Doro fusion] Really run the JVM unit tests (they were only declared for
+      # weeks). continue-on-error keeps the APK job alive so a red test suite
+      # is reported without blocking the build; the log shows pass/fail counts.
+      - name: Run unit tests
+        working-directory: src/android
+        continue-on-error: true
+        run: |
+          set +e
+          ./gradlew :app:testGithubDebugUnitTest --no-daemon --stacktrace > /tmp/unit-tests.log 2>&1
+          echo "gradle rc=$?"
+          tail -n 40 /tmp/unit-tests.log
+          echo "=== summary ==="
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          t=s=f=e=0; fails=[]
+          for p in sorted(glob.glob('app/build/test-results/testGithubDebugUnitTest/*.xml')):
+              r=ET.parse(p).getroot()
+              t+=int(r.get('tests',0)); s+=int(r.get('skipped',0)); f+=int(r.get('failures',0)); e+=int(r.get('errors',0))
+              for tc in r.iter('testcase'):
+                  for c in tc:
+                      if c.tag in ('failure','error'):
+                          fails.append(f"{tc.get('classname')}.{tc.get('name')}: {(c.get('message') or '')[:160]}")
+          print(f"tests={t} skipped={s} failures={f} errors={e}")
+          for x in fails[:80]: print("FAIL", x)
+          PY
+          exit 0
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         continue-on-error: true
