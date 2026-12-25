@@ -58,28 +58,59 @@ object SkillReplay {
         return false
     }
 
-    /** Breadth-first search across every root window for a node matching [label]. */
+    private fun nodeLabelText(node: AccessibilityNodeInfo): String {
+        val cd = normLabel(node.contentDescription?.toString().orEmpty())
+        if (cd.isNotEmpty()) return cd
+        val tx = normLabel(node.text?.toString().orEmpty())
+        if (tx.isNotEmpty()) return tx
+        return normLabel(node.viewIdResourceName?.substringAfterLast('/').orEmpty())
+    }
+
+    /**
+     * Find the node for a recorded label. Breadth-first (visual order), and
+     * per pass prefer a node that has a clickable ancestor so the text of a
+     * row resolves to the row itself.
+     *
+     * Pass 1: exact equality (text / contentDescription / view id).
+     * Pass 2: containment, for MIUI events whose source is null and whose only
+     *         label is the event text, e.g. "WLAN GL-MT3000-5G" while the row
+     *         holds two separate Text nodes "WLAN" and "GL-MT3000-5G".
+     */
     fun findNodeByLabel(
         roots: List<AccessibilityNodeInfo>,
         label: String,
     ): AccessibilityNodeInfo? {
         val target = normLabel(label)
         if (target.isEmpty()) return null
-        val queue = ArrayDeque<Pair<AccessibilityNodeInfo, Int>>()
-        for (r in roots) queue.add(r to 0)
-        var visited = 0
-        while (queue.isNotEmpty() && visited < MAX_NODES) {
-            val (node, depth) = queue.removeFirst()
-            visited++
-            if (labelMatches(node, target)) return node
-            if (depth >= MAX_DEPTH) continue
-            val count = runCatching { node.childCount }.getOrDefault(0)
-            for (i in 0 until count) {
-                val child = runCatching { node.getChild(i) }.getOrNull() ?: continue
-                queue.add(child to depth + 1)
+
+        fun walk(match: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? {
+            val queue = ArrayDeque<Pair<AccessibilityNodeInfo, Int>>()
+            for (r in roots) queue.add(r to 0)
+            var visited = 0
+            var fallback: AccessibilityNodeInfo? = null
+            while (queue.isNotEmpty() && visited < MAX_NODES) {
+                val (node, depth) = queue.removeFirst()
+                visited++
+                if (match(node)) {
+                    if (clickableAncestor(node) != null) return node
+                    if (fallback == null) fallback = node
+                }
+                if (depth >= MAX_DEPTH) continue
+                val count = runCatching { node.childCount }.getOrDefault(0)
+                for (i in 0 until count) {
+                    val child = runCatching { node.getChild(i) }.getOrNull() ?: continue
+                    queue.add(child to depth + 1)
+                }
             }
+            return fallback
         }
-        return null
+
+        walk { labelMatches(it, target) }?.let { return it }
+        return walk { node ->
+            val t = nodeLabelText(node)
+            t.length >= 2 && t.length <= target.length + 8 &&
+                (target.contains(t) || t.contains(target))
+        }
     }
 
     /** Walk up at most 6 ancestors to find a clickable node. */
