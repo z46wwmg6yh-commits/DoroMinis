@@ -53,8 +53,8 @@ android {
         applicationId = "com.dorominis.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 100
-        versionName = "1.15-doro.63"
+        versionCode = 101
+        versionName = "1.15-doro.64"
 
         testInstrumentationRunner = if (floorFixtureEnabled) {
             "com.openminis.app.ui.chat.LocalFloorFixtureRunner"

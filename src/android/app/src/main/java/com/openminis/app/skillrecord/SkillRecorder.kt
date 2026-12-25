@@ -22,6 +22,8 @@ import android.view.accessibility.AccessibilityNodeInfo
  */
 object SkillRecorder {
 
+    private const val TAG = "SkillRecord"
+
     private const val TAP_DEDUPE_MS = 700L
     private const val INPUT_COALESCE_MS = 4000L
     private const val SCROLL_COALESCE_MS = 1500L
@@ -130,9 +132,20 @@ object SkillRecorder {
             AccessibilityEvent.TYPE_VIEW_CLICKED -> recordTap(event, now)
             AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> recordInput(event, now)
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> recordScroll(event, now)
-            else -> {}
         }
     }
+
+    private fun log(message: String) {
+        runCatching { com.openminis.app.logging.AppLogger.info(TAG, message) }
+    }
+
+    private fun eventText(event: AccessibilityEvent): String = runCatching {
+        event.text?.joinToString(" ") { it?.toString() ?: "" }?.trim().orEmpty()
+    }.getOrDefault("")
+
+    private fun eventDesc(event: AccessibilityEvent): String = runCatching {
+        event.contentDescription?.toString()?.trim().orEmpty()
+    }.getOrDefault("")
 
     private fun addStep(step: SkillRecordingStore.Step): Boolean {
         if (steps.size >= maxSteps) {
@@ -170,10 +183,19 @@ object SkillRecorder {
 
     private fun recordTap(event: AccessibilityEvent, now: Long) {
         val node = runCatching { event.source }.getOrNull()
-        val label = labelOf(node)
         val rect = boundsOf(node)
+        var label = labelOf(node)
         val cx = rect?.centerX() ?: -1
         val cy = rect?.centerY() ?: -1
+        // [12-25 device fix] MIUI often hands us a VIEW_CLICKED event with a
+        // null source node. The event still carries the clicked view's text /
+        // content description, so fall back to that as the label (no
+        // coordinates; replay resolves the label through the live node tree).
+        if (node == null || (label.isEmpty() && cx < 0)) {
+            val fromEvent = clean(eventDesc(event).ifEmpty { eventText(event) })
+            if (fromEvent.isNotEmpty()) label = fromEvent
+        }
+        log("click src=${node != null} label='$label' at=$cx,$cy evText='${eventText(event).take(40)}'")
         if (label.isEmpty() && cx < 0) return
         val key = "$label|$cx,$cy"
         synchronized(lock) {
@@ -201,9 +223,8 @@ object SkillRecorder {
         val rect = boundsOf(node)
         val cx = rect?.centerX() ?: -1
         val cy = rect?.centerY() ?: -1
-        val value = runCatching {
-            event.text?.joinToString(" ") { it?.toString() ?: "" }?.trim().orEmpty()
-        }.getOrDefault("")
+        val value = eventText(event)
+        log("input src=${node != null} label='$label' masked=$masked chars=${value.length}")
         val key = "$label|$cx,$cy"
         val step = SkillRecordingStore.Step(
             kind = SkillRecordingPolicy.StepKind.INPUT,
@@ -241,6 +262,7 @@ object SkillRecorder {
         val direction = if (dy > 0) "down" else if (dy < 0) "up" else "down"
         val node = runCatching { event.source }.getOrNull()
         val label = labelOf(node)
+        log("scroll dir=$direction dy=$dy src=${node != null}")
         synchronized(lock) {
             if (activePkg == null) return
             val last = steps.lastOrNull()

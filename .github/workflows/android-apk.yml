@@ -112,21 +112,22 @@ jobs:
       # [Doro fusion] JVM unit tests — run AFTER the APK is published so a slow
       # or red test suite never blocks the build. 753 test classes (42 of them
       # Robolectric) take far too long on the 2-core runner, so the run is
-      # capped at 25 minutes: whatever finished is summarised, then exit 0.
+      # capped at 70 minutes: whatever finished is summarised, then exit 0.
       - name: Run unit tests (time-boxed)
         working-directory: src/android
         continue-on-error: true
-        timeout-minutes: 30
+        timeout-minutes: 75
         run: |
           set +e
-          timeout -k 30 1500 ./gradlew :app:testGithubDebugUnitTest --no-daemon --continue --stacktrace > /tmp/unit-tests.log 2>&1
+          timeout -k 30 4200 ./gradlew :app:testGithubDebugUnitTest --no-daemon --continue --stacktrace > /tmp/unit-tests.log 2>&1
           echo "gradle rc=$?"
           tail -n 40 /tmp/unit-tests.log
           echo "=== summary ==="
+          ls app/build/test-results 2>/dev/null || true
           python3 - <<'PY'
           import glob, xml.etree.ElementTree as ET
           t=s=f=e=0; fails=[]; files=0
-          for p in sorted(glob.glob('app/build/test-results/testGithubDebugUnitTest/*.xml')):
+          for p in sorted(glob.glob('app/build/test-results/**/*.xml', recursive=True)):
               files += 1
               r=ET.parse(p).getroot()
               t+=int(r.get('tests',0)); s+=int(r.get('skipped',0)); f+=int(r.get('failures',0)); e+=int(r.get('errors',0))
