@@ -204,7 +204,8 @@ object SkillReplay {
      * [12-26 device fix] A recorded skill that presses the hardware / gesture
      * BACK cannot see that BACK (no accessibility event for it), so the next
      * step's target is still one screen deeper and is not found. When a TAP or
-     * INPUT cannot find its node, press BACK once and try the same step again.
+     * INPUT cannot find its node, press BACK (up to twice: detail page → list
+     * page → main page) and try the same step again.
      * Only when we are still inside the skill's package (runAll checks the
      * foreground before every step; this just avoids leaving the app).
      */
@@ -213,16 +214,20 @@ object SkillReplay {
         step: SkillRecordingStore.Step,
         firstCode: String,
     ): String {
-        val okBack = runCatching { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK) }
-            .getOrDefault(false)
-        if (!okBack) return firstCode
-        runCatching { Thread.sleep(700) }
-        val second = when (step.kind) {
-            SkillRecordingPolicy.StepKind.TAP -> executeTap(service, step)
-            SkillRecordingPolicy.StepKind.INPUT -> executeInput(service, step)
-            else -> firstCode
+        for (attempt in 1..2) {
+            val okBack = runCatching {
+                service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+            }.getOrDefault(false)
+            if (!okBack) break
+            runCatching { Thread.sleep(900) }
+            val next = when (step.kind) {
+                SkillRecordingPolicy.StepKind.TAP -> executeTap(service, step)
+                SkillRecordingPolicy.StepKind.INPUT -> executeInput(service, step)
+                else -> firstCode
+            }
+            if (!next.startsWith("fail:")) return next + ":after-back"
         }
-        return if (second.startsWith("fail:")) firstCode else second + ":after-back"
+        return firstCode
     }
 
     private fun executeTap(service: MinisAccessibilityService, step: SkillRecordingStore.Step): String {
