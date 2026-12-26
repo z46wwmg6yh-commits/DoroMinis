@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Ultra world book] Keyword-triggered local lore entries appended to the system prompt when matched. -->
+<resources>
+    <string name="lore_section">World book (keyword-triggered lore)</string>
+    <string name="lore_footer">Entries live on this device. When a message mentions an entry keyword (or the entry is marked always-on), its text is appended to the system prompt as a world-book block and sent to the current model. At most 60 entries; at most 8 injected per message, 4000 characters in total.</string>
+    <string name="lore_empty">No world-book entries yet.</string>
+    <string name="lore_add">Add entry</string>
+    <string name="lore_edit">Edit</string>
+    <string name="lore_delete">Delete</string>
+    <string name="lore_save">Save</string>
+    <string name="lore_cancel">Cancel</string>
+    <string name="lore_enable">Enable</string>
+    <string name="lore_disable">Disable</string>
+    <string name="lore_name_label">Name</string>
+    <string name="lore_keys_label">Keywords (comma separated)</string>
+    <string name="lore_content_label">Content (injected on match)</string>
+    <string name="lore_constant">Always on: inject every time, no keyword needed</string>
+    <string name="lore_case">Case sensitive</string>
+    <string name="lore_invalid">An entry needs content and at least one keyword; turn on Always on if you do not want keywords.</string>
+    <string name="lore_saved">Entry saved.</string>
+    <string name="lore_deleted">Entry deleted.</string>
+    <string name="lore_meta_constant">always on</string>
+    <string name="lore_meta_keys">keywords: %1$s</string>
+    <string name="lore_meta_on">enabled</string>
+    <string name="lore_meta_off">disabled</string>
+</resources>

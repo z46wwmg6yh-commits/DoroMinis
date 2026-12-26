@@ -178,6 +178,9 @@ fun SystemPromptSettingsScreen(onBack: () -> Unit) {
         // [Doro fusion] Extra instructions (PromptInjectStore): global text and
         // per-provider-instance overrides, appended to the system prompt.
         PromptInjectSection()
+
+        // [Doro fusion / world book] Keyword-triggered lore entries.
+        LorebookSection()
         }
     }
 

@@ -883,6 +883,9 @@ class ChatViewModel(
      */
     @Volatile private var toolOnlyStopTurn: Long? = null
 
+    /** [Doro fusion / world book] Text of the prompt being sent; drives lorebook matching. */
+    @Volatile private var lorebookMatchText: String? = null
+
     /**
      * [T-stop-choice] Bumped by "Stop Current Tool Only": a delegation the
      * loop is waiting on moves to the background (it keeps running and reports
@@ -9609,6 +9612,9 @@ class ChatViewModel(
         // [T-headless-own-attachments] A headless prompt's own files.
         headlessAttachments: List<InputAttachment> = emptyList(),
     ): SubmitOutcome {
+        // [Doro fusion / world book] Remember what is being sent so
+        // buildSystemPrompt can match lorebook keywords against it.
+        lorebookMatchText = text
         // [T-android-mute-reset-on-drain] Headless submits (submitPrompt, a
         // scheduled fire into an idle chat) reach this funnel without the
         // public sendMessage, and are new work too.
@@ -16819,6 +16825,11 @@ ${browserPromptBullet}${userAskPromptLine}${toolListMemoryBullets}"""
             }
             com.openminis.app.promptinject.PromptInjectStore.resolve(context, instanceId)
         }.getOrNull()
+        // [Doro fusion / world book] Keyword-triggered lorebook entries matched
+        // against the prompt being sent; local SharedPreferences only.
+        val lorebookFragment = runCatching {
+            com.openminis.app.lore.LorebookStore.resolve(context, lorebookMatchText)
+        }.getOrNull()
         // [XSessionDiag] Hypothesis 3: ties the memory-injection sizes to a
         // SESSION id. MemoryRepository itself has no session context, so its own
         // `memory/daily-inject` line (which names the source files) cannot say who
@@ -16864,6 +16875,10 @@ ${browserPromptBullet}${userAskPromptLine}${toolListMemoryBullets}"""
             if (promptInjectFragment != null) {
                 append("\n\n")
                 append(promptInjectFragment)
+            }
+            if (lorebookFragment != null) {
+                append("\n\n")
+                append(lorebookFragment)
             }
             // Runtime context goes last so the prefix above stays byte-stable
             // across requests within the same day. Keep ordering deterministic

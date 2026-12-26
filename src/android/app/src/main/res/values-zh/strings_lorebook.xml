@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro 融合 / Ultra 世界书] 关键词触发的本地设定条目，命中时追加到系统提示词。 -->
+<resources>
+    <string name="lore_section">世界书（关键词触发的设定）</string>
+    <string name="lore_footer">条目存在本机。发送消息时，如果内容提到某条目的关键词（或条目设为常驻），它的文本会作为「世界书」段落追加到系统提示词里，随消息发给当前模型。最多 60 条，每次最多注入 8 条、总计 4000 字。</string>
+    <string name="lore_empty">还没有世界书条目。</string>
+    <string name="lore_add">添加条目</string>
+    <string name="lore_edit">编辑</string>
+    <string name="lore_delete">删除</string>
+    <string name="lore_save">保存</string>
+    <string name="lore_cancel">取消</string>
+    <string name="lore_enable">启用</string>
+    <string name="lore_disable">停用</string>
+    <string name="lore_name_label">名称</string>
+    <string name="lore_keys_label">关键词（逗号分隔）</string>
+    <string name="lore_content_label">内容（命中时注入）</string>
+    <string name="lore_constant">常驻：每次都注入，不靠关键词</string>
+    <string name="lore_case">区分大小写</string>
+    <string name="lore_invalid">条目需要内容和至少一个关键词；不想用关键词就把「常驻」打开。</string>
+    <string name="lore_saved">条目已保存。</string>
+    <string name="lore_deleted">条目已删除。</string>
+    <string name="lore_meta_constant">常驻</string>
+    <string name="lore_meta_keys">关键词：%1$s</string>
+    <string name="lore_meta_on">已启用</string>
+    <string name="lore_meta_off">已停用</string>
+</resources>
