@@ -171,8 +171,14 @@ object SkillReplay {
      */
     fun executeStep(service: MinisAccessibilityService, step: SkillRecordingStore.Step): String {
         return when (step.kind) {
-            SkillRecordingPolicy.StepKind.TAP -> executeTap(service, step)
-            SkillRecordingPolicy.StepKind.INPUT -> executeInput(service, step)
+            SkillRecordingPolicy.StepKind.TAP -> {
+                val first = executeTap(service, step)
+                if (first.startsWith("fail:")) retryAfterBack(service, step, first) else first
+            }
+            SkillRecordingPolicy.StepKind.INPUT -> {
+                val first = executeInput(service, step)
+                if (first.startsWith("fail:")) retryAfterBack(service, step, first) else first
+            }
             SkillRecordingPolicy.StepKind.SCROLL -> {
                 if (swipe(service, step.text.ifEmpty { "down" })) "scroll:ok" else "fail:scroll"
             }
@@ -192,6 +198,31 @@ object SkillReplay {
     private fun parseWaitMs(raw: String): Int {
         val digits = raw.filter { it.isDigit() }.toIntOrNull() ?: return 1000
         return digits.coerceIn(200, SkillRecordingPolicy.MAX_TIMEOUT_MS)
+    }
+
+    /**
+     * [12-26 device fix] A recorded skill that presses the hardware / gesture
+     * BACK cannot see that BACK (no accessibility event for it), so the next
+     * step's target is still one screen deeper and is not found. When a TAP or
+     * INPUT cannot find its node, press BACK once and try the same step again.
+     * Only when we are still inside the skill's package (runAll checks the
+     * foreground before every step; this just avoids leaving the app).
+     */
+    private fun retryAfterBack(
+        service: MinisAccessibilityService,
+        step: SkillRecordingStore.Step,
+        firstCode: String,
+    ): String {
+        val okBack = runCatching { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK) }
+            .getOrDefault(false)
+        if (!okBack) return firstCode
+        runCatching { Thread.sleep(700) }
+        val second = when (step.kind) {
+            SkillRecordingPolicy.StepKind.TAP -> executeTap(service, step)
+            SkillRecordingPolicy.StepKind.INPUT -> executeInput(service, step)
+            else -> firstCode
+        }
+        return if (second.startsWith("fail:")) firstCode else second + ":after-back"
     }
 
     private fun executeTap(service: MinisAccessibilityService, step: SkillRecordingStore.Step): String {

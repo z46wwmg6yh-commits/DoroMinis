@@ -355,7 +355,9 @@ private fun skillBlockName(b: SkillRecordingPolicy.Blocker): Int = when (b) {
 
 private fun replayOutcomeLabel(context: android.content.Context, o: SkillReplay.Outcome): String {
     if (!o.ok) return context.getString(R.string.skill_wb_outcome_fail, o.code.removePrefix("fail:"))
-    return when (o.code) {
+    val viaBack = o.code.endsWith(":after-back")
+    val base = o.code.removeSuffix(":after-back")
+    val label = when (base) {
         "tap:node" -> context.getString(R.string.skill_wb_outcome_tap_node)
         "tap:node-coord" -> context.getString(R.string.skill_wb_outcome_tap_node_coord)
         "tap:coord" -> context.getString(R.string.skill_wb_outcome_tap_coord)
@@ -363,6 +365,7 @@ private fun replayOutcomeLabel(context: android.content.Context, o: SkillReplay.
         "scroll:ok" -> context.getString(R.string.skill_wb_outcome_scroll)
         "back:ok" -> context.getString(R.string.skill_wb_outcome_back)
         "wait:ok" -> context.getString(R.string.skill_wb_outcome_wait)
-        else -> context.getString(R.string.skill_wb_outcome_ok, o.code)
+        else -> context.getString(R.string.skill_wb_outcome_ok, base)
     }
+    return if (viaBack) context.getString(R.string.skill_wb_outcome_via_back, label) else label
 }

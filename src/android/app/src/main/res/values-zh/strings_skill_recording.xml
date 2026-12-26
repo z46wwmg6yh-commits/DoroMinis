@@ -68,4 +68,5 @@
     <string name="skill_wb_outcome_wait">已等待</string>
     <string name="skill_wb_outcome_ok">成功（%1$s）</string>
     <string name="skill_wb_outcome_fail">失败（%1$s）</string>
+    <string name="skill_wb_outcome_via_back">%1$s（自动返回后）</string>
 </resources>
