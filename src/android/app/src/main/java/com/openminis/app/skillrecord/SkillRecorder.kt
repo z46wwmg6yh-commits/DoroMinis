@@ -53,6 +53,8 @@ object SkillRecorder {
     private var lastInputAt = 0L
     private var lastInputKey = ""
     private var lastScrollAt = 0L
+    private var lastActionAt = 0L
+    private val windowStack = ArrayList<String>()
 
     fun state(): State = synchronized(lock) {
         State(activePkg != null, activePkg, startedAt, steps.toList(), limitReached, maxSteps)
@@ -76,6 +78,8 @@ object SkillRecorder {
             lastInputAt = 0L
             lastInputKey = ""
             lastScrollAt = 0L
+            lastActionAt = 0L
+            windowStack.clear()
         }
         return StartResult.Started(decision.foregroundPackage.orEmpty(), policy.maxSteps)
     }
@@ -132,6 +136,7 @@ object SkillRecorder {
             AccessibilityEvent.TYPE_VIEW_CLICKED -> recordTap(event, now)
             AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> recordInput(event, now)
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> recordScroll(event, now)
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> recordWindow(event, now)
         }
     }
 
@@ -148,6 +153,7 @@ object SkillRecorder {
     }.getOrDefault("")
 
     private fun addStep(step: SkillRecordingStore.Step): Boolean {
+        lastActionAt = System.currentTimeMillis()
         if (steps.size >= maxSteps) {
             limitReached = true
             return false
@@ -284,6 +290,37 @@ object SkillRecorder {
             lastInputKey = key
             lastInputAt = now
             lastTapKey = ""
+        }
+    }
+
+    /**
+     * [12-26 device fix] Hardware/gesture BACK is not visible as an
+     * accessibility event, so a skill that navigates back would replay out of
+     * order. Heuristic: remember the window (activity/dialog) class stack; a
+     * WINDOW_STATE_CHANGED back to an earlier class on the stack — with no
+     * tap/input/scroll in the last 800 ms — means the user went back, so record
+     * a BACK step and pop the stack. A dialog closing right after a tap does
+     * not add a (bogus) BACK step.
+     */
+    private fun recordWindow(event: AccessibilityEvent, now: Long) {
+        val cls = event.className?.toString()?.substringAfterLast('.')?.trim().orEmpty()
+        if (cls.isEmpty()) return
+        synchronized(lock) {
+            if (activePkg == null) return
+            val idx = windowStack.indexOf(cls)
+            val lastIdx = windowStack.lastIndex
+            if (idx == lastIdx) return
+            if (idx >= 0) {
+                val recentAction = lastActionAt > 0 && now - lastActionAt < 800
+                log("window back to $cls (recentAction=$recentAction)")
+                if (!recentAction) {
+                    addStep(SkillRecordingStore.Step(kind = SkillRecordingPolicy.StepKind.BACK, label = cls))
+                }
+                while (windowStack.size > idx + 1) windowStack.removeAt(windowStack.size - 1)
+            } else {
+                windowStack.add(cls)
+                log("window -> $cls (depth=${windowStack.size})")
+            }
         }
     }
 

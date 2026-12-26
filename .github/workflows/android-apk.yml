@@ -122,6 +122,7 @@ jobs:
           timeout -k 30 1200 ./gradlew :app:testGithubDebugUnitTest --no-daemon --continue \
             --tests 'com.openminis.app.skillrecord.*' \
             --tests 'com.openminis.app.automation.*' \
+            --tests 'com.openminis.app.lore.*' \
             --tests 'io.github.nanomuse.wechat.*' > /tmp/unit-subset.log 2>&1
           echo "subset gradle rc=$?"
           tail -n 80 /tmp/unit-subset.log
