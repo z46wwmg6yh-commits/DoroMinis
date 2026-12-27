@@ -3,6 +3,7 @@ package com.openminis.app.ui.settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -27,15 +28,19 @@ import com.openminis.app.ssh.SshClient
 import com.openminis.app.ssh.SshConnectPrefs
 import com.openminis.app.ssh.SshHost
 import com.openminis.app.ssh.SshHostConfigStore
+import com.openminis.app.ssh.SshKeyPolicy
 import kotlinx.coroutines.launch
 
 /**
  * [Doro fusion] REAL SSH connection UI (sshj), appended to the Git panel page.
  *
  * Trust on first use: 探测 shows the host key fingerprint; 信任并保存 stores it.
- * Later runs verify the same fingerprint and refuse a changed key. The
- * password is stored Android-Keystore-encrypted. Only the command the user
- * typed into the field below is executed — nothing comes from a model.
+ * Later runs verify the same fingerprint and refuse a changed key. Credentials
+ * (password, optional private key PEM + its passphrase) are stored
+ * Android-Keystore-encrypted. Only the command the user typed into the field
+ * below is executed — nothing comes from a model.
+ *
+ * Auth order: a stored private key wins; password is the fallback.
  */
 @Composable
 fun SshConnectSection() {
@@ -44,6 +49,10 @@ fun SshConnectSection() {
     val hosts = remember { SshHostConfigStore.load(context) }
     var selected by remember { mutableStateOf<SshHost?>(null) }
     var password by remember { mutableStateOf("") }
+    var privateKey by remember { mutableStateOf("") }
+    var passphrase by remember { mutableStateOf("") }
+    var hasStoredKey by remember { mutableStateOf(false) }
+    var keyNote by remember { mutableStateOf<String?>(null) }
     var command by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
@@ -62,6 +71,10 @@ fun SshConnectSection() {
                 TextButton(enabled = !busy, onClick = {
                     selected = h
                     password = ""
+                    privateKey = ""
+                    passphrase = ""
+                    hasStoredKey = SshConnectPrefs.privateKey(context, h.alias) != null
+                    keyNote = null
                     note = null
                 }) {
                     Text((if (active) "● " else "○ ") + h.alias + " · " + h.host + ":" + h.port + " · " + h.user)
@@ -84,6 +97,63 @@ fun SshConnectSection() {
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     enabled = !busy,
                 )
+                // [Doro fusion / SSH key auth] Optional private key PEM.
+                Text(
+                    if (hasStoredKey) stringResource(R.string.ssh_key_stored)
+                    else stringResource(R.string.ssh_key_none),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+                OutlinedTextField(
+                    value = privateKey,
+                    onValueChange = { privateKey = it.take(SshKeyPolicy.MAX_PEM_CHARS) },
+                    label = { Text(stringResource(R.string.ssh_key_label)) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 76.dp),
+                    enabled = !busy,
+                )
+                OutlinedTextField(
+                    value = passphrase,
+                    onValueChange = { passphrase = it.take(200) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    label = { Text(stringResource(R.string.ssh_key_passphrase_label)) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    enabled = !busy,
+                )
+                Row(Modifier.padding(top = 4.dp)) {
+                    OutlinedButton(enabled = !busy && privateKey.isNotBlank(), onClick = {
+                        when (SshKeyPolicy.validate(privateKey)) {
+                            null -> {
+                                SshConnectPrefs.setPrivateKey(context, h.alias, privateKey)
+                                SshConnectPrefs.setKeyPassphrase(context, h.alias, passphrase)
+                                hasStoredKey = SshConnectPrefs.privateKey(context, h.alias) != null
+                                privateKey = ""
+                                passphrase = ""
+                                val info = SshConnectPrefs.privateKey(context, h.alias)?.let { SshKeyPolicy.info(it) }
+                                keyNote = context.getString(
+                                    R.string.ssh_key_saved_fmt,
+                                    info?.type ?: "?",
+                                    if (info?.encrypted == true) " · encrypted" else "",
+                                )
+                            }
+                            SshKeyPolicy.Error.IS_PUBLIC_KEY ->
+                                keyNote = context.getString(R.string.ssh_key_invalid_public)
+                            SshKeyPolicy.Error.TOO_LONG ->
+                                keyNote = context.getString(R.string.ssh_key_invalid_toolong)
+                            else ->
+                                keyNote = context.getString(R.string.ssh_key_invalid_notprivate)
+                        }
+                    }) { Text(stringResource(R.string.ssh_key_save)) }
+                    OutlinedButton(enabled = !busy && (hasStoredKey || privateKey.isNotBlank()), modifier = Modifier.padding(start = 8.dp), onClick = {
+                        SshConnectPrefs.setPrivateKey(context, h.alias, null)
+                        SshConnectPrefs.setKeyPassphrase(context, h.alias, null)
+                        hasStoredKey = false
+                        privateKey = ""
+                        passphrase = ""
+                        keyNote = context.getString(R.string.ssh_key_cleared)
+                    }) { Text(stringResource(R.string.ssh_key_clear)) }
+                }
+                keyNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp)) }
                 Row(Modifier.padding(top = 8.dp)) {
                     OutlinedButton(enabled = !busy, onClick = {
                         busy = true
@@ -115,7 +185,9 @@ fun SshConnectSection() {
                 )
                 if (!confirmCommit) {
                     Button(
-                        enabled = !busy && command.isNotBlank() && password.isNotBlank() && savedFp != null,
+                        enabled = !busy && command.isNotBlank() && savedFp != null &&
+                            (password.isNotBlank() || hasStoredKey ||
+                                SshKeyPolicy.validate(privateKey) == null),
                         modifier = Modifier.padding(top = 8.dp),
                         onClick = { confirmCommit = true },
                     ) { Text(stringResource(R.string.ssh_connect_run)) }
@@ -135,13 +207,25 @@ fun SshConnectSection() {
             confirmButton = {
                 TextButton(onClick = {
                     confirmCommit = false
-                    SshConnectPrefs.setPassword(context, h.alias, password)
+                    if (password.isNotBlank()) SshConnectPrefs.setPassword(context, h.alias, password)
+                    val pastedKey = privateKey.takeIf { SshKeyPolicy.validate(it) == null }
+                    if (pastedKey != null) {
+                        SshConnectPrefs.setPrivateKey(context, h.alias, pastedKey)
+                        SshConnectPrefs.setKeyPassphrase(context, h.alias, passphrase)
+                        hasStoredKey = true
+                    }
                     val fp = SshConnectPrefs.fingerprint(context, h.alias)
                     val cmd = command.trim()
+                    val key = SshConnectPrefs.privateKey(context, h.alias)
+                    val keyPass = SshConnectPrefs.keyPassphrase(context, h.alias)
                     busy = true
                     note = null
                     scope.launch {
-                        val res = SshClient.run(h.host, h.port, h.user, password, fp, cmd)
+                        val res = SshClient.run(
+                            h.host, h.port, h.user, password, fp, cmd,
+                            privateKeyPem = key,
+                            keyPassphrase = keyPass,
+                        )
                         note = res.text
                         busy = false
                     }

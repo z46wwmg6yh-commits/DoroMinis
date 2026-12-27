@@ -49,4 +49,17 @@
     <string name="ssh_connect_confirm_title">在远程主机执行？</string>
     <string name="ssh_connect_confirm_body">%1$s（%2$s）将执行：\n%3$s</string>
     <string name="ssh_connect_confirm_go">执行</string>
+
+    <!-- [Doro fusion / SSH key auth] A pasted private key is stored on this device only, encrypted by the Keystore. -->
+    <string name="ssh_key_label">SSH private key (PEM, paste here, optional)</string>
+    <string name="ssh_key_passphrase_label">Key passphrase (if any)</string>
+    <string name="ssh_key_save">Save key</string>
+    <string name="ssh_key_clear">Clear key</string>
+    <string name="ssh_key_stored">A private key is stored on this device (Keystore encrypted)</string>
+    <string name="ssh_key_none">No private key stored yet</string>
+    <string name="ssh_key_saved_fmt">Private key saved (%1$s%2$s)</string>
+    <string name="ssh_key_cleared">Private key cleared.</string>
+    <string name="ssh_key_invalid_public">That is a public key, not a private key. Paste the block that starts with -----BEGIN ... PRIVATE KEY-----.</string>
+    <string name="ssh_key_invalid_notprivate">This does not look like a PEM private key (needs -----BEGIN ... PRIVATE KEY----- and a matching END line).</string>
+    <string name="ssh_key_invalid_toolong">The private key is too long (over 16 KB).</string>
 </resources>

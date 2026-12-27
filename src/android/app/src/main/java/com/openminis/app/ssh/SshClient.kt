@@ -35,22 +35,42 @@ object SshClient {
             override fun findExistingAlgorithms(hostname: String, port: Int): MutableList<String> = mutableListOf()
         }
 
-    /** Connect with password, run one command, disconnect. Blocking → IO. */
+    /**
+     * Connect, run one command, disconnect. Blocking → IO.
+     *
+     * Auth: a stored private key PEM ([privateKeyPem]) is tried with
+     * public-key auth; otherwise the password is used. [keyPassphrase] is the
+     * optional passphrase of an encrypted key. Never logs any secret.
+     */
     suspend fun run(
         host: String,
         port: Int,
         user: String,
-        password: String,
+        password: String?,
         fingerprint: String?,
         command: String,
         timeoutMs: Long = 20_000L,
+        privateKeyPem: String? = null,
+        keyPassphrase: String? = null,
     ): Result = withContext(Dispatchers.IO) {
         val ssh = SSHClient()
         try {
             ssh.addHostKeyVerifier(verifier(fingerprint))
             ssh.connectTimeout = timeoutMs.toInt().coerceAtMost(30_000)
             ssh.connect(host, port)
-            ssh.authPassword(user, password)
+            val pem = privateKeyPem?.takeIf { it.isNotBlank() }
+            if (pem != null) {
+                val finder = if (keyPassphrase.isNullOrEmpty()) null else {
+                    net.schmizz.sshj.userauth.password.PasswordUtils
+                        .createOneOff(keyPassphrase.toCharArray())
+                }
+                val provider = ssh.loadKeys(SshKeyPolicy.normalize(pem), null, finder)
+                ssh.authPublickey(user, provider)
+            } else if (!password.isNullOrEmpty()) {
+                ssh.authPassword(user, password)
+            } else {
+                throw IllegalArgumentException("missing credentials")
+            }
             val session = ssh.startSession()
             val cmd = session.exec(command)
             val out = cmd.inputStream.bufferedReader().readText()

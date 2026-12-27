@@ -49,4 +49,17 @@
     <string name="ssh_connect_confirm_title">在远程主机执行？</string>
     <string name="ssh_connect_confirm_body">%1$s（%2$s）将执行：\n%3$s</string>
     <string name="ssh_connect_confirm_go">执行</string>
+
+    <!-- [Doro fusion / SSH 私钥认证] 粘贴的私钥只存本机，Keystore 加密。 -->
+    <string name="ssh_key_label">SSH 私钥（PEM，粘贴进来，可选）</string>
+    <string name="ssh_key_passphrase_label">私钥口令（有就填）</string>
+    <string name="ssh_key_save">保存私钥</string>
+    <string name="ssh_key_clear">清除私钥</string>
+    <string name="ssh_key_stored">本机已存有私钥（Keystore 加密）</string>
+    <string name="ssh_key_none">尚未保存私钥</string>
+    <string name="ssh_key_saved_fmt">私钥已保存（%1$s%2$s）</string>
+    <string name="ssh_key_cleared">私钥已清除。</string>
+    <string name="ssh_key_invalid_public">这是公钥，不是私钥。请粘贴 -----BEGIN … PRIVATE KEY----- 开头的那段。</string>
+    <string name="ssh_key_invalid_notprivate">看起来不是 PEM 私钥（需要 -----BEGIN … PRIVATE KEY----- 和对应的 END 行）。</string>
+    <string name="ssh_key_invalid_toolong">私钥太长（超过 16 KB）。</string>
 </resources>
