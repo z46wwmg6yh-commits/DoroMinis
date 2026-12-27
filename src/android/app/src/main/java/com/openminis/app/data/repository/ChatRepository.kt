@@ -1101,6 +1101,7 @@ class ChatRepository(internal val dao: ChatDao) {
                 "file_read" -> str("path")?.let { return cap(cleanPreview("Reading $it")) }
                 "file_write" -> str("path")?.let { return cap(cleanPreview("Writing $it")) }
                 "file_edit" -> str("path")?.let { return cap(cleanPreview("Editing $it")) }
+                "multi_edit" -> str("path")?.let { return cap(cleanPreview("Editing $it")) }
                 "browser_use" -> {
                     val action = str("action") ?: "browse"
                     val url = str("url")

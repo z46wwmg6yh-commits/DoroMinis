@@ -61,6 +61,7 @@ import com.openminis.app.terminal.MinisOpenUrlBroker
 import com.openminis.app.terminal.MinisUrlMarker
 import com.openminis.app.tools.AgentTools
 import com.openminis.app.tools.FileEditTool
+import com.openminis.app.tools.MultiEditTool
 import com.openminis.app.tools.FileReadTool
 import com.openminis.app.tools.FileWriteTool
 import com.openminis.app.tools.MemoryTools
@@ -14350,6 +14351,9 @@ class ChatViewModel(
             FileEditTool.NAME -> FileEditTool.execute(argsJson, fsSessionId, context).also {
                 if (it.success) maybeReloadSkillsForPath(argsJson)
             }
+            MultiEditTool.NAME -> MultiEditTool.execute(argsJson, fsSessionId, context).also {
+                if (it.success) maybeReloadSkillsForPath(argsJson)
+            }
             // T178: pass sessionId + context so read_image routes through
             // resolveSessionHostPath like file_read/write/edit do — without
             // these, the tool consults the global last-writer-wins
@@ -16734,6 +16738,7 @@ Memory system (currently DISABLED):
 - file_read: Read file contents (faster than cat).
 - file_write: Create new files or overwrite existing files (faster than echo/tee).
 - file_edit: Edit existing files with exact string replacement (old_string → new_string). Preferred over file_write for modifications — always file_read first.
+- multi_edit: Apply several exact-string replacements to one file in a single call, atomically (edits array of {old_string, new_string, replace_all?}); if any edit does not match exactly, nothing is written. Same rules as file_edit.
 ${browserPromptBullet}${userAskPromptLine}${toolListMemoryBullets}"""
         val base = identitySection + spliceToolBullets(prose, toolBullets) +
             // [T-system-prompt-prose] App-owned dynamic notes that the static

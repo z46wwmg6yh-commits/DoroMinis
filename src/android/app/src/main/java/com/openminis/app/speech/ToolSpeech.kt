@@ -61,6 +61,10 @@ object ToolSpeech {
                 val d = detail ?: fileName(args?.optString("path"), zh)
                 if (zh) "正在编辑文件:$d" else "Editing file: $d"
             }
+            "multi_edit" -> {
+                val d = detail ?: fileName(args?.optString("path"), zh)
+                if (zh) "正在批量编辑文件:$d" else "Editing file: $d"
+            }
             "browser_use" -> {
                 val d = detail ?: clip(args?.optString("action")) ?: ""
                 if (zh) "正在操作浏览器:$d" else "Using browser: $d"
