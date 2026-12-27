@@ -16830,6 +16830,13 @@ ${browserPromptBullet}${userAskPromptLine}${toolListMemoryBullets}"""
         val lorebookFragment = runCatching {
             com.openminis.app.lore.LorebookStore.resolve(context, lorebookMatchText)
         }.getOrNull()
+        // [Doro fusion / session persona override] Per-session persona text
+        // (local prefs), appended right after the identity/personality section
+        // so it wins over the global persona for this session only. Helpers
+        // keep their own context identity and are not overridden.
+        val sessionPersonaFragment = if (helperConfig != null) null else runCatching {
+            com.openminis.app.persona.SessionPersonaStore.resolve(context, activeSessionId)
+        }.getOrNull()
         // [XSessionDiag] Hypothesis 3: ties the memory-injection sizes to a
         // SESSION id. MemoryRepository itself has no session context, so its own
         // `memory/daily-inject` line (which names the source files) cannot say who
@@ -16845,6 +16852,10 @@ ${browserPromptBullet}${userAskPromptLine}${toolListMemoryBullets}"""
 
         return buildString {
             append(base)
+            if (sessionPersonaFragment != null) {
+                append("\n\n")
+                append(sessionPersonaFragment)
+            }
             if (skillFragment != null) {
                 append("\n\n")
                 append(skillFragment)

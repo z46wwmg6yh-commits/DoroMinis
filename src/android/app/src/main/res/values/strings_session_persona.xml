@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Ultra per-session persona override] Persona text that only applies to one session, appended to that session's system prompt. -->
+<resources>
+    <string name="session_persona_section">Session persona override (single session)</string>
+    <string name="session_persona_footer">Give one session its own persona or voice text. It is appended to that session\'s system prompt as a session-persona block and wins over the general personality above when they conflict; SOUL.md is not changed. Saving an empty text clears it. Up to 30 sessions, 1000 characters each.</string>
+    <string name="session_persona_empty">No session persona overrides yet.</string>
+    <string name="session_persona_other_session">(other session)</string>
+    <string name="session_persona_untitled">(untitled session)</string>
+    <string name="session_persona_edit">Edit</string>
+    <string name="session_persona_clear">Clear</string>
+    <string name="session_persona_cleared">Override cleared for that session.</string>
+    <string name="session_persona_pick">Pick a session to add an override...</string>
+    <string name="session_persona_pick_title">Pick a session</string>
+    <string name="session_persona_no_sessions">No sessions to pick.</string>
+    <string name="session_persona_cancel">Cancel</string>
+    <string name="session_persona_edit_title">Persona override: %1$s</string>
+    <string name="session_persona_field">Persona / voice for this session only</string>
+    <string name="session_persona_counter">%1$d / %2$d</string>
+    <string name="session_persona_save">Save</string>
+    <string name="session_persona_saved">Saved.</string>
+    <string name="session_persona_save_failed">Save failed.</string>
+</resources>

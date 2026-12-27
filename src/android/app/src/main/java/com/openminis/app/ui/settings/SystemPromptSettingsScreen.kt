@@ -181,6 +181,9 @@ fun SystemPromptSettingsScreen(onBack: () -> Unit) {
 
         // [Doro fusion / world book] Keyword-triggered lore entries.
         LorebookSection()
+
+        // [Doro fusion / session persona override] Per-session persona text.
+        SessionPersonaSection()
         }
     }
 

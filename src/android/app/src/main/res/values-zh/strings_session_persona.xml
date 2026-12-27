@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro 融合 / Ultra 会话人格覆盖] 仅对单个会话生效的人格/口吻文本，追加到该系统提示词里。 -->
+<resources>
+    <string name="session_persona_section">会话人格覆盖（仅单个会话）</string>
+    <string name="session_persona_footer">为某个会话单独设置人格或口吻文本。只在该会话的系统提示词里追加一段「本次会话的人格覆盖」，和上面的性格设定冲突时以它为准；不会改 SOUL.md。留空保存即清除。最多 30 个会话，每个 1000 字。</string>
+    <string name="session_persona_empty">还没有会话人格覆盖。</string>
+    <string name="session_persona_other_session">（其他会话）</string>
+    <string name="session_persona_untitled">（未命名会话）</string>
+    <string name="session_persona_edit">编辑</string>
+    <string name="session_persona_clear">清除</string>
+    <string name="session_persona_cleared">已清除该会话的覆盖。</string>
+    <string name="session_persona_pick">选择会话添加覆盖…</string>
+    <string name="session_persona_pick_title">选择会话</string>
+    <string name="session_persona_no_sessions">没有可选的会话。</string>
+    <string name="session_persona_cancel">取消</string>
+    <string name="session_persona_edit_title">人格覆盖：%1$s</string>
+    <string name="session_persona_field">仅本会话生效的人格 / 口吻</string>
+    <string name="session_persona_counter">%1$d / %2$d</string>
+    <string name="session_persona_save">保存</string>
+    <string name="session_persona_saved">已保存。</string>
+    <string name="session_persona_save_failed">保存失败。</string>
+</resources>
