@@ -28,7 +28,7 @@ class SshKeyPolicyTest {
         val n = SshKeyPolicy.normalize("-----BEGIN X PRIVATE KEY-----\r\nabc\r\n-----END X PRIVATE KEY-----\r\n")
         assertFalse(n.contains("\r"))
         assertTrue(n.endsWith("\n"))
-        assertEquals(n, SshKeyPolicy.normalize(n[:n.length - 1]))
+        assertEquals(n, SshKeyPolicy.normalize(n.substring(0, n.length - 1)))
     }
 
     @Test
