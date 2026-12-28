@@ -134,6 +134,9 @@ fun WorkflowTemplatesScreen(onBack: () -> Unit) {
                 }
             }
         }
+
+        // [Doro fusion / Routines] Local routine prompt templates.
+        RoutineSection()
     }
 
     if (deleting != null) AlertDialog(onDismissRequest = { if (!busy) deleting = null },
@@ -249,8 +252,5 @@ fun WorkflowTemplatesScreen(onBack: () -> Unit) {
             },
             dismissButton = { TextButton(onClick = { creating = false }) { Text(stringResource(R.string.free_lane_cancel)) } },
         )
-
-        // [Doro fusion / Routines] Local routine prompt templates.
-        RoutineSection()
     }
 }
