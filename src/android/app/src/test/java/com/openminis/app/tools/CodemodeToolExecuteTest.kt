@@ -64,9 +64,13 @@ class CodemodeToolExecuteTest {
             """{"tool_title":"t","code":"return tools.execute_code_js({\"code\":\"return 2;\"});"}""",
             names = setOf("file_read", CodemodeTool.NAME),
         ) { _, _ -> nested = true; ToolExecutionResult("x", true) }
-        assertTrue(result.success)
-        assertFalse("nested codemode must not reach the executor", nested)
-        assertEquals(CodemodeTool.nestingRefusal(), result.output)
+        // First line of defence: execute() drops the entry tool from the
+        // callable set, so the script sees no such function at all and fails
+        // with a script error. (The bridge's own refusal is covered by
+        // CodemodeToolNestingTest.)
+        assertFalse(nested)
+        assertFalse(result.success)
+        assertTrue(result.output.contains("execute_code_js"))
     }
 
     @Test
