@@ -2913,6 +2913,7 @@ class ChatViewModel(
                             thinkingLevel = chatRepository.getSession(childId)?.thinkingOverride,
                             termination = termination,
                         )
+                        recordSubagentOutcome(subAgent.name, status)
                         val blockStatus = when (finished.state) {
                             com.openminis.app.agent.jobs.AgentJobState.DONE -> ToolBlockStatus.SUCCESS
                             com.openminis.app.agent.jobs.AgentJobState.CANCELLED -> ToolBlockStatus.CANCELLED
@@ -7465,6 +7466,21 @@ class ChatViewModel(
         val settled = ThinkingRowSettle.settled(_messages.value) ?: return
         _messages.value = settled
         AppLogger.info(TAG_STREAM, "[ThinkingRow] settled a bubble still marked as running after the run ended (site=$site)")
+    }
+
+    /**
+     * [Doro fusion / multi-agent supervision, conservative] When a subagent
+     * finishes in a non-clean state, note it in the local feed. Nothing is
+     * changed in the run itself.
+     */
+    private fun recordSubagentOutcome(agent: String?, status: String) {
+        if (status == "completed") return
+        runCatching {
+            com.openminis.app.feed.FeedStore.record(
+                context, "supervision",
+                "子代理 ${agent?.takeIf { it.isNotBlank() } ?: "subagent"} 结束：$status",
+            )
+        }
     }
 
     private fun cancelWorkBoundToPreviousModel(reason: String) {
@@ -15040,6 +15056,7 @@ class ChatViewModel(
                     thinkingLevel = seededThinking,
                     termination = termination,
         )
+        recordSubagentOutcome(subAgentWireName, finalStatus)
         clearDelegateOverride(toolId)
         AppLogger.info(TAG, "[delegate_task] END job=${job.id.take(8)} status=$finalStatus turns=${facts.turns} elapsed=${elapsed / 1000}s result=${facts.lastText.length}ch")
         return ToolExecutionResult(json, finalStatus == "completed", toolTitle = title)
@@ -15168,6 +15185,7 @@ class ChatViewModel(
                 // just that it failed. Read here rather than captured earlier
                 // because this hook fires when the child finishes, which is
                 // long after the delegation returned.
+                recordSubagentOutcome(subAgentWireName, status)
                 val bgError = childVm.messages.value.lastOrNull { it.role == "assistant" }?.error
                 val json = hr.resultJson(
                     status, result, resolution.modelLabel, resolution.tierUsed, args.tierRequested,
