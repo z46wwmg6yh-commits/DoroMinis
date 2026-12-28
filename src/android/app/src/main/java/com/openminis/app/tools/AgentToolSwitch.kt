@@ -38,6 +38,13 @@ enum class AgentToolSwitch(val key: String, val defaultValue: Boolean) {
     /** [Doro fusion / Ultra] goal_plan - local goal note for this conversation only.
      *  OFF by default: it is a new tool the model sees, so the user turns it on. */
     GOAL("agent.tools.goal.enabled", false),
+
+    /**
+     * [Doro fusion / Ultra codemode] execute_code_js — runs several tool calls
+     * inside one sandboxed JavaScript program. OFF by default: it lets the
+     * model run code that calls other tools, so the user turns it on.
+     */
+    CODEMODE("agent.tools.codemode.enabled", false),
     ;
 
     fun isEnabled(context: Context): Boolean =
@@ -63,6 +70,7 @@ enum class AgentToolSwitch(val key: String, val defaultValue: Boolean) {
             com.openminis.app.agent.userask.UserAskPromptText.TOOL_NAME -> USER_ASK
             "ui_read", "ui_action" -> SCREEN
             com.openminis.app.tools.GoalPlanTool.NAME -> GOAL
+            com.openminis.app.tools.CodemodeTool.NAME -> CODEMODE
             else -> if (com.openminis.app.device.DeviceTools.handles(toolName)) DEVICE else null
         }
 

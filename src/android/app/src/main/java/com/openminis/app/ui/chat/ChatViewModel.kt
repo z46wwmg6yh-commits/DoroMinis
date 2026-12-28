@@ -64,6 +64,7 @@ import com.openminis.app.tools.FileEditTool
 import com.openminis.app.tools.MultiEditTool
 import com.openminis.app.tools.SelfEvolveTool
 import com.openminis.app.tools.CodeGraphTool
+import com.openminis.app.tools.CodemodeTool
 import com.openminis.app.tools.FileReadTool
 import com.openminis.app.tools.FileWriteTool
 import com.openminis.app.tools.MemoryTools
@@ -2603,6 +2604,7 @@ class ChatViewModel(
             webSearchEnabled = com.openminis.app.tools.WebSearchSettings.toolEnabled(context),
             translateEnabled = com.openminis.app.i18n.TranslationPrefs.isEnabled(context),
             goalPlanEnabled = com.openminis.app.tools.AgentToolSwitch.GOAL.isEnabled(context),
+            codemodeEnabled = com.openminis.app.tools.AgentToolSwitch.CODEMODE.isEnabled(context),
         )
 
     /**
@@ -14425,6 +14427,18 @@ class ChatViewModel(
             // request) can still emit the call, and executing it would ignore
             // the user's setting. Mirrors iOS's isToolEnabled guard in
             // AIChatViewModel+ConcurrentTools.
+            // [Doro fusion / Ultra codemode] execute_code_js. Nested calls go
+            // through THIS dispatcher (same gates as a model tool-call); the
+            // script thread blocks on each one, so a nested codemode call is
+            // refused inside the bridge.
+            CodemodeTool.NAME -> CodemodeTool.execute(
+                argsJson = argsJson,
+                context = context,
+                callableNames = agentTools.map { it.name }.toSet(),
+                invoke = { nestedName, nestedArgs ->
+                    executeTool(nestedName, nestedArgs, "$toolId-codemode-${nestedName}", mutableListOf(), assistantId, currentText)
+                },
+            )
             "browser_use" ->
                 if (com.openminis.app.tools.AgentToolSwitch.BROWSER.isEnabled(context)) {
                     executeBrowserUseTool(argsJson)

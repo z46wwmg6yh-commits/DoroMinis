@@ -2799,4 +2799,6 @@
     <string name="prompt_inject_saved">Saved</string>
     <string name="drawer_project_only_on">Projects only: on</string>
     <string name="drawer_project_only_off">Projects only</string>
+    <string name="agent_tools_codemode">Code mode (experimental)</string>
+    <string name="agent_tools_codemode_footer">Lets the model run several tool calls inside one sandboxed JavaScript program (execute_code_js) and bring only the script result back into the conversation. Off by default: every nested call goes through the same permission checks as a normal call, scripts cannot see any Java class, and one script is capped at 60 seconds and 200 tool calls.</string>
 </resources>

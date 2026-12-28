@@ -67,6 +67,9 @@ object AgentTools {
         // [Doro fusion / Ultra] goal_plan: local goal note tool, off by default,
         // own switch (Settings -> Goal plan). Never offered to a helper.
         goalPlanEnabled: Boolean = false,
+        // [Doro fusion / Ultra codemode] execute_code_js, off by default; its
+        // own switch (Settings -> Agent tools). Never offered to a helper.
+        codemodeEnabled: Boolean = false,
     ): List<AgentToolDefinition> = buildList {
         add(shellExecuteDefinition())
         add(FileReadTool.definition())
@@ -100,6 +103,7 @@ object AgentTools {
         if (webSearchEnabled) add(WebSearchTool.definition())
         if (translateEnabled) add(TranslateTextTool.definition())
         if (goalPlanEnabled && !isHelper) add(com.openminis.app.tools.GoalPlanTool.definition())
+        if (codemodeEnabled && !isHelper) add(CodemodeTool.definition())
     }
 
     /**

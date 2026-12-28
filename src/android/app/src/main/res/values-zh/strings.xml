@@ -2596,4 +2596,6 @@
     <string name="prompt_inject_saved">已保存</string>
     <string name="drawer_project_only_on">仅项目：开</string>
     <string name="drawer_project_only_off">仅项目</string>
+    <string name="agent_tools_codemode">代码模式（实验）</string>
+    <string name="agent_tools_codemode_footer">允许模型在一个受限的 JavaScript 脚本里连续调用多个工具（execute_code_js），只把脚本的最终返回值带回对话。默认关闭：脚本里的每次工具调用仍走与普通调用相同的权限检查，且脚本看不到任何 Java 类；单次脚本有 60 秒、200 次工具调用上限。</string>
 </resources>

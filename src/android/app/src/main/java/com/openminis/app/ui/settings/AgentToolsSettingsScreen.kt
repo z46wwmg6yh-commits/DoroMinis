@@ -35,6 +35,10 @@ fun AgentToolsSettingsScreen(onBack: () -> Unit) {
     var screenEnabled by remember {
         mutableStateOf(AgentToolSwitch.SCREEN.isEnabled(context))
     }
+    // [Doro fusion / Ultra codemode] execute_code_js, off by default.
+    var codemodeEnabled by remember {
+        mutableStateOf(AgentToolSwitch.CODEMODE.isEnabled(context))
+    }
     var userAskEnabled by remember {
         mutableStateOf(com.openminis.app.agent.userask.UserAskSettings.isEnabled(context))
     }
@@ -78,6 +82,17 @@ fun AgentToolsSettingsScreen(onBack: () -> Unit) {
                 onCheckedChange = {
                     screenEnabled = it
                     AgentToolSwitch.SCREEN.setEnabled(context, it)
+                },
+                showDivider = false,
+            )
+        }
+        SettingsSection(footer = stringResource(R.string.agent_tools_codemode_footer)) {
+            SettingsSwitchRow(
+                title = stringResource(R.string.agent_tools_codemode),
+                checked = codemodeEnabled,
+                onCheckedChange = {
+                    codemodeEnabled = it
+                    AgentToolSwitch.CODEMODE.setEnabled(context, it)
                 },
                 showDivider = false,
             )

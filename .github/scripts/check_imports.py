@@ -25,9 +25,15 @@ KNOWN = [
     'stringResource', 'LocalContext', 'collectAsState',
 ]
 STDLIB = {'List', 'MutableList', 'Map', 'MutableMap', 'Set', 'MutableSet', 'Array', 'Pair', 'Triple',
-           'Result', 'Lazy', 'Sequence', 'Iterable', 'Collection', 'CharSequence', 'Any', 'Unit', 'Nothing'}
+           'Result', 'Lazy', 'Sequence', 'Iterable', 'Collection', 'CharSequence', 'Any', 'Unit', 'Nothing',
+           'Int', 'Short', 'Byte', 'Char', 'Number', 'Comparable', 'Regex', 'StringBuilder', 'StringBuffer',
+           'ArrayList', 'HashMap', 'HashSet', 'LinkedHashMap', 'LinkedHashSet', 'Iterator', 'Runnable',
+           'Deprecated', 'JvmStatic', 'JvmField', 'JvmOverloads', 'Suppress', 'Throws', 'Volatile',
+           'OptIn', 'ExperimentalMaterial3Api', 'ExperimentalFoundationApi', 'ExperimentalLayoutApi'}
 JAVA_LANG = {'System', 'String', 'Integer', 'Long', 'Boolean', 'Double', 'Float', 'Math',
-             'Thread', 'Exception', 'RuntimeException', 'Throwable', 'CharSequence', 'Object'}
+             'Thread', 'Exception', 'RuntimeException', 'Throwable', 'CharSequence', 'Object',
+             'Error', 'IllegalArgumentException', 'IllegalStateException', 'Class', 'Character',
+             'Runtime', 'Process', 'ProcessBuilder', 'ThreadLocal', 'ClassLoader'}
 
 IMPORT_RE = re.compile(r'^\s*import\s+([\w.]+)', re.M)
 PKG_RE = re.compile(r'^\s*package\s+([\w.]+)', re.M)

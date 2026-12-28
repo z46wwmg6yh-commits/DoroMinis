@@ -53,8 +53,8 @@ android {
         applicationId = "com.dorominis.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 122
-        versionName = "1.15-doro.85"
+        versionCode = 123
+        versionName = "1.15-doro.86"
 
         testInstrumentationRunner = if (floorFixtureEnabled) {
             "com.openminis.app.ui.chat.LocalFloorFixtureRunner"
@@ -477,6 +477,8 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     // [Doro fusion] SSH client (Apache-2.0), for the user-confirmed SSH host list.
     implementation("com.hierynomus:sshj:0.38.0")
+    // [Doro fusion / Ultra codemode] Rhino JS interpreter for the execute_code_js sandbox.
+    implementation("org.mozilla:rhino:1.7.14")
     implementation("com.squareup.okhttp3:okhttp-sse:4.12.0")
 
     // Kotlinx Serialization
