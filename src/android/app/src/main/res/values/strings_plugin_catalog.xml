@@ -27,4 +27,27 @@
     <string name="plugin_custom_error">Name is empty, too long, or you reached the 50-entry limit.</string>
     <string name="plugin_custom_save">Save</string>
     <string name="plugin_custom_cancel">Cancel</string>
+    <string name="plugin_install_title">Installed plugins (local manifests)</string>
+    <string name="plugin_install_footer">Paste a plugin manifest JSON. Once it validates, a local "installed" record is kept (name / version / author / transport / declared permissions). Nothing is downloaded, no code is run, no server is started; uninstalling removes the record.</string>
+    <string name="plugin_install_empty">No plugins installed yet.</string>
+    <string name="plugin_install_perms">Declared permissions: %1$s</string>
+    <string name="plugin_install_uninstall">Uninstall</string>
+    <string name="plugin_install_import">Import manifest…</string>
+    <string name="plugin_install_done">Installed (metadata record only).</string>
+    <string name="plugin_install_dialog_title">Import plugin manifest</string>
+    <string name="plugin_install_json_label">Manifest JSON (id / name / version required)</string>
+    <string name="plugin_install_save">Validate and install</string>
+    <string name="plugin_install_err_empty">The manifest is empty.</string>
+    <string name="plugin_install_err_size">The manifest is too large (16KB limit).</string>
+    <string name="plugin_install_err_json">Not a valid JSON object.</string>
+    <string name="plugin_install_err_schema">Unsupported schema version (only 1 is supported).</string>
+    <string name="plugin_install_err_id">Invalid id: lowercase letters, digits, dot, underscore, hyphen; 2–64 chars.</string>
+    <string name="plugin_install_err_name">Missing name, or longer than 60 chars.</string>
+    <string name="plugin_install_err_version">Missing version, or longer than 24 chars.</string>
+    <string name="plugin_install_err_author">author is longer than 60 chars.</string>
+    <string name="plugin_install_err_description">description is longer than 300 chars.</string>
+    <string name="plugin_install_err_transport">transport must be mcp-stdio / mcp-http / http / none.</string>
+    <string name="plugin_install_err_entry">entry is longer than 200 chars.</string>
+    <string name="plugin_install_err_permissions">Invalid permissions: at most 12, each starting with a lowercase letter and using letters, digits, ._:-.</string>
+    <string name="plugin_install_err_full">30 plugins are already installed (the cap). Uninstall one first.</string>
 </resources>

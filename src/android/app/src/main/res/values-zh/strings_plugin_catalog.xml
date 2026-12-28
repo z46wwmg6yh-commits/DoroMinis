@@ -27,4 +27,27 @@
     <string name="plugin_custom_error">名称不能为空，或超过长度限制，或已到 50 条上限。</string>
     <string name="plugin_custom_save">保存</string>
     <string name="plugin_custom_cancel">取消</string>
+    <string name="plugin_install_title">已安装插件（本地清单）</string>
+    <string name="plugin_install_footer">把插件清单 JSON 粘贴进来，校验通过后只在本机记一条「已安装」记录（名称/版本/作者/传输方式/声明的权限）。不会下载任何文件、不会运行代码、不会开服务器；卸载就是删掉这条记录。</string>
+    <string name="plugin_install_empty">还没有安装任何插件。</string>
+    <string name="plugin_install_perms">声明的权限：%1$s</string>
+    <string name="plugin_install_uninstall">卸载</string>
+    <string name="plugin_install_import">导入插件清单…</string>
+    <string name="plugin_install_done">已安装（仅记录元数据）。</string>
+    <string name="plugin_install_dialog_title">导入插件清单</string>
+    <string name="plugin_install_json_label">清单 JSON（id / name / version 必填）</string>
+    <string name="plugin_install_save">校验并安装</string>
+    <string name="plugin_install_err_empty">清单是空的。</string>
+    <string name="plugin_install_err_size">清单太大了（上限 16KB）。</string>
+    <string name="plugin_install_err_json">不是合法的 JSON 对象。</string>
+    <string name="plugin_install_err_schema">schema 版本不支持（目前只支持 1）。</string>
+    <string name="plugin_install_err_id">id 不合法：只能小写字母、数字、点、下划线、连字符，2–64 位。</string>
+    <string name="plugin_install_err_name">缺少 name，或超过 60 字。</string>
+    <string name="plugin_install_err_version">缺少 version，或超过 24 字。</string>
+    <string name="plugin_install_err_author">author 超过 60 字。</string>
+    <string name="plugin_install_err_description">description 超过 300 字。</string>
+    <string name="plugin_install_err_transport">transport 只能是 mcp-stdio / mcp-http / http / none。</string>
+    <string name="plugin_install_err_entry">entry 超过 200 字。</string>
+    <string name="plugin_install_err_permissions">permissions 不合法：最多 12 条，每条小写字母开头、字母数字和 ._:- 组成。</string>
+    <string name="plugin_install_err_full">已安装 30 个插件，上限。先卸载一个再装。</string>
 </resources>

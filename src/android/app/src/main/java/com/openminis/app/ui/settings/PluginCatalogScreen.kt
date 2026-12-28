@@ -27,6 +27,8 @@ import com.openminis.app.plugins.PluginCatalog
 import com.openminis.app.plugins.PluginCatalogPolicy
 import com.openminis.app.plugins.PluginCustomPolicy
 import com.openminis.app.plugins.PluginCustomStore
+import com.openminis.app.plugins.PluginInstallPolicy
+import com.openminis.app.plugins.PluginInstallStore
 
 /**
  * [Doro fusion / Ultra plugin market] OFFLINE catalog, READ-ONLY reference
@@ -57,6 +59,12 @@ fun PluginCatalogScreen(onBack: () -> Unit) {
     var draftTransport by remember { mutableStateOf("") }
     var draftSummary by remember { mutableStateOf("") }
     var addError by remember { mutableStateOf(false) }
+    // [Doro fusion / plugin install] Locally imported manifests (metadata only).
+    var installed by remember { mutableStateOf(PluginInstallStore.load(context)) }
+    var showImport by remember { mutableStateOf(false) }
+    var importText by remember { mutableStateOf("") }
+    var importError by remember { mutableStateOf<Int?>(null) }
+    var importNote by remember { mutableStateOf(false) }
 
     SettingsScaffold(title = stringResource(R.string.plugin_catalog_title), onBack = onBack) {
         SettingsSection(
@@ -142,6 +150,38 @@ fun PluginCatalogScreen(onBack: () -> Unit) {
                 }) { Text(stringResource(R.string.plugin_custom_add)) }
             }
         }
+
+        // [Doro fusion / plugin install] Imported manifests, metadata only.
+        SettingsSection(
+            header = stringResource(R.string.plugin_install_title),
+            footer = stringResource(R.string.plugin_install_footer),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                if (installed.isEmpty()) {
+                    Text(stringResource(R.string.plugin_install_empty))
+                }
+                installed.forEach { item ->
+                    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                        Text(item.name + " " + item.version + " · " + item.transport)
+                        if (item.author.isNotEmpty()) Text(item.author)
+                        if (item.description.isNotEmpty()) Text(item.description)
+                        if (item.permissions.isNotEmpty()) {
+                            Text(stringResource(R.string.plugin_install_perms, item.permissions.joinToString(", ")))
+                        }
+                        TextButton(onClick = {
+                            PluginInstallStore.uninstall(context, item.id)
+                            installed = PluginInstallStore.load(context)
+                        }) { Text(stringResource(R.string.plugin_install_uninstall)) }
+                    }
+                }
+                TextButton(onClick = {
+                    importText = ""; importError = null; importNote = false; showImport = true
+                }) { Text(stringResource(R.string.plugin_install_import)) }
+                if (importNote) {
+                    Text(stringResource(R.string.plugin_install_done), modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+        }
     }
 
     if (showAdd) {
@@ -201,6 +241,63 @@ fun PluginCatalogScreen(onBack: () -> Unit) {
             },
             dismissButton = {
                 TextButton(onClick = { showAdd = false }) {
+                    Text(stringResource(R.string.plugin_custom_cancel))
+                }
+            },
+        )
+    }
+
+    if (showImport) {
+        AlertDialog(
+            onDismissRequest = { showImport = false },
+            title = { Text(stringResource(R.string.plugin_install_dialog_title)) },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = importText,
+                        onValueChange = { importText = it; importError = null },
+                        label = { Text(stringResource(R.string.plugin_install_json_label)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    importError?.let { idx ->
+                        Text(
+                            stringResource(
+                                when (idx) {
+                                    1 -> R.string.plugin_install_err_empty
+                                    2 -> R.string.plugin_install_err_size
+                                    3 -> R.string.plugin_install_err_json
+                                    4 -> R.string.plugin_install_err_schema
+                                    5 -> R.string.plugin_install_err_id
+                                    6 -> R.string.plugin_install_err_name
+                                    7 -> R.string.plugin_install_err_version
+                                    8 -> R.string.plugin_install_err_author
+                                    9 -> R.string.plugin_install_err_description
+                                    10 -> R.string.plugin_install_err_transport
+                                    11 -> R.string.plugin_install_err_entry
+                                    13 -> R.string.plugin_install_err_full
+                                    else -> R.string.plugin_install_err_permissions
+                                },
+                            ),
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val res = PluginInstallStore.importManifest(context, importText)
+                    val bad = res.reject
+                    if (bad != null) {
+                        importError = bad.ordinal + 1
+                    } else {
+                        installed = PluginInstallStore.load(context)
+                        importNote = true
+                        showImport = false
+                    }
+                }) { Text(stringResource(R.string.plugin_install_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showImport = false }) {
                     Text(stringResource(R.string.plugin_custom_cancel))
                 }
             },
