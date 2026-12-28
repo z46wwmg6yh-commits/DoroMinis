@@ -28,4 +28,5 @@
     <string name="mcp_catalog_refreshed">已从本地文件重新读取</string>
     <string name="mcp_catalog_probe">拉取工具列表</string>
     <string name="mcp_catalog_probing">探测中…</string>
+    <string name="mcp_catalog_probe_pr">查 prompts/资源</string>
 </resources>

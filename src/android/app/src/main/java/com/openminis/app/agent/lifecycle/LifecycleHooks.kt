@@ -30,6 +30,7 @@ object LifecycleHooks {
     private const val PREFS = "lifecycle_hooks_prefs"
     private const val KEY_START = "command_start"
     private const val KEY_END = "command_end"
+    private const val KEY_RESPONSE = "command_response"
     private const val KEY_ENABLED = "enabled"
     private const val KEY_AUTHORIZED = "authorized"
 
@@ -61,6 +62,7 @@ object LifecycleHooks {
             endCommand = p.getString(KEY_END, "").orEmpty(),
             enabled = p.getBoolean(KEY_ENABLED, false),
             authorized = p.getBoolean(KEY_AUTHORIZED, false),
+            responseCommand = p.getString(KEY_RESPONSE, "").orEmpty(),
         )
     }
 
@@ -73,12 +75,15 @@ object LifecycleHooks {
         startCommand: String,
         endCommand: String,
         enabled: Boolean,
+        responseCommand: String = config(context).responseCommand,
     ) {
         val old = config(context)
-        val changed = old.startCommand != startCommand || old.endCommand != endCommand
+        val changed = old.startCommand != startCommand || old.endCommand != endCommand ||
+            old.responseCommand != responseCommand
         prefs(context).edit()
             .putString(KEY_START, startCommand)
             .putString(KEY_END, endCommand)
+            .putString(KEY_RESPONSE, responseCommand)
             .putBoolean(KEY_ENABLED, enabled)
             .putBoolean(KEY_AUTHORIZED, if (changed || !enabled) false else old.authorized)
             .apply()

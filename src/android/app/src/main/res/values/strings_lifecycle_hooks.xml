@@ -20,4 +20,6 @@
     <string name="lifecycle_hooks_not_run">Not run: the feature is off, not authorized, or the start command is empty.</string>
     <string name="lifecycle_hooks_run_footer">Only the two session events above exist here; there is no turn/response hook. Each run is one sandbox shell script with a 20 second limit. The script can read the sandbox workspace and reach the network with the device, so only paste commands you wrote or trust. Command text is never logged; automatic runs store no output.</string>
     <string name="lifecycle_hooks_copy_commands">Copy both commands</string>
+    <string name="lifecycle_hooks_response_field">Command after each reply finishes</string>
+    <string name="lifecycle_run_history_event_response">Reply</string>
 </resources>

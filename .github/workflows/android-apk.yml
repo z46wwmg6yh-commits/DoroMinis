@@ -130,6 +130,7 @@ jobs:
             --tests 'com.openminis.app.checkpoint.*' \
             --tests 'com.openminis.app.codegraph.*' \
             --tests 'com.openminis.app.feed.*' \
+            --tests 'com.openminis.app.agent.lifecycle.*' \
             --tests 'io.github.nanomuse.wechat.*' > /tmp/unit-subset.log 2>&1
           echo "subset gradle rc=$?"
           tail -n 80 /tmp/unit-subset.log

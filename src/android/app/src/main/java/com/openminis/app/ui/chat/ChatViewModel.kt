@@ -6066,6 +6066,15 @@ class ChatViewModel(
                     lastTurnWasCancelled = false
                     return@collect
                 }
+                // [Doro fusion / lifecycle RESPONSE] Per-reply hook: fires after a
+                // normal (non-cancelled) assistant turn, never for helpers.
+                if (!isHelper && realSessionId.isNotBlank()) {
+                    runCatching {
+                        com.openminis.app.agent.lifecycle.LifecycleHooks.fire(
+                            com.openminis.app.agent.lifecycle.LifecycleHookPolicy.Event.RESPONSE,
+                        )
+                    }
+                }
                 publishContextUsage(crossingOnly = false)
                 remindTokenUsageIfNeeded()
                 // [P3/advanced-memory] Idle consolidation is only scheduled for

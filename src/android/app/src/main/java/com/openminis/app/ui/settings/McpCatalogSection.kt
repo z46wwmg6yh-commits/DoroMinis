@@ -104,6 +104,14 @@ fun McpCatalogSection(servers: List<MCPRepository.MCPServerConfig>) {
                             probeNotes = probeNotes + (srv.id to res)
                         }
                     }) { Text(stringResource(R.string.mcp_catalog_probe)) }
+                    TextButton(onClick = {
+                        probeNotes = probeNotes + (srv.id to context.getString(R.string.mcp_catalog_probing))
+                        probeScope.launch {
+                            val p = McpHttpProbe.promptsList(url, srv.headers)
+                            val r = McpHttpProbe.resourcesList(url, srv.headers)
+                            probeNotes = probeNotes + (srv.id to (p + "\n" + r))
+                        }
+                    }) { Text(stringResource(R.string.mcp_catalog_probe_pr)) }
                 }
                 probeNotes[srv.id]?.let { msg ->
                     Text(msg, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 12.dp))

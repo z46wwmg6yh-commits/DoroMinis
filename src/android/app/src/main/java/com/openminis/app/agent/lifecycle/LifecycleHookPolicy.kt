@@ -33,6 +33,9 @@ object LifecycleHookPolicy {
 
         /** A session (with its child tree) was deleted. */
         END("end"),
+
+        /** [Doro fusion] One assistant reply finished normally (per turn). */
+        RESPONSE("response"),
     }
 
     /**
@@ -44,6 +47,8 @@ object LifecycleHookPolicy {
         val endCommand: String = "",
         val enabled: Boolean = false,
         val authorized: Boolean = false,
+        /** [Doro fusion] Per-reply hook; last so old positional callers keep working. */
+        val responseCommand: String = "",
     )
 
     /** The command configured for [event], already validated (empty if none). */
@@ -52,6 +57,7 @@ object LifecycleHookPolicy {
             when (event) {
                 Event.START -> config.startCommand
                 Event.END -> config.endCommand
+                Event.RESPONSE -> config.responseCommand
             },
         ).orEmpty()
 

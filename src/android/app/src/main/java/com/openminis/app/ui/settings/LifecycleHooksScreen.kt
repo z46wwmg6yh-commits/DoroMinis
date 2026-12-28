@@ -59,6 +59,7 @@ fun LifecycleHooksScreen(onBack: () -> Unit) {
     val initial = remember { LifecycleHooks.config(context) }
     var start by remember { mutableStateOf(initial.startCommand) }
     var end by remember { mutableStateOf(initial.endCommand) }
+    var response by remember { mutableStateOf(initial.responseCommand) }
     var enabled by remember { mutableStateOf(initial.enabled) }
     var authorized by remember { mutableStateOf(initial.authorized) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -76,6 +77,7 @@ fun LifecycleHooksScreen(onBack: () -> Unit) {
     fun runEventLabel(wire: String): String = when (wire) {
         LifecycleHookPolicy.Event.START.wire -> context.getString(R.string.lifecycle_run_history_event_start)
         LifecycleHookPolicy.Event.END.wire -> context.getString(R.string.lifecycle_run_history_event_end)
+        LifecycleHookPolicy.Event.RESPONSE.wire -> context.getString(R.string.lifecycle_run_history_event_response)
         else -> wire
     }
 
@@ -109,6 +111,13 @@ fun LifecycleHooksScreen(onBack: () -> Unit) {
                     label = { Text(stringResource(R.string.lifecycle_hooks_end_field)) },
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
+                OutlinedTextField(
+                    value = response,
+                    onValueChange = { response = it; authorized = false; saved = false; error = null },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.lifecycle_hooks_response_field)) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(
                         checked = authorized,
@@ -122,7 +131,7 @@ fun LifecycleHooksScreen(onBack: () -> Unit) {
                 )
                 // [Doro fusion] Copy both hook commands as a two-line text.
                 TextButton(onClick = {
-                    val txt = "START: " + start.trim() + "\nEND: " + end.trim()
+                    val txt = "START: " + start.trim() + "\nEND: " + end.trim() + "\nRESPONSE: " + response.trim()
                     clipboard.setText(AnnotatedString(txt))
                 }) { Text(stringResource(R.string.lifecycle_hooks_copy_commands)) }
                 if (error != null) Text(error!!, modifier = Modifier.padding(top = 8.dp))
@@ -132,16 +141,19 @@ fun LifecycleHooksScreen(onBack: () -> Unit) {
                     onClick = {
                         val s = start.trim()
                         val e = end.trim()
+                        val r = response.trim()
                         val sOk = s.isEmpty() || LifecycleHookPolicy.validateCommand(s) != null
                         val eOk = e.isEmpty() || LifecycleHookPolicy.validateCommand(e) != null
-                        if (!sOk || !eOk) {
+                        val rOk = r.isEmpty() || LifecycleHookPolicy.validateCommand(r) != null
+                        if (!sOk || !eOk || !rOk) {
                             error = context.getString(R.string.lifecycle_hooks_invalid)
                             return@Button
                         }
-                        LifecycleHooks.setCommands(context, s, e, enabled)
+                        LifecycleHooks.setCommands(context, s, e, enabled, r)
                         LifecycleHooks.setAuthorized(context, authorized)
                         start = s
                         end = e
+                        response = r
                         error = null
                         saved = true
                     },

@@ -91,4 +91,24 @@ class LifecycleHookPolicyTest {
         assertEquals(51, cut.length) // 50 chars + ellipsis
         assertTrue(cut.endsWith("…"))
     }
+
+    @Test
+    fun responseEventHasItsOwnCommandAndGate() {
+        val c = LifecycleHookPolicy.Config(
+            startCommand = "", endCommand = "", enabled = true, authorized = true,
+            responseCommand = "echo reply",
+        )
+        assertTrue(LifecycleHookPolicy.shouldFire(c, LifecycleHookPolicy.Event.RESPONSE))
+        assertEquals("echo reply", LifecycleHookPolicy.commandFor(c, LifecycleHookPolicy.Event.RESPONSE))
+        assertFalse(LifecycleHookPolicy.shouldFire(c, LifecycleHookPolicy.Event.START))
+        assertFalse(LifecycleHookPolicy.shouldFire(c.copy(enabled = false), LifecycleHookPolicy.Event.RESPONSE))
+        assertFalse(LifecycleHookPolicy.shouldFire(c.copy(authorized = false), LifecycleHookPolicy.Event.RESPONSE))
+    }
+
+    @Test
+    fun responseCommandDefaultsBlankAndEventListHasThree() {
+        assertEquals("", LifecycleHookPolicy.Config().responseCommand)
+        assertEquals(3, LifecycleHookPolicy.Event.entries.size)
+        assertEquals("response", LifecycleHookPolicy.Event.RESPONSE.wire)
+    }
 }
