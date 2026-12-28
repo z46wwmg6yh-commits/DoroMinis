@@ -65,6 +65,9 @@ object ToolSpeech {
                 val d = detail ?: fileName(args?.optString("path"), zh)
                 if (zh) "正在批量编辑文件:$d" else "Editing file: $d"
             }
+            "self_evolve" -> {
+                if (zh) "正在记下经验" else "Recording a lesson"
+            }
             "browser_use" -> {
                 val d = detail ?: clip(args?.optString("action")) ?: ""
                 if (zh) "正在操作浏览器:$d" else "Using browser: $d"

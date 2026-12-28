@@ -184,6 +184,9 @@ fun SystemPromptSettingsScreen(onBack: () -> Unit) {
 
         // [Doro fusion / session persona override] Per-session persona text.
         SessionPersonaSection()
+
+        // [Doro fusion / self-evolution] Learned-lesson notes injected into prompts.
+        SelfEvolveSection()
         }
     }
 

@@ -124,7 +124,7 @@ object MultiEditTool {
 
             try {
                 FileToolIO.run("Editing $path", writes = true) {
-                    edit(file, path, edits, toolTitle)
+                    edit(file, path, edits, toolTitle, context)
                 }
             } catch (e: FileToolIO.TimedOut) {
                 ToolExecutionResult("Error: ${e.message}", false, toolTitle = toolTitle, timedOut = true)
@@ -145,6 +145,8 @@ object MultiEditTool {
         path: String,
         edits: List<MultiEditPolicy.Edit>,
         toolTitle: String,
+        /** [Doro fusion / checkpoint] Snapshot the old content before overwriting. */
+        context: android.content.Context? = null,
     ): ToolExecutionResult {
         val size = file.length()
         if (size > FileToolIO.MAX_EDIT_BYTES) {
@@ -164,7 +166,10 @@ object MultiEditTool {
                 )
             }
             is MultiEditPolicy.Result.Ok -> {
-                if (res.text != content) file.writeText(res.text)
+                if (res.text != content) {
+                    com.openminis.app.checkpoint.CheckpointStore.snapshotIfExists(context, path, file)
+                    file.writeText(res.text)
+                }
                 ToolExecutionResult(
                     "Edited $path (${edits.size} edit(s), ${res.replacements} replacement(s), ${res.text.length} bytes)",
                     true, toolTitle = toolTitle,

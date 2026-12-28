@@ -62,6 +62,7 @@ import com.openminis.app.terminal.MinisUrlMarker
 import com.openminis.app.tools.AgentTools
 import com.openminis.app.tools.FileEditTool
 import com.openminis.app.tools.MultiEditTool
+import com.openminis.app.tools.SelfEvolveTool
 import com.openminis.app.tools.FileReadTool
 import com.openminis.app.tools.FileWriteTool
 import com.openminis.app.tools.MemoryTools
@@ -14354,6 +14355,7 @@ class ChatViewModel(
             MultiEditTool.NAME -> MultiEditTool.execute(argsJson, fsSessionId, context).also {
                 if (it.success) maybeReloadSkillsForPath(argsJson)
             }
+            SelfEvolveTool.NAME -> SelfEvolveTool.execute(argsJson, context)
             // T178: pass sessionId + context so read_image routes through
             // resolveSessionHostPath like file_read/write/edit do — without
             // these, the tool consults the global last-writer-wins
@@ -16739,6 +16741,7 @@ Memory system (currently DISABLED):
 - file_write: Create new files or overwrite existing files (faster than echo/tee).
 - file_edit: Edit existing files with exact string replacement (old_string → new_string). Preferred over file_write for modifications — always file_read first.
 - multi_edit: Apply several exact-string replacements to one file in a single call, atomically (edits array of {old_string, new_string, replace_all?}); if any edit does not match exactly, nothing is written. Same rules as file_edit.
+- self_evolve: Record one short, durable lesson (a correction, a preference, a working habit) into the self-evolution notes that are injected into future system prompts. Only lasting lessons, one sentence, max 240 chars.
 ${browserPromptBullet}${userAskPromptLine}${toolListMemoryBullets}"""
         val base = identitySection + spliceToolBullets(prose, toolBullets) +
             // [T-system-prompt-prose] App-owned dynamic notes that the static
@@ -16835,6 +16838,11 @@ ${browserPromptBullet}${userAskPromptLine}${toolListMemoryBullets}"""
         val lorebookFragment = runCatching {
             com.openminis.app.lore.LorebookStore.resolve(context, lorebookMatchText)
         }.getOrNull()
+        // [Doro fusion / self-evolution] Durable lessons recorded through the
+        // `self_evolve` tool; local prefs only.
+        val selfEvolveFragment = runCatching {
+            com.openminis.app.evolve.SelfEvolveStore.resolve(context)
+        }.getOrNull()
         // [Doro fusion / session persona override] Per-session persona text
         // (local prefs), appended right after the identity/personality section
         // so it wins over the global persona for this session only. Helpers
@@ -16895,6 +16903,10 @@ ${browserPromptBullet}${userAskPromptLine}${toolListMemoryBullets}"""
             if (lorebookFragment != null) {
                 append("\n\n")
                 append(lorebookFragment)
+            }
+            if (selfEvolveFragment != null) {
+                append("\n\n")
+                append(selfEvolveFragment)
             }
             // Runtime context goes last so the prefix above stays byte-stable
             // across requests within the same day. Keep ordering deterministic

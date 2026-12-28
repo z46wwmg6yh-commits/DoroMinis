@@ -78,7 +78,7 @@ object FileEditTool {
             // a tool error instead of killing the app.
             try {
                 FileToolIO.run("Editing $path", writes = true) {
-                    edit(file, path, oldString, newString, replaceAll, toolTitle)
+                    edit(file, path, oldString, newString, replaceAll, toolTitle, context)
                 }
             } catch (e: FileToolIO.TimedOut) {
                 ToolExecutionResult("Error: ${e.message}", false, toolTitle = toolTitle, timedOut = true)
@@ -104,6 +104,8 @@ object FileEditTool {
         newString: String,
         replaceAll: Boolean,
         toolTitle: String,
+        /** [Doro fusion / checkpoint] Snapshot the old content before overwriting. */
+        context: android.content.Context? = null,
     ): ToolExecutionResult {
         // [T-port-filetool-size-guard] Refuse large files before reading
         // them (iOS FileToolIO.maxEditBytes, same message): readText() of a
@@ -148,6 +150,7 @@ object FileEditTool {
             content.replaceFirst(oldString, newString)
         }
 
+        com.openminis.app.checkpoint.CheckpointStore.snapshotIfExists(context, path, file)
         file.writeText(newContent)
         val replacements = if (replaceAll) count else 1
         return ToolExecutionResult(

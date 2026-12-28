@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro 融合 / codemode 检查点 + 撤销账本] 文件工具覆盖前自动留快照，可从设置页恢复。 -->
+<resources>
+    <string name="checkpoint_section">文件检查点（可恢复）</string>
+    <string name="checkpoint_footer">每次 file_write / file_edit / multi_edit 覆盖已有文件之前，会把旧内容存一份快照（应用私有目录，最多 %1$d 份、单份不超过 2MB，旧的自动清掉）。点「恢复」会把该文件写回快照里的内容。只存本机。</string>
+    <string name="checkpoint_empty">还没有文件检查点。用文件工具改过已有文件后会出现在这里。</string>
+    <string name="checkpoint_restore">恢复</string>
+    <string name="checkpoint_delete">删除</string>
+    <string name="checkpoint_clear">清空全部检查点</string>
+    <string name="checkpoint_restored">已恢复 %1$s</string>
+    <string name="checkpoint_restore_failed">恢复失败（快照或目标文件不可用）</string>
+    <string name="checkpoint_deleted">已删除该快照。</string>
+    <string name="checkpoint_cleared">已清空检查点。</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Ultra self-evolution] Learned-lesson notes recorded via the self_evolve tool and injected into later system prompts. -->
+<resources>
+    <string name="selfevolve_section">Self-evolution notes (learned lessons)</string>
+    <string name="selfevolve_footer">The assistant can record a lasting lesson / preference / habit with the self_evolve tool; every later conversation gets these notes as a self-evolution block in its system prompt (at most %1$d notes, %2$d characters each). Stored on this device only.</string>
+    <string name="selfevolve_empty">No self-evolution notes yet.</string>
+    <string name="selfevolve_delete">Delete</string>
+    <string name="selfevolve_clear">Clear all</string>
+    <string name="selfevolve_cleared">Self-evolution notes cleared.</string>
+    <string name="selfevolve_deleted">Note deleted.</string>
+</resources>

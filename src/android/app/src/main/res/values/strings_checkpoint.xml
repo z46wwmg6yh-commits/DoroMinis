@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / codemode checkpoint + undo ledger] Pre-write snapshots taken by the file tools, restorable from settings. -->
+<resources>
+    <string name="checkpoint_section">File checkpoints (restorable)</string>
+    <string name="checkpoint_footer">Before file_write / file_edit / multi_edit overwrites an existing file, the old content is kept as a snapshot (app-private folder, at most %1$d snapshots, 2 MB each, oldest dropped). Restore writes the snapshot back to that file. On this device only.</string>
+    <string name="checkpoint_empty">No file checkpoints yet. They appear after a file tool changes an existing file.</string>
+    <string name="checkpoint_restore">Restore</string>
+    <string name="checkpoint_delete">Delete</string>
+    <string name="checkpoint_clear">Clear all checkpoints</string>
+    <string name="checkpoint_restored">Restored %1$s</string>
+    <string name="checkpoint_restore_failed">Restore failed (snapshot or target file unavailable)</string>
+    <string name="checkpoint_deleted">Snapshot deleted.</string>
+    <string name="checkpoint_cleared">Checkpoints cleared.</string>
+</resources>

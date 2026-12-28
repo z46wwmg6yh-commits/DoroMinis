@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro 融合 / Ultra 自进化] 自学笔记：通过 self_evolve 工具记录的经验，注入之后的系统提示词。 -->
+<resources>
+    <string name="selfevolve_section">自进化笔记（学到的经验）</string>
+    <string name="selfevolve_footer">助手可通过 self_evolve 工具把「值得长期记住的教训 / 偏好 / 习惯」记一条进来，之后的每次对话都会把这几条作为「自进化笔记」段落追加到系统提示词（最多 %1$d 条，每条 %2$d 字）。只存本机。</string>
+    <string name="selfevolve_empty">还没有自学笔记。</string>
+    <string name="selfevolve_delete">删除</string>
+    <string name="selfevolve_clear">清空全部</string>
+    <string name="selfevolve_cleared">已清空自进化笔记。</string>
+    <string name="selfevolve_deleted">已删除该条笔记。</string>
+</resources>

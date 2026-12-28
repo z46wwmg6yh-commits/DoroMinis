@@ -110,6 +110,8 @@ object FileWriteTool {
                     if (append) {
                         file.appendText(content)
                     } else {
+                        // [Doro fusion / checkpoint] keep the previous content first
+                        com.openminis.app.checkpoint.CheckpointStore.snapshotIfExists(context, path, file)
                         file.writeText(content)
                     }
                 }

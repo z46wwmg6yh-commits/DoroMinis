@@ -174,6 +174,9 @@ fun GitPanelScreen(onBack: () -> Unit) {
         SshHostsSection()
         // [Doro fusion] REAL SSH connect (sshj): probe fingerprint → trust → run.
         SshConnectSection()
+
+        // [Doro fusion / checkpoint] Restorable pre-write snapshots.
+        CheckpointSection()
     }
 
     // Commit confirmation dialog.

@@ -73,6 +73,7 @@ object AgentTools {
         add(FileWriteTool.definition())
         add(FileEditTool.definition())
         add(MultiEditTool.definition())
+        add(SelfEvolveTool.definition())
         if (supportsImageInput || visionGroupConfigured) {
             add(ReadImageTool.definition())
         }

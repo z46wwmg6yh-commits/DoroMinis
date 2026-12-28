@@ -126,6 +126,8 @@ jobs:
             --tests 'com.openminis.app.persona.*' \
             --tests 'com.openminis.app.ssh.*' \
             --tests 'com.openminis.app.tools.MultiEditPolicyTest' \
+            --tests 'com.openminis.app.evolve.*' \
+            --tests 'com.openminis.app.checkpoint.*' \
             --tests 'io.github.nanomuse.wechat.*' > /tmp/unit-subset.log 2>&1
           echo "subset gradle rc=$?"
           tail -n 80 /tmp/unit-subset.log
