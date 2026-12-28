@@ -168,7 +168,8 @@ object PluginInstallPolicy {
             if (root.optInt("v", -1) != SCHEMA) return emptyList()
             val arr = root.optJSONArray("items") ?: return emptyList()
             val out = ArrayList<Installed>(arr.length())
-            for (i in 0 until arr.length() && out.size < MAX_INSTALLED) {
+            for (i in 0 until arr.length()) {
+                if (out.size >= MAX_INSTALLED) break
                 val o = arr.optJSONObject(i) ?: continue
                 val id = o.optString("id", "")
                 val name = o.optString("name", "")
