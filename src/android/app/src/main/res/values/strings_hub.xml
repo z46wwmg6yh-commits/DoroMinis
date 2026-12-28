@@ -35,4 +35,13 @@
     <string name="hub_tasks_title">Recent tasks (persistent local log)</string>
     <string name="hub_tasks_empty">No tasks from other devices recorded yet.</string>
     <string name="hub_tasks_clear">Clear log</string>
+    <string name="hub_grants_title">Task approvals (this phone)</string>
+    <string name="hub_grants_footer">Only devices you approve here may send tasks to this phone. A refused device only shows up as a pending request and nothing runs. No device is approved by default.</string>
+    <string name="hub_grants_pending_empty">No devices waiting for approval.</string>
+    <string name="hub_grants_pending_item">Pending: %1$s wants to send a task — “%2$s”</string>
+    <string name="hub_grants_approve">Approve</string>
+    <string name="hub_grants_refuse">Ignore</string>
+    <string name="hub_grants_list_title">Approved devices</string>
+    <string name="hub_grants_list_empty">No approved devices yet.</string>
+    <string name="hub_grants_revoke">Revoke</string>
 </resources>

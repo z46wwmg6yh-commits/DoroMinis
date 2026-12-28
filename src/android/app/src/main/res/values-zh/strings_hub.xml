@@ -35,4 +35,13 @@
     <string name="hub_tasks_title">最近任务（本地持久记录）</string>
     <string name="hub_tasks_empty">还没有其他设备派来的任务记录。</string>
     <string name="hub_tasks_clear">清空记录</string>
+    <string name="hub_grants_title">任务审批（本机授权）</string>
+    <string name="hub_grants_footer">只有在这里批准过的设备才能给这台手机派任务；被拒的设备只会出现在「待批准」里，不会执行。默认没有任何已批准设备。</string>
+    <string name="hub_grants_pending_empty">没有待批准的设备。</string>
+    <string name="hub_grants_pending_item">待批准：%1$s 想派任务 —— “%2$s”</string>
+    <string name="hub_grants_approve">批准</string>
+    <string name="hub_grants_refuse">忽略</string>
+    <string name="hub_grants_list_title">已批准设备</string>
+    <string name="hub_grants_list_empty">还没有已批准的设备。</string>
+    <string name="hub_grants_revoke">撤销</string>
 </resources>

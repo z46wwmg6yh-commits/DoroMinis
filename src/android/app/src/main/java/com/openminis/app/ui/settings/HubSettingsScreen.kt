@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Alignment
 import com.openminis.app.R
 import io.github.nanomuse.hub.Hub
 
@@ -197,6 +199,70 @@ fun HubSettingsScreen(onBack: () -> Unit) {
                             io.github.nanomuse.hub.HubTaskLog.clear(context)
                             taskLog = emptyList()
                         }) { Text(stringResource(R.string.hub_tasks_clear)) }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+            // [Doro fusion / hub approval gate] Devices approved on this phone
+            // may send tasks; unapproved ones wait here for the user's decision.
+            var grants by remember { mutableStateOf(io.github.nanomuse.hub.HubGrantsStore.grants(context)) }
+            var pending by remember { mutableStateOf(io.github.nanomuse.hub.HubGrantsStore.pending(context)) }
+            SettingsSection(
+                header = stringResource(R.string.hub_grants_title),
+                footer = stringResource(R.string.hub_grants_footer),
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    if (pending.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.hub_grants_pending_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    for (req in pending) {
+                        Column(modifier = Modifier.padding(top = 6.dp)) {
+                            Text(
+                                text = stringResource(R.string.hub_grants_pending_item, req.name.ifBlank { req.id }, req.text),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            Row {
+                                TextButton(onClick = {
+                                    io.github.nanomuse.hub.HubGrantsStore.approve(context, req.id, req.name)
+                                    grants = io.github.nanomuse.hub.HubGrantsStore.grants(context)
+                                    pending = io.github.nanomuse.hub.HubGrantsStore.pending(context)
+                                }) { Text(stringResource(R.string.hub_grants_approve)) }
+                                TextButton(onClick = {
+                                    io.github.nanomuse.hub.HubGrantsStore.refuse(context, req.id)
+                                    pending = io.github.nanomuse.hub.HubGrantsStore.pending(context)
+                                }) { Text(stringResource(R.string.hub_grants_refuse)) }
+                            }
+                        }
+                    }
+                    Text(
+                        text = stringResource(R.string.hub_grants_list_title),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 10.dp),
+                    )
+                    if (grants.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.hub_grants_list_empty),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    for (g in grants) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = g.name.ifBlank { g.id },
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(onClick = {
+                                io.github.nanomuse.hub.HubGrantsStore.revoke(context, g.id)
+                                grants = io.github.nanomuse.hub.HubGrantsStore.grants(context)
+                            }) { Text(stringResource(R.string.hub_grants_revoke)) }
+                        }
                     }
                 }
             }

@@ -73,6 +73,15 @@ object HubActions {
     private fun task(context: Context, call: IncomingCall): JSONObject {
         val text = call.args.optString("text").trim()
         if (text.isEmpty()) throw Refused("usage", "text is required")
+        // [Doro fusion / hub approval gate] A device must be approved on THIS
+        // phone before it may make the phone run a task. Unapproved devices are
+        // refused and listed as pending in Settings -> Device hub.
+        val senderDevice = call.from.optString("id")
+        if (!HubGrantsStore.isApproved(context, senderDevice)) {
+            runCatching { HubGrantsStore.noteRefused(context, senderDevice, call.senderName, text) }
+            AppLogger.info(TAG, "task refused: device not approved on this phone")
+            throw Refused("approval_required", "this phone has not approved this device yet; approve it on the phone")
+        }
         val app = context.applicationContext as? MinisApp
         if (app == null || !app.subsystemsReady()) throw Refused("not_ready", "DoroMinis on the phone is still starting")
         val senderId = call.from.optString("id")
