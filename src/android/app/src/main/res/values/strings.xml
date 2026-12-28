@@ -2797,4 +2797,6 @@
     <string name="prompt_inject_scoped">Override for %1$s</string>
     <string name="prompt_inject_no_instances">No enabled provider instance</string>
     <string name="prompt_inject_saved">Saved</string>
+    <string name="drawer_project_only_on">Projects only: on</string>
+    <string name="drawer_project_only_off">Projects only</string>
 </resources>

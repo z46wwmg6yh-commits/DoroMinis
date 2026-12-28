@@ -137,6 +137,7 @@ jobs:
             --tests 'com.openminis.app.git.*' \
             --tests 'com.openminis.app.routine.*' \
             --tests 'com.openminis.app.plugins.PluginCustomPolicyTest' \
+            --tests 'com.openminis.app.ui.chat.SessionDrawerItemTest' \
             --tests 'com.openminis.app.mcp.McpStdioProbePolicyTest' \
             --tests 'io.github.nanomuse.wechat.*' > /tmp/unit-subset.log 2>&1
           echo "subset gradle rc=$?"

@@ -2594,4 +2594,6 @@
     <string name="prompt_inject_scoped">%1$s 的覆盖</string>
     <string name="prompt_inject_no_instances">没有已启用的提供商实例</string>
     <string name="prompt_inject_saved">已保存</string>
+    <string name="drawer_project_only_on">仅项目：开</string>
+    <string name="drawer_project_only_off">仅项目</string>
 </resources>

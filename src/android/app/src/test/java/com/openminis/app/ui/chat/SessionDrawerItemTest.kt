@@ -70,4 +70,26 @@ class SessionDrawerItemTest {
         assertEquals(listOf(literal), filterSessionDrawerItems(listOf(literal), "[b].*"))
         assertTrue(filterSessionDrawerItems(rows, ".*").isEmpty())
     }
+
+    @Test
+    fun projectOnlyKeepsSessionsThatBelongToAProject() {
+        val list = listOf(
+            SessionDrawerItem("a", "A", projectId = "p1"),
+            SessionDrawerItem("b", "B"),
+            SessionDrawerItem("c", "C", projectId = ""),
+            SessionDrawerItem("d", "D", projectId = "p2"),
+        )
+        assertEquals(listOf("a", "d"), projectOnlySessions(list).map { it.id })
+        assertTrue(projectOnlySessions(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun sortByNameIsCaseInsensitiveAndKeepsBlankTitles() {
+        val list = listOf(
+            SessionDrawerItem("1", "banana"),
+            SessionDrawerItem("2", "Apple"),
+            SessionDrawerItem("3", null),
+        )
+        assertEquals(listOf("2", "1", "3"), drawerSortByName(list).map { it.id })
+    }
 }

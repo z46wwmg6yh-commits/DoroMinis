@@ -78,11 +78,14 @@ fun SessionHistoryDrawer(
     BackHandler(enabled = isOpen, onBack = onClose)
     var selectedProjectId by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     // [Doro fusion] Sort order toggle: recent first (default) or name A→Z.
-    var sortByName by remember { mutableStateOf(false) }
-    val filteredSessions = filterSessionDrawerItems(sessions, query, selectedProjectId)
-    val visibleSessions = if (sortByName) {
-        filteredSessions.sortedWith(compareBy(java.text.Collator.getInstance()) { it.title.orEmpty() })
-    } else filteredSessions
+    // Persisted with rememberSaveable so the drawer keeps the choice while the
+    // app is alive (it is presentation state, not a setting).
+    var sortByName by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    // [Doro fusion / sidebar orchestration] "Only sessions that belong to a project".
+    var projectOnly by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val scopedSessions = if (projectOnly) projectOnlySessions(sessions) else sessions
+    val filteredSessions = filterSessionDrawerItems(scopedSessions, query, selectedProjectId)
+    val visibleSessions = if (sortByName) drawerSortByName(filteredSessions) else filteredSessions
     val newChatLabel = stringResource(R.string.new_chat)
 
     ModalDrawerSheet(modifier = modifier) {
@@ -157,6 +160,9 @@ fun SessionHistoryDrawer(
                 )
                 TextButton(onClick = { sortByName = !sortByName }) {
                     Text(stringResource(if (sortByName) R.string.drawer_sort_switch_to_recent else R.string.drawer_sort_switch_to_name))
+                }
+                TextButton(onClick = { projectOnly = !projectOnly }) {
+                    Text(stringResource(if (projectOnly) R.string.drawer_project_only_on else R.string.drawer_project_only_off))
                 }
             }
             HorizontalDivider()

@@ -35,3 +35,14 @@ internal fun filterSessionDrawerItems(
             item.preview.orEmpty().contains(needle, ignoreCase = true)
     }
 }
+
+/**
+ * [Doro fusion / sidebar orchestration] Pure helpers for the drawer's
+ * "project-only" toggle. Kept here (no Android, no persistence) so they are
+ * unit-testable next to [filterSessionDrawerItems].
+ */
+internal fun projectOnlySessions(sessions: List<SessionDrawerItem>): List<SessionDrawerItem> =
+    sessions.filter { !it.projectId.isNullOrBlank() }
+
+internal fun drawerSortByName(sessions: List<SessionDrawerItem>): List<SessionDrawerItem> =
+    sessions.sortedWith(compareBy(java.text.Collator.getInstance()) { it.title.orEmpty() })
