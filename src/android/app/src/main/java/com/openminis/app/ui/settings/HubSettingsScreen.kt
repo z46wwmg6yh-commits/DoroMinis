@@ -173,6 +173,34 @@ fun HubSettingsScreen(onBack: () -> Unit) {
             }
 
             Spacer(modifier = Modifier.height(14.dp))
+            // [Doro fusion / hub persistent tasks] records that survive restarts.
+            var taskLog by remember { mutableStateOf(io.github.nanomuse.hub.HubTaskLog.load(context)) }
+            SettingsSection(header = stringResource(R.string.hub_tasks_title)) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    if (taskLog.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.hub_tasks_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        val fmt = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US)
+                        for (t in taskLog.reversed()) {
+                            Text(
+                                text = "${t.sender.ifBlank { "?" }} · ${t.status} · " +
+                                    fmt.format(java.util.Date(t.startedAt)),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        TextButton(onClick = {
+                            io.github.nanomuse.hub.HubTaskLog.clear(context)
+                            taskLog = emptyList()
+                        }) { Text(stringResource(R.string.hub_tasks_clear)) }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
             Text(
                 text = stringResource(R.string.hub_note),
                 style = MaterialTheme.typography.bodySmall,

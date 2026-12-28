@@ -31,4 +31,8 @@
     <string name="hub_task_prefix">另一台设备（%1$s）请你完成这个任务，请用简洁的语言回复给那台设备。</string>
     <string name="hub_task_from">来自 %1$s 的互联任务</string>
     <string name="hub_session_title">来自 %1$s 的互联任务</string>
+
+    <string name="hub_tasks_title">最近任务（本地持久记录）</string>
+    <string name="hub_tasks_empty">还没有其他设备派来的任务记录。</string>
+    <string name="hub_tasks_clear">清空记录</string>
 </resources>

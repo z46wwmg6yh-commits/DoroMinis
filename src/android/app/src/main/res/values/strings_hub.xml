@@ -31,4 +31,8 @@
     <string name="hub_task_prefix">Another device (%1$s) asked you to do this task. Answer in plain language for that device.</string>
     <string name="hub_task_from">Hub task from %1$s</string>
     <string name="hub_session_title">Hub task from %1$s</string>
+
+    <string name="hub_tasks_title">Recent tasks (persistent local log)</string>
+    <string name="hub_tasks_empty">No tasks from other devices recorded yet.</string>
+    <string name="hub_tasks_clear">Clear log</string>
 </resources>

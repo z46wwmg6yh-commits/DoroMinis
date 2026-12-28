@@ -97,6 +97,8 @@ object HubActions {
             language = call.args.optString("language"),
         )
         running.started(call.id, senderId, conversation, sessionId)
+        // [Doro fusion / hub persistent tasks] keep a local record across restarts
+        runCatching { HubTaskLog.start(context, call.id, call.senderName, conversation, sessionId) }
         var stoppedByRemote = false
         val result = try {
             runBlocking {
@@ -113,10 +115,20 @@ object HubActions {
         } finally {
             stoppedByRemote = running.finished(call.id)
         }
-        if (stoppedByRemote) throw Refused("cancelled", "${call.senderName} stopped this task")
+        if (stoppedByRemote) {
+            runCatching { HubTaskLog.finish(context, call.id, "cancelled") }
+            throw Refused("cancelled", "${call.senderName} stopped this task")
+        }
         val answer = result.responseText?.trim().orEmpty()
-        if (result.timedOut) throw Refused("timeout", "the phone's agent did not finish within ten minutes")
-        if (result.status == "Error" && answer.isEmpty()) throw Refused("failed", "the phone's agent could not run this")
+        if (result.timedOut) {
+            runCatching { HubTaskLog.finish(context, call.id, "timeout") }
+            throw Refused("timeout", "the phone's agent did not finish within ten minutes")
+        }
+        if (result.status == "Error" && answer.isEmpty()) {
+            runCatching { HubTaskLog.finish(context, call.id, "failed") }
+            throw Refused("failed", "the phone's agent could not run this")
+        }
+        runCatching { HubTaskLog.finish(context, call.id, "done") }
         return JSONObject()
             .put("text", answer.ifBlank { "(no answer)" })
             .put("conversation", conversation)

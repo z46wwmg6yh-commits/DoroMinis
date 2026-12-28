@@ -268,6 +268,19 @@ fun SkillRecordingWorkbench() {
                         val (res, fail) = withContext(Dispatchers.IO) {
                             SkillReplay.runAll(context, toReplay) { false }
                         }
+                        // [Doro fusion / hand back] after a replay, bring DoroMinis
+                        // itself back to the foreground so the user sees the report.
+                        runCatching {
+                            val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+                            if (launch != null) {
+                                launch.addFlags(
+                                    android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
+                                        android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                                        android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT,
+                                )
+                                context.startActivity(launch)
+                            }
+                        }
                         replayBusy = false
                         replayReport = when {
                             fail != null -> when (fail) {
