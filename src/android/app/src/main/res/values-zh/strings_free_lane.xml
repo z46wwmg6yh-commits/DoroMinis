@@ -44,4 +44,12 @@
     <string name="free_lane_probe">健康探测</string>
     <string name="free_lane_probing">探测中…</string>
     <string name="free_lane_probe_result">探测：HTTP %1$d · %2$d ms · %3$s</string>
+    <string name="free_lane_health_status">模型健康（探测结果）：%1$s</string>
+    <string name="free_lane_health_ok">端点可达（HTTP 正常）</string>
+    <string name="free_lane_health_limited">被限流（429）</string>
+    <string name="free_lane_health_refused">被拒绝（401/403）</string>
+    <string name="free_lane_health_unreachable">不可达</string>
+    <string name="free_lane_advice_wait">建议：稍后再试，限流通常是暂时的。</string>
+    <string name="free_lane_advice_key">建议：该车道当前拒绝匿名访问，换一条车道或自备密钥。</string>
+    <string name="free_lane_advice_try_other">建议：网络或端点异常，先换一条车道；目录列出不代表模型可调用。</string>
 </resources>

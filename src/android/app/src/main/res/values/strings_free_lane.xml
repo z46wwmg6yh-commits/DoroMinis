@@ -44,4 +44,12 @@
     <string name="free_lane_probe">Health probe</string>
     <string name="free_lane_probing">Probing…</string>
     <string name="free_lane_probe_result">Probe: HTTP %1$d · %2$d ms · %3$s</string>
+    <string name="free_lane_health_status">Model health (probe result): %1$s</string>
+    <string name="free_lane_health_ok">endpoint reachable (HTTP OK)</string>
+    <string name="free_lane_health_limited">rate limited (429)</string>
+    <string name="free_lane_health_refused">refused (401/403)</string>
+    <string name="free_lane_health_unreachable">unreachable</string>
+    <string name="free_lane_advice_wait">Suggestion: try again later; rate limits are usually temporary.</string>
+    <string name="free_lane_advice_key">Suggestion: this lane refuses anonymous access; use another lane or your own key.</string>
+    <string name="free_lane_advice_try_other">Suggestion: network or endpoint error; try another lane. Listing does not prove the model can answer.</string>
 </resources>

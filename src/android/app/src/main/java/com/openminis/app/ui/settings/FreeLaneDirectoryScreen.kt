@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.openminis.app.R
 import com.openminis.app.data.model.ProviderConfig
 import com.openminis.app.provider.freelane.FreeLaneHealthProbe
+import com.openminis.app.provider.freelane.FreeLaneHealthPolicy
 import com.openminis.app.provider.freelane.FreeLaneAddPolicy
 import com.openminis.app.provider.freelane.FreeLaneDirectory
 import com.openminis.app.provider.freelane.FreeLaneProviderImport
@@ -85,7 +86,31 @@ fun FreeLaneDirectoryScreen(onBack: () -> Unit) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Text(lane.base)
                     Text(stringResource(R.string.free_lane_source, st.source, st.status))
-                    Text(stringResource(R.string.free_lane_health_unverified))
+                    val pr0 = probeResult[lane.id]
+                    if (pr0 == null) {
+                        Text(stringResource(R.string.free_lane_health_unverified))
+                    } else {
+                        // [Doro fusion / free-lane health status] Classified probe result.
+                        val status = FreeLaneHealthPolicy.classify(pr0.ok, pr0.code)
+                        Text(
+                            stringResource(R.string.free_lane_health_status, healthStatusLabel(status)),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        val tip = FreeLaneHealthPolicy.advice(status, st.models.size)
+                        if (tip != "none") {
+                            Text(
+                                stringResource(
+                                    when (tip) {
+                                        "wait" -> R.string.free_lane_advice_wait
+                                        "key" -> R.string.free_lane_advice_key
+                                        else -> R.string.free_lane_advice_try_other
+                                    },
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                     if (st.models.isEmpty()) Text(stringResource(R.string.free_lane_empty))
                     st.models.forEach { m -> Text("• ${m.id}  [${m.freeEvidence}]") }
                     OutlinedButton(
@@ -302,3 +327,13 @@ fun FreeLaneDirectoryScreen(onBack: () -> Unit) {
         )
     }
 }
+
+@Composable
+private fun healthStatusLabel(status: String): String = stringResource(
+    when (status) {
+        "ok" -> R.string.free_lane_health_ok
+        "limited" -> R.string.free_lane_health_limited
+        "refused" -> R.string.free_lane_health_refused
+        else -> R.string.free_lane_health_unreachable
+    },
+)
