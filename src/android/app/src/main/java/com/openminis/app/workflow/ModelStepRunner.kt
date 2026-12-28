@@ -2,6 +2,7 @@ package com.openminis.app.workflow
 
 import android.content.Context
 import com.openminis.app.MinisApp
+import com.openminis.app.artifacts.ArtifactPathPolicy
 import com.openminis.app.data.MemoryGlobalPrefs
 import com.openminis.app.data.db.AppDatabase
 import com.openminis.app.debug.HeadlessChatRunner
@@ -79,8 +80,48 @@ object ModelStepRunner {
             return Outcome(false, "模型没有返回有效回复：$why")
         }
         runtime.finishModelStep(runId, start.attemptId, ok = true, output = text, error = null)
+        // [Doro fusion / Ultra workflow auto acceptance] A model step that
+        // declares checks gets them evaluated right after the reply, over that
+        // step's session workspace; the run then advances or fails on the
+        // result. A failure here is recorded, never retried.
+        if (start.checks.isNotEmpty()) {
+            val report = try {
+                AcceptanceEngine.run(
+                    start.checks,
+                    workspaceOf(context, sessionId),
+                    workspaceReader(workspaceOf(context, sessionId)),
+                    WorkflowCommand.approvedRunner(java.io.File(context.cacheDir, "workflow-cmd").apply { mkdirs() }),
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AcceptanceEngine.Report(
+                    listOf(
+                        AcceptanceEngine.Outcome(
+                            "harness", AcceptanceEngine.Verdict.ERROR,
+                            "checks could not run: ${e.message ?: e.javaClass.simpleName}",
+                        ),
+                    ),
+                )
+            }
+            runtime.recordModelChecks(runId, start.attemptId, report.outcomes)
+            return if (report.passed) Outcome(true, text.take(400))
+            else Outcome(false, "自动验收未通过：${report.verdict.name}")
+        }
         return Outcome(true, text.take(400))
     }
+
+    /** The chat session workspace a workflow model step ran in. */
+    private fun workspaceOf(context: Context, sessionId: String): java.io.File =
+        java.io.File(java.io.File(context.filesDir, "minis-sessions"), "$sessionId/workspace")
+
+    /** Reads a relative path inside [root] only — nothing outside it. */
+    private fun workspaceReader(root: java.io.File): AcceptanceEngine.Reader =
+        AcceptanceEngine.Reader { rel ->
+            runCatching {
+                ArtifactPathPolicy.resolveWithin(root, rel)?.takeIf { it.isFile }?.readBytes()
+            }.getOrNull()
+        }
 
     private suspend fun newSession(app: MinisApp, stepTitle: String): String? {
         val defaultGroupId = app.providerRepository.defaultPrimaryGroupId

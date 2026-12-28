@@ -175,7 +175,7 @@ fun WorkflowTemplatesScreen(onBack: () -> Unit) {
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(if (supported) "仅创建 READY 记录；开始、执行、人工验收分别点击。人工步骤你自己做；模型步骤会在你点「用模型执行此步骤」时调用模型一次。"
-                        else "模板含自动验收、子代理指定或格式不受支持，已拒绝启动；不会静默改写旧模板。")
+                        else "模板含子代理指定或格式不受支持，已拒绝启动；不会静默改写旧模板。")
                     d?.params?.forEach { param ->
                         OutlinedTextField(value = parameters[param] ?: "", onValueChange = { parameters = parameters + (param to it) },
                             label = { Text(param) }, enabled = !busy, modifier = Modifier.fillMaxWidth())

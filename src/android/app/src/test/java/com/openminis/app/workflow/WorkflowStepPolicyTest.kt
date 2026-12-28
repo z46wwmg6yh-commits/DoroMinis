@@ -30,6 +30,14 @@ class WorkflowStepPolicyTest {
     }
 
     @Test
+    fun modelStepsMayDeclareChecksButManualStepsStillMayNot() {
+        val check = AcceptanceEngine.Check("c1", AcceptanceEngine.Kind.FILE_EXISTS, "", "out.txt")
+        assertTrue(WorkflowStepPolicy.supported(WorkflowModel.Definition(listOf(model().copy(checks = listOf(check))))))
+        // validate() rejects a manual step that declares checks (nothing to check).
+        assertFalse(WorkflowStepPolicy.supported(WorkflowModel.Definition(listOf(manual().copy(checks = listOf(check))))))
+    }
+
+    @Test
     fun modelStepStartsOnlyFromReadyWithNoAttempt() {
         assertTrue(WorkflowStepPolicy.canRunModel("READY", null))
         assertFalse(WorkflowStepPolicy.canRunModel("READY", "SUCCEEDED"))

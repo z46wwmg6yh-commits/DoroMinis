@@ -60,7 +60,7 @@ fun WorkflowRunScreen(runId: String, onBack: () -> Unit) {
         } catch (_: Exception) { error = "运行记录或模板版本不可用；没有执行任何模型或工具。" }
     }
     SettingsScaffold(title = "人工工作流运行", onBack = onBack) {
-        SettingsSection(footer = "人工步骤自行完成并确认；模型步骤会把渲染后的提示词发给当前默认模型一次，回复记入步骤。两种步骤都由你人工验收。自动检查/命令验收尚未接入；返回页面不会取消记录，也不会自动推进。") {
+        SettingsSection(footer = "人工步骤自行完成并确认；模型步骤会把渲染后的提示词发给当前默认模型一次，回复记入步骤；若该步骤声明了检查，回复后自动运行并记结果（通过则前进，未通过则本次运行失败）。没有检查的步骤由你人工验收；返回页面不会取消记录，也不会自动推进。") {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 val s = snapshot

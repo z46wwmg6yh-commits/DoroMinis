@@ -110,7 +110,13 @@ class ManualWorkflowRuntime(private val db: AppDatabase) {
     // ── [Doro fusion / Ultra workflow model steps] ─────────────────────────
 
     /** What a caller needs to run one model step: its attempt row and prompt. */
-    data class ModelStepStart(val attemptId: String, val stepTitle: String, val prompt: String)
+    data class ModelStepStart(
+        val attemptId: String,
+        val stepTitle: String,
+        val prompt: String,
+        /** Acceptance checks the step declared (empty = none). */
+        val checks: List<AcceptanceEngine.Check> = emptyList(),
+    )
 
     /**
      * Starts a MODEL attempt for the current step: the run must be READY, the
@@ -134,7 +140,7 @@ class ManualWorkflowRuntime(private val db: AppDatabase) {
             ),
         )
         dao.updateRun(id, "RUNNING", "NOT_RUN", r.startedAt ?: now, null, null)
-        ModelStepStart(attemptId, step.title, renderedQuery(s, step))
+        ModelStepStart(attemptId, step.title, renderedQuery(s, step), step.checks)
     }
 
     /**
@@ -160,6 +166,51 @@ class ManualWorkflowRuntime(private val db: AppDatabase) {
                 dao.finishAttempt(attemptId, "FAILED", now, why, null, null)
                 dao.updateRun(id, "FAILED", "NOT_RUN", r.startedAt ?: now, now, "模型步骤失败：" + why)
             }
+        }
+
+    /**
+     * [Doro fusion / Ultra workflow auto acceptance] Records the outcome of
+     * the checks a model step declared, after the model has replied, and moves
+     * the run: all required checks pass → same as a manual PASS (next step
+     * READY, or SUCCEEDED after the last step); any FAIL / ERROR → run FAILED.
+     */
+    suspend fun recordModelChecks(id: String, attemptId: String, outcomes: List<AcceptanceEngine.Outcome>) =
+        db.withTransaction {
+            val now = System.currentTimeMillis()
+            val r = requireNotNull(dao.getRun(id)) { "运行记录不可用" }
+            require(r.ownerSessionId == LOCAL_OWNER) { "不支持此运行来源" }
+            val attempt = dao.attempts(id).firstOrNull { it.id == attemptId }
+            require(attempt != null && attempt.executionKind == "MODEL" && attempt.state == "SUCCEEDED") {
+                "模型步骤未成功，不能验收"
+            }
+            require(r.state == "WAITING_USER" && r.acceptanceState == "NOT_RUN") { "当前状态不能自动验收" }
+            for (o in outcomes) {
+                dao.insertResult(
+                    AcceptanceResultEntity(
+                        UUID.randomUUID().toString(), id, attempt.stepId, attempt.attemptNo,
+                        o.checkId, 1, o.verdict.name, o.evidenceSha256, o.detail.take(2000), now,
+                    ),
+                )
+            }
+            val report = AcceptanceEngine.Report(outcomes)
+            val s = snapshot(id)
+            val finished = report.passed && s.currentIndex == s.definition.steps.lastIndex
+            dao.updateRun(
+                id,
+                when {
+                    !report.passed -> "FAILED"
+                    finished -> "SUCCEEDED"
+                    else -> "READY"
+                },
+                when {
+                    !report.passed -> "FAIL"
+                    finished -> "PASS"
+                    else -> "NOT_RUN"
+                },
+                r.startedAt,
+                if (!report.passed || finished) now else null,
+                if (!report.passed) "自动验收未通过" else null,
+            )
         }
 
     fun renderedQuery(snapshot: Snapshot, step: WorkflowModel.Step): String {

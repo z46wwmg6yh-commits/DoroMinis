@@ -12,8 +12,10 @@ package com.openminis.app.workflow
  * Deliberately NOT allowed yet (returns false, the runtime refuses):
  *  - sub agent routing (`agent` / `capabilities` set) — the model step uses the
  *    app's current default model group, like a normal chat;
- *  - automatic acceptance checks — the acceptance engine is not wired into a
- *    run, so a step must not declare checks it cannot evaluate.
+ * Model steps MAY declare acceptance checks: right after the model replies the
+ * runner evaluates them with [AcceptanceEngine] over that step's session
+ * workspace and records the outcomes (manual steps still may not — validate()
+ * rejects checks on them). Sub agent routing stays unsupported.
  */
 object WorkflowStepPolicy {
 
@@ -22,7 +24,7 @@ object WorkflowStepPolicy {
     /** Both kinds are runnable when they carry no unwired extras. */
     fun supported(definition: WorkflowModel.Definition): Boolean =
         definition.validate().isEmpty() && definition.steps.all { step ->
-            step.agent.isNullOrBlank() && step.capabilities.isNullOrBlank() && step.checks.isEmpty()
+            step.agent.isNullOrBlank() && step.capabilities.isNullOrBlank()
         }
 
     /**
