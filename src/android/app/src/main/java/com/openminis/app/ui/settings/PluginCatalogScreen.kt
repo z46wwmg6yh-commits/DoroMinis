@@ -6,6 +6,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
@@ -24,28 +25,38 @@ import androidx.compose.ui.unit.dp
 import com.openminis.app.R
 import com.openminis.app.plugins.PluginCatalog
 import com.openminis.app.plugins.PluginCatalogPolicy
+import com.openminis.app.plugins.PluginCustomPolicy
+import com.openminis.app.plugins.PluginCustomStore
 
 /**
- * [Doro fusion / Ultra plugin market] OFFLINE catalog, READ-ONLY.
- *
- * One page, one list: bundled reference presets with a local filter field. No
- * remote registry, no install button, no command execution. The footer states
- * that plainly — installing MCP servers stays whatever the existing MCP page
- * already offers.
+ * [Doro fusion / Ultra plugin market] OFFLINE catalog, READ-ONLY reference
+ * presets plus local user-authored entries (metadata only — nothing is
+ * installed or executed from here).
  */
 @Composable
 fun PluginCatalogScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val entries = remember { PluginCatalog.load(context) }
+    val bundled = remember { PluginCatalog.load(context) }
+    var custom by remember { mutableStateOf(PluginCustomStore.load(context)) }
     var query by remember { mutableStateOf("") }
     val clipboard = LocalClipboardManager.current
     // [Doro fusion] Category filter chips (from the catalog's own categories).
     var category by remember { mutableStateOf<String?>(null) }
-    val categories = remember(entries) { entries.map { it.category }.distinct() }
-    val shown = remember(query, entries, category) {
-        entries.filter { PluginCatalogPolicy.matchesQuery(it.name, it.summary, it.category, query) }
+    val allEntries = remember(bundled, custom) {
+        bundled + PluginCustomPolicy.toCatalogEntries(custom)
+    }
+    val categories = remember(allEntries) { allEntries.map { it.category }.distinct() }
+    val shown = remember(query, allEntries, category) {
+        allEntries.filter { PluginCatalogPolicy.matchesQuery(it.name, it.summary, it.category, query) }
             .filter { category == null || it.category == category }
     }
+
+    var showAdd by remember { mutableStateOf(false) }
+    var draftName by remember { mutableStateOf("") }
+    var draftCategory by remember { mutableStateOf("") }
+    var draftTransport by remember { mutableStateOf("") }
+    var draftSummary by remember { mutableStateOf("") }
+    var addError by remember { mutableStateOf(false) }
 
     SettingsScaffold(title = stringResource(R.string.plugin_catalog_title), onBack = onBack) {
         SettingsSection(
@@ -80,7 +91,7 @@ fun PluginCatalogScreen(onBack: () -> Unit) {
                         }
                     }
                 }
-                if (entries.isEmpty()) {
+                if (allEntries.isEmpty()) {
                     Text(stringResource(R.string.plugin_catalog_empty), modifier = Modifier.padding(top = 8.dp))
                 } else if (shown.isEmpty()) {
                     Text(stringResource(R.string.plugin_catalog_no_match), modifier = Modifier.padding(top = 8.dp))
@@ -105,5 +116,94 @@ fun PluginCatalogScreen(onBack: () -> Unit) {
                 }
             }
         }
+
+        // [Doro fusion / plugin dev kit slice] User-authored catalogue entries.
+        SettingsSection(
+            header = stringResource(R.string.plugin_custom_title),
+            footer = stringResource(R.string.plugin_custom_footer),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                if (custom.isEmpty()) {
+                    Text(stringResource(R.string.plugin_custom_empty))
+                }
+                custom.forEach { entry ->
+                    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                        Text(entry.name + " · " + entry.category + " · " + entry.transport)
+                        if (entry.summary.isNotEmpty()) Text(entry.summary)
+                        TextButton(onClick = {
+                            PluginCustomStore.remove(context, entry.id)
+                            custom = PluginCustomStore.load(context)
+                        }) { Text(stringResource(R.string.plugin_custom_delete)) }
+                    }
+                }
+                TextButton(onClick = {
+                    draftName = ""; draftCategory = ""; draftTransport = ""; draftSummary = ""; addError = false
+                    showAdd = true
+                }) { Text(stringResource(R.string.plugin_custom_add)) }
+            }
+        }
+    }
+
+    if (showAdd) {
+        AlertDialog(
+            onDismissRequest = { showAdd = false },
+            title = { Text(stringResource(R.string.plugin_custom_dialog_title)) },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = draftName,
+                        onValueChange = { draftName = it; addError = false },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.plugin_custom_name)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = draftCategory,
+                        onValueChange = { draftCategory = it },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.plugin_custom_category)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = draftTransport,
+                        onValueChange = { draftTransport = it },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.plugin_custom_transport)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = draftSummary,
+                        onValueChange = { draftSummary = it },
+                        label = { Text(stringResource(R.string.plugin_custom_summary)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (addError) {
+                        Text(
+                            stringResource(R.string.plugin_custom_error),
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val ok = PluginCustomStore.add(
+                        context,
+                        PluginCustomPolicy.Draft(draftName, draftCategory, draftTransport, draftSummary),
+                    )
+                    if (ok) {
+                        custom = PluginCustomStore.load(context)
+                        showAdd = false
+                    } else {
+                        addError = true
+                    }
+                }) { Text(stringResource(R.string.plugin_custom_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAdd = false }) {
+                    Text(stringResource(R.string.plugin_custom_cancel))
+                }
+            },
+        )
     }
 }

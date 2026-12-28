@@ -13,4 +13,18 @@
     <string name="plugin_catalog_footer">这是随应用一起打包的只读参考清单。这里不下载远程目录、不安装插件、不执行命令、也不注册任何 MCP 服务器；标着「会联网」的预设如果日后你手动配置，会把数据发到设备之外。真正配置 MCP 服务器仍然走现有的 MCP 设置页。</string>
     <string name="plugin_catalog_all">全部</string>
     <string name="plugin_catalog_copy">复制摘要</string>
+
+    <string name="plugin_custom_title">我的插件条目（本地）</string>
+    <string name="plugin_custom_footer">自己记的插件/连接器参考条目，只存在这台手机上，供搜索和复制。不会下载、安装或执行任何东西。</string>
+    <string name="plugin_custom_empty">还没有自定义条目。</string>
+    <string name="plugin_custom_add">添加插件条目</string>
+    <string name="plugin_custom_delete">删除</string>
+    <string name="plugin_custom_dialog_title">添加插件条目</string>
+    <string name="plugin_custom_name">名称（必填，≤60 字）</string>
+    <string name="plugin_custom_category">分类（默认「自定义」）</string>
+    <string name="plugin_custom_transport">传输（默认 MCP）</string>
+    <string name="plugin_custom_summary">说明（可选，≤300 字）</string>
+    <string name="plugin_custom_error">名称不能为空，或超过长度限制，或已到 50 条上限。</string>
+    <string name="plugin_custom_save">保存</string>
+    <string name="plugin_custom_cancel">取消</string>
 </resources>

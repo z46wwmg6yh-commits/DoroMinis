@@ -13,4 +13,18 @@
     <string name="plugin_catalog_footer">Read-only reference list shipped inside the app. Nothing here downloads a registry, installs a plugin, runs a command or registers an MCP server; a preset marked “uses network” would send data off the device if you ever set it up by hand. Configuring real MCP servers stays on the existing MCP settings page.</string>
     <string name="plugin_catalog_all">All</string>
     <string name="plugin_catalog_copy">Copy summary</string>
+
+    <string name="plugin_custom_title">My plugin entries (local)</string>
+    <string name="plugin_custom_footer">Your own reference notes for plugins/connectors. Stored on this phone only, for search and copy. Nothing is downloaded, installed or executed.</string>
+    <string name="plugin_custom_empty">No custom entries yet.</string>
+    <string name="plugin_custom_add">Add plugin entry</string>
+    <string name="plugin_custom_delete">Delete</string>
+    <string name="plugin_custom_dialog_title">Add plugin entry</string>
+    <string name="plugin_custom_name">Name (required, ≤60 chars)</string>
+    <string name="plugin_custom_category">Category (default Custom)</string>
+    <string name="plugin_custom_transport">Transport (default MCP)</string>
+    <string name="plugin_custom_summary">Summary (optional, ≤300 chars)</string>
+    <string name="plugin_custom_error">Name is empty, too long, or you reached the 50-entry limit.</string>
+    <string name="plugin_custom_save">Save</string>
+    <string name="plugin_custom_cancel">Cancel</string>
 </resources>

@@ -26,7 +26,10 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
-          fetch-depth: 1
+          fetch-depth: 2
+
+      - name: Import precheck (catches missing Kotlin imports before the slow build)
+        run: python3 .github/scripts/check_imports.py
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -133,6 +136,7 @@ jobs:
             --tests 'com.openminis.app.agent.lifecycle.*' \
             --tests 'com.openminis.app.git.*' \
             --tests 'com.openminis.app.routine.*' \
+            --tests 'com.openminis.app.plugins.PluginCustomPolicyTest' \
             --tests 'com.openminis.app.mcp.McpStdioProbePolicyTest' \
             --tests 'io.github.nanomuse.wechat.*' > /tmp/unit-subset.log 2>&1
           echo "subset gradle rc=$?"
