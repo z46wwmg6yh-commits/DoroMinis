@@ -181,6 +181,20 @@ fun GitPanelScreen(onBack: () -> Unit) {
                             modifier = Modifier.padding(start = 8.dp),
                             onClick = { syncPush = false; syncConfirm = true },
                         ) { Text(stringResource(R.string.git_panel_pull)) }
+                        TextButton(
+                            enabled = !busy,
+                            onClick = {
+                                if (selected != null) {
+                                    busy = true
+                                    syncNote = null
+                                    scope.launch {
+                                        val res = GitPanelService.remotes(context.applicationContext, selected!!)
+                                        syncNote = res.text
+                                        busy = false
+                                    }
+                                }
+                            },
+                        ) { Text(stringResource(R.string.git_panel_show_remotes)) }
                     }
                     Text(
                         stringResource(R.string.git_panel_sync_hint),

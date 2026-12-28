@@ -32,4 +32,5 @@
     <string name="git_panel_push_confirm_body">把 %1$s 的当前分支推送到远端 %2$s？</string>
     <string name="git_panel_pull_confirm_body">从远端 %2$s 拉取 %1$s（仅快进）？</string>
     <string name="git_panel_sync_go">执行</string>
+    <string name="git_panel_show_remotes">查看远端</string>
 </resources>

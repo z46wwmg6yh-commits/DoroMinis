@@ -29,4 +29,5 @@
     <string name="mcp_catalog_probe">Fetch tools/list</string>
     <string name="mcp_catalog_probing">Probing…</string>
     <string name="mcp_catalog_probe_pr">Probe prompts/resources</string>
+    <string name="mcp_catalog_probe_stdio">Probe (stdio)</string>
 </resources>

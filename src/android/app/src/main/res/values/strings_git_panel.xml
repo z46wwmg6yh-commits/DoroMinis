@@ -32,4 +32,5 @@
     <string name="git_panel_push_confirm_body">Push the current branch of %1$s to remote %2$s?</string>
     <string name="git_panel_pull_confirm_body">Pull from remote %2$s into %1$s (fast-forward only)?</string>
     <string name="git_panel_sync_go">Run</string>
+    <string name="git_panel_show_remotes">List remotes</string>
 </resources>
