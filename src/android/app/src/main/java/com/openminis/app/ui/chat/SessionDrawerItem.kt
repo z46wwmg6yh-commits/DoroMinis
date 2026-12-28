@@ -45,4 +45,9 @@ internal fun projectOnlySessions(sessions: List<SessionDrawerItem>): List<Sessio
     sessions.filter { !it.projectId.isNullOrBlank() }
 
 internal fun drawerSortByName(sessions: List<SessionDrawerItem>): List<SessionDrawerItem> =
-    sessions.sortedWith(compareBy(java.text.Collator.getInstance()) { it.title.orEmpty() })
+    sessions.sortedWith(
+        // Blank / untitled sessions go last instead of first (a raw Collator
+        // sorts the empty string before everything else).
+        compareBy<SessionDrawerItem> { it.title.isNullOrBlank() }
+            .thenBy(java.text.Collator.getInstance()) { it.title.orEmpty() },
+    )
