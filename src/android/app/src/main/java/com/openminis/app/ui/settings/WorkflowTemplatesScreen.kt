@@ -83,7 +83,7 @@ fun WorkflowTemplatesScreen(onBack: () -> Unit) {
     }
 
     SettingsScaffold(title = stringResource(R.string.workflows_title), onBack = onBack) {
-        SettingsSection(footer = "默认不执行。纯人工模板可创建运行记录并逐步确认、单独验收；模型与自动检查尚未接入。删除模板会清除已结束运行的历史。") {
+        SettingsSection(footer = "默认不执行。模板可含人工步骤或模型步骤：人工步骤你自己做、点确认；模型步骤由你点「用模型执行此步骤」时调用一次当前默认模型；两种都由你人工验收。自动检查尚未接入。删除模板会清除已结束运行的历史。") {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                 Button(onClick = { creating = true; name = ""; description = ""; query = ""; extraQueries = emptyList(); error = null }) {
                     Text(stringResource(R.string.workflows_new))
