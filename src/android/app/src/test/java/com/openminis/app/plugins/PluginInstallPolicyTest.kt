@@ -101,7 +101,8 @@ class PluginInstallPolicyTest {
         val b = PluginInstallPolicy.parse(manifest(id = "acme.b", name = "B")).installed!!
         val list = PluginInstallPolicy.install(PluginInstallPolicy.install(emptyList(), a)!!, b)!!
         assertEquals(listOf("acme.b"), PluginInstallPolicy.uninstall(list, "acme.a").map { it.id })
-        assertEquals(listOf("acme.a", "acme.b"), PluginInstallPolicy.uninstall(list, "nope").map { it.id })
+        // Newest installed first (b was installed after a).
+        assertEquals(listOf("acme.b", "acme.a"), PluginInstallPolicy.uninstall(list, "nope").map { it.id })
     }
 
     @Test
