@@ -21,8 +21,8 @@
     <string name="doh_local_test_button">Test chosen endpoint</string>
     <string name="doh_local_test_ok">Probe finished in %1$d ms and got a DNS message.</string>
     <string name="doh_local_test_failed">Probe failed or timed out. The endpoint was recorded as untested.</string>
-    <string name="doh_app_section">DoH for this app (own requests only)</string>
-    <string name="doh_app_footer">Default off. When on, only DoroMinis\' own WebDAV / cloud-sync / self-check requests use the DoH endpoint picked above; system DNS and Wi-Fi settings are untouched. Falls back to system DNS on failure.</string>
+    <string name="doh_app_section">DoH for this app (all own requests)</string>
+    <string name="doh_app_footer">Default off. When on, every HTTP request DoroMinis itself makes (model APIs, search, MCP, WebDAV, self-check) resolves hostnames through the DoH endpoint picked above; system DNS and Wi-Fi settings are untouched. A failed DoH lookup falls back to the system resolver for that lookup.</string>
     <string name="doh_app_toggle">Enable in-app DoH resolution</string>
     <string name="doh_app_need_preset">Pick or enter a DoH endpoint above first</string>
     <string name="doh_app_on">In-app DoH on</string>

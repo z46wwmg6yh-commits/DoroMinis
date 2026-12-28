@@ -36,24 +36,32 @@ object NetworkHttp {
     /** The tag OkHttp requests carry when the caller has none. */
     const val DEFAULT_TAG = "default"
 
-    private data class Derived(val generation: Int, val client: OkHttpClient)
+    private data class Derived(val generation: Int, val dohOn: Boolean, val client: OkHttpClient)
 
     private val cache = WeakHashMap<OkHttpClient, MutableMap<String, Derived>>()
 
     fun client(tag: String?, base: OkHttpClient): OkHttpClient {
         val t = tag ?: DEFAULT_TAG
         val snap = NetworkRuntime.snapshot
-        val ep = snap.endpoint(t) ?: return base
-        val httpPort = ep.httpPort ?: return base
+        // [Doro fusion / DoH global] The in-app DoH toggle applies to EVERY
+        // OkHttp client here (LLM providers, search, MCP, WebDAV, probes) — not
+        // just WebDAV. Off / no endpoint -> null and the client is unchanged.
+        val doh = runCatching { DohAppDns.globalDns() }.getOrNull()
+        val ep = snap.endpoint(t)
+        val httpPort = ep?.httpPort
+        if (httpPort == null && doh == null) return base
         synchronized(cache) {
             val perBase = cache.getOrPut(base) { HashMap() }
-            perBase[t]?.let { if (it.generation == snap.generation) return it.client }
-            val derived = base.newBuilder()
-                .proxySelector(EntrySelector(httpPort, fallbackDirect = snap.route(t) == NetworkRoute.Direct))
-                .proxyAuthenticator(entryAuthenticator(t, ep.password))
-                .build()
-            perBase[t] = Derived(snap.generation, derived)
-            AppLogger.info(TAG, "[Net][Session] okhttp tag=$t -> local entry (gen ${snap.generation})")
+            perBase[t]?.let { if (it.generation == snap.generation && it.dohOn == (doh != null)) return it.client }
+            val b = base.newBuilder()
+            if (httpPort != null && ep != null) {
+                b.proxySelector(EntrySelector(httpPort, fallbackDirect = snap.route(t) == NetworkRoute.Direct))
+                    .proxyAuthenticator(entryAuthenticator(t, ep.password))
+            }
+            if (doh != null) b.dns(doh)
+            val derived = b.build()
+            perBase[t] = Derived(snap.generation, doh != null, derived)
+            AppLogger.info(TAG, "[Net][Session] okhttp tag=$t -> local entry=$httpPort doh=${doh != null} (gen ${snap.generation})")
             return derived
         }
     }

@@ -21,8 +21,8 @@
     <string name="doh_local_test_button">测试所选端点</string>
     <string name="doh_local_test_ok">探测完成，用时 %1$d 毫秒，收到 DNS 报文。</string>
     <string name="doh_local_test_failed">探测失败或超时，已记录为未通过。</string>
-    <string name="doh_app_section">应用内 DoH（仅本 App 请求）</string>
-    <string name="doh_app_footer">默认关闭。打开后只有 DoroMinis 自己的 WebDAV / 云同步 / 自检请求走上面选的 DoH 端点；系统 DNS 与 Wi-Fi 设置不动。失败自动回退系统解析。</string>
+    <string name="doh_app_section">应用内 DoH（本 App 全部请求）</string>
+    <string name="doh_app_footer">默认关闭。打开后 DoroMinis 自己的所有 HTTP 请求（模型 API、搜索、MCP、WebDAV、自检等）都先经上面选的 DoH 端点解析域名；系统 DNS 与 Wi-Fi 设置不动。DoH 失败时该次查询回退系统解析。</string>
     <string name="doh_app_toggle">启用应用内 DoH 解析</string>
     <string name="doh_app_need_preset">请先在上方选择或填写 DoH 端点</string>
     <string name="doh_app_on">应用内 DoH 已开启</string>

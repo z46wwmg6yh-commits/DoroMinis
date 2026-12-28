@@ -22,8 +22,26 @@ object DohAppDns {
     private const val PREFS = "doh_app_prefs"
     private const val KEY_ENABLED = "doh_app_enabled"
 
+    /**
+     * [Doro fusion / DoH global] Application context captured once in
+     * MinisApp.onCreate so the shared HTTP path (NetworkHttp.client) can apply
+     * DoH without threading a Context through every call site. Null until
+     * install(); nothing is enabled until then.
+     */
+    @Volatile private var appContext: Context? = null
+
+    fun install(context: Context) {
+        appContext = context.applicationContext
+    }
+
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** The DoH Dns when the toggle is on and an endpoint is selected, else null. */
+    fun globalDns(): Dns? {
+        val ctx = appContext ?: return null
+        return if (isEnabled(ctx) && !endpointUrl(ctx).isNullOrBlank()) dnsFor(ctx) else null
+    }
 
     fun isEnabled(context: Context): Boolean = prefs(context).getBoolean(KEY_ENABLED, false)
 
