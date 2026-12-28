@@ -17,8 +17,7 @@ class PluginInstallPolicyTest {
         name: String = "Acme Notes",
         version: String = "1.0.0",
         extra: String = "",
-    ) = """{"schema":1,"id":"$id","name":"$name","version":"$version","author":"Acme","description":"notes",''' +
-        """"transport":"mcp-stdio","entry":"acme-mcp","permissions":["network","files.read"]$extra}"""
+    ): String = """{"schema":1,"id":"$id","name":"$name","version":"$version","author":"Acme","description":"notes","transport":"mcp-stdio","entry":"acme-mcp","permissions":["network","files.read"]$extra}"""
 
     @Test
     fun validManifestParsesEveryField() {
