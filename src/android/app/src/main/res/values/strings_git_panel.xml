@@ -24,4 +24,12 @@
     <string name="git_panel_commit_confirm_title">Commit local changes?</string>
     <string name="git_panel_commit_confirm_body">Repo %1$s\nMessage: %2$s\nStages all changes and commits locally; nothing is pushed.</string>
     <string name="git_panel_commit_go">Commit</string>
+
+    <string name="git_panel_remote">Remote name (must already exist in the repo, e.g. origin)</string>
+    <string name="git_panel_push">Push</string>
+    <string name="git_panel_pull">Pull</string>
+    <string name="git_panel_sync_hint">Push sends the current branch to that remote; pull is --ff-only (no merge, no merge commit). No interactive credential prompt (GIT_TERMINAL_PROMPT=0): the remote must be public HTTPS, already have credentials configured in the repo, or be a local path.</string>
+    <string name="git_panel_push_confirm_body">Push the current branch of %1$s to remote %2$s?</string>
+    <string name="git_panel_pull_confirm_body">Pull from remote %2$s into %1$s (fast-forward only)?</string>
+    <string name="git_panel_sync_go">Run</string>
 </resources>

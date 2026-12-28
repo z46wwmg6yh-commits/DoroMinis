@@ -29,6 +29,36 @@ object GitPanelPolicy {
         BRANCH("branch"),
     }
 
+    /** [Doro fusion] Budget for one network git call (push / pull). */
+    const val SYNC_TIMEOUT_MS: Long = 60_000L
+
+    /**
+     * [Doro fusion] Remote names accepted by push / pull: a plain name like
+     * `origin`, never an option-looking string. URLs are deliberately not
+     * accepted here — the remote must already be configured in the repo.
+     */
+    fun isSafeRemoteName(name: String?): Boolean {
+        val n = name?.trim().orEmpty()
+        if (n.isEmpty() || n.length > 40) return false
+        if (n.startsWith("-")) return false
+        return n.all { it.isLetterOrDigit() || it == '_' || it == '-' || it == '.' }
+    }
+
+    /** `git -C <repo> push <remote> HEAD` / `git -C <repo> pull --ff-only <remote>`. */
+    fun syncCommandLine(repoPath: String, remote: String, push: Boolean): String? {
+        if (repoPath.isBlank() || repoPath.contains('\u0000')) return null
+        if (!isSafeRemoteName(remote)) return null
+        val dir = shellQuote(repoPath)
+        val r = shellQuote(remote.trim())
+        return if (push) "git -C $dir push $r HEAD" else "git -C $dir pull --ff-only $r"
+    }
+
+    /** `git -C <repo> remote -v` (read-only listing). */
+    fun remotesCommandLine(repoPath: String): String? {
+        if (repoPath.isBlank() || repoPath.contains('\u0000')) return null
+        return "git -C ${shellQuote(repoPath)} remote -v"
+    }
+
     /** True only for a plain relative path inside the workspace. */
     fun isSafeRelativePath(path: String): Boolean {
         if (path.isEmpty() || path.length > 512) return false

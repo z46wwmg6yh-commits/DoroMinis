@@ -50,6 +50,11 @@ fun GitPanelScreen(onBack: () -> Unit) {
     var commitMsg by remember { mutableStateOf("") }
     var commitConfirm by remember { mutableStateOf(false) }
     var commitNote by remember { mutableStateOf<String?>(null) }
+    // [Doro fusion] Push / pull against an already-configured remote.
+    var remote by remember { mutableStateOf("origin") }
+    var syncPush by remember { mutableStateOf(true) }
+    var syncConfirm by remember { mutableStateOf(false) }
+    var syncNote by remember { mutableStateOf<String?>(null) }
     val clipboard = LocalClipboardManager.current
 
     fun run(command: GitPanelPolicy.ReadOnlyCommand) {
@@ -157,6 +162,30 @@ fun GitPanelScreen(onBack: () -> Unit) {
                         onClick = { commitConfirm = true },
                     ) { Text(stringResource(R.string.git_panel_commit)) }
                     commitNote?.let { Text(it, modifier = Modifier.padding(top = 6.dp)) }
+                    OutlinedTextField(
+                        value = remote,
+                        onValueChange = { remote = it.take(40); syncNote = null },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.git_panel_remote)) },
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        enabled = !busy,
+                    )
+                    Row(Modifier.padding(top = 6.dp)) {
+                        Button(
+                            enabled = !busy && GitPanelPolicy.isSafeRemoteName(remote),
+                            onClick = { syncPush = true; syncConfirm = true },
+                        ) { Text(stringResource(R.string.git_panel_push)) }
+                        OutlinedButton(
+                            enabled = !busy && GitPanelPolicy.isSafeRemoteName(remote),
+                            modifier = Modifier.padding(start = 8.dp),
+                            onClick = { syncPush = false; syncConfirm = true },
+                        ) { Text(stringResource(R.string.git_panel_pull)) }
+                    }
+                    Text(
+                        stringResource(R.string.git_panel_sync_hint),
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                    syncNote?.let { Text(it, modifier = Modifier.padding(top = 6.dp)) }
                 }
                 output?.let { out ->
                     Text(out, modifier = Modifier.padding(top = 8.dp))
@@ -177,6 +206,44 @@ fun GitPanelScreen(onBack: () -> Unit) {
 
         // [Doro fusion / checkpoint] Restorable pre-write snapshots.
         CheckpointSection()
+    }
+
+    // Push / pull confirmation dialog.
+    if (syncConfirm) {
+        val repo = selected
+        AlertDialog(
+            onDismissRequest = { syncConfirm = false },
+            title = {
+                Text(stringResource(if (syncPush) R.string.git_panel_push else R.string.git_panel_pull))
+            },
+            text = {
+                Text(
+                    stringResource(
+                        if (syncPush) R.string.git_panel_push_confirm_body
+                        else R.string.git_panel_pull_confirm_body,
+                        repo.orEmpty(), remote.trim(),
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    syncConfirm = false
+                    if (repo != null) {
+                        busy = true
+                        syncNote = null
+                        val push = syncPush
+                        val r = remote.trim()
+                        scope.launch {
+                            val res = GitPanelService.sync(context.applicationContext, repo, r, push)
+                            syncNote = res.text
+                            busy = false
+                            run(GitPanelPolicy.ReadOnlyCommand.STATUS)
+                        }
+                    }
+                }) { Text(stringResource(R.string.git_panel_sync_go)) }
+            },
+            dismissButton = { TextButton(onClick = { syncConfirm = false }) { Text(stringResource(R.string.group_chat_cancel)) } },
+        )
     }
 
     // Commit confirmation dialog.

@@ -75,6 +75,45 @@ object GitPanelService {
         }
     }
 
+    /**
+     * [Doro fusion] Push the current branch (`HEAD`) to [remote], or pull with
+     * `--ff-only` from it. Explicit user action with a confirm dialog first.
+     * `GIT_TERMINAL_PROMPT=0` so a credential prompt fails fast instead of
+     * hanging the sandbox: the remote has to be reachable without interactive
+     * auth (public HTTPS, a configured credential helper, or a local path).
+     */
+    suspend fun sync(context: Context, repoPath: String, remote: String, push: Boolean): Result {
+        val line = GitPanelPolicy.syncCommandLine(repoPath, remote, push)
+            ?: return Result(false, "unsafe path or remote name", null)
+        return runWithEnv(context, line, GitPanelPolicy.SYNC_TIMEOUT_MS)
+    }
+
+    /** [Doro fusion] List configured remotes (`git remote -v`), read-only. */
+    suspend fun remotes(context: Context, repoPath: String): Result {
+        val line = GitPanelPolicy.remotesCommandLine(repoPath)
+            ?: return Result(false, "unsafe path", null)
+        return runWithEnv(context, line, GitPanelPolicy.TIMEOUT_MS)
+    }
+
+    private suspend fun runWithEnv(context: Context, line: String, timeout: Long): Result {
+        return try {
+            val result = com.openminis.app.sandbox.ShellExecutor.execute(
+                context = context,
+                command = line,
+                timeout = timeout,
+                environment = mapOf("GIT_TERMINAL_PROMPT" to "0"),
+            )
+            val body = GitPanelPolicy.truncate(result.output).trim()
+            Result(
+                ok = result.exitCode == 0,
+                text = body.ifEmpty { if (result.exitCode == 0) "(no output)" else "(no output, exit ${result.exitCode})" },
+                exitCode = result.exitCode,
+            )
+        } catch (t: Throwable) {
+            Result(false, "git not run: " + (t::class.simpleName ?: "error"), null)
+        }
+    }
+
     suspend fun run(
         context: Context,
         repoPath: String,

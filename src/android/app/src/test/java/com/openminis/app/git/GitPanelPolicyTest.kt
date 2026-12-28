@@ -92,4 +92,27 @@ class GitPanelPolicyTest {
         assertTrue(t.contains("truncated"))
         assertFalse(t.contains("\u0007"))
     }
+
+    // [Doro fusion] push / pull policy.
+    @Test
+    fun safeRemoteNameRejectsOptionsAndOddities() {
+        assertTrue(GitPanelPolicy.isSafeRemoteName("origin"))
+        assertTrue(GitPanelPolicy.isSafeRemoteName("up-stream.1"))
+        assertTrue(!GitPanelPolicy.isSafeRemoteName("-oops"))
+        assertTrue(!GitPanelPolicy.isSafeRemoteName(""))
+        assertTrue(!GitPanelPolicy.isSafeRemoteName("a b"))
+        assertTrue(!GitPanelPolicy.isSafeRemoteName("url://x"))
+        assertTrue(!GitPanelPolicy.isSafeRemoteName("x".repeat(41)))
+    }
+
+    @Test
+    fun syncCommandsAreQuotedAndValidateInputs() {
+        val push = GitPanelPolicy.syncCommandLine("/root/repo", "origin", push = true)!!
+        assertEquals("git -C '/root/repo' push 'origin' HEAD", push)
+        val pull = GitPanelPolicy.syncCommandLine("/root/repo", "origin", push = false)!!
+        assertEquals("git -C '/root/repo' pull --ff-only 'origin'", pull)
+        assertEquals(null, GitPanelPolicy.syncCommandLine("/root/repo", "-bad", true))
+        assertEquals(null, GitPanelPolicy.syncCommandLine("", "origin", true))
+        assertEquals("git -C '/root/repo' remote -v", GitPanelPolicy.remotesCommandLine("/root/repo"))
+    }
 }

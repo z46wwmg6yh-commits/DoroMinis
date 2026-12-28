@@ -24,4 +24,12 @@
     <string name="git_panel_commit_confirm_title">提交本地改动？</string>
     <string name="git_panel_commit_confirm_body">仓库 %1$s\n说明：%2$s\n会暂存全部改动并在本地提交，不会推送。</string>
     <string name="git_panel_commit_go">提交</string>
+
+    <string name="git_panel_remote">远端名（须已在仓库里配置，如 origin）</string>
+    <string name="git_panel_push">推送</string>
+    <string name="git_panel_pull">拉取</string>
+    <string name="git_panel_sync_hint">推送把当前分支推到该远端；拉取是 --ff-only（不合并、不产生合并提交）。不会弹交互式认证（GIT_TERMINAL_PROMPT=0）：远端须是公开 HTTPS、或仓库里已配好凭据、或本地路径。</string>
+    <string name="git_panel_push_confirm_body">把 %1$s 的当前分支推送到远端 %2$s？</string>
+    <string name="git_panel_pull_confirm_body">从远端 %2$s 拉取 %1$s（仅快进）？</string>
+    <string name="git_panel_sync_go">执行</string>
 </resources>
