@@ -62,6 +62,21 @@ object MultiAgentPrefs {
         prefs(context).edit().putBoolean(KEY_CONFIRM, enabled).apply()
     }
 
+    // [Doro fusion / Ultra model slots] Ordered model-group ids sub agents
+    // without a pinned group rotate through, one slot per running child job.
+    private const val KEY_SLOTS = "subagent_model_slots"
+
+    fun modelSlots(context: Context): List<String> {
+        val raw = runCatching { prefs(context).getString(KEY_SLOTS, null) }.getOrNull()
+        return runCatching { com.openminis.app.agent.ModelSlotPolicy.decode(raw) }.getOrDefault(emptyList())
+    }
+
+    fun setModelSlots(context: Context, slots: List<String>) {
+        prefs(context).edit()
+            .putString(KEY_SLOTS, com.openminis.app.agent.ModelSlotPolicy.encode(slots))
+            .apply()
+    }
+
     /** Child-job concurrency, shared with Runtime limits (same pref key). */
     fun maxChildJobs(context: Context): Int = RuntimeLimitsPrefs.maxChildJobs(context)
 

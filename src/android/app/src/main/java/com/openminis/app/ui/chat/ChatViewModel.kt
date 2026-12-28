@@ -14787,8 +14787,20 @@ class ChatViewModel(
         val parentRow = chatRepository.getSession(parentSid)
         // [T-sub-agents-v1] The definition's pinned group outranks the model's
         // `model_choice`; only an Auto agent consults it.
+        // [Doro fusion / Ultra model slots] A sub agent without its own pinned
+        // group takes the next model slot (round-robin over the running child
+        // jobs). No slots configured → null and the normal resolution below.
+        val slotGroupId = if (subAgent.modelGroupId == null) {
+            runCatching {
+                com.openminis.app.agent.ModelSlotPolicy.slotFor(
+                    com.openminis.app.data.MultiAgentPrefs.modelSlots(context),
+                    registry.runningChildJobCount(parentSid),
+                )
+            }.getOrNull()
+        } else null
+        val effectivePinnedGroupId = subAgent.modelGroupId ?: slotGroupId
         val resolution = com.openminis.app.agent.jobs.ModelTierResolver.resolveForSubAgent(
-            pinnedGroupId = subAgent.modelGroupId,
+            pinnedGroupId = effectivePinnedGroupId,
             choice = args.modelChoice,
             repo = providerRepository,
             parentBindingJson = parentRow?.modelBinding, parentModelId = parentRow?.modelId ?: currentModel?.id,
@@ -14832,7 +14844,7 @@ class ChatViewModel(
         // null throughout means "not set", which leaves the child at its own
         // default exactly as before this feature existed.
         run {
-            val pinnedGroupLevel = subAgent.modelGroupId
+            val pinnedGroupLevel = effectivePinnedGroupId
                 ?.let { providerRepository.group(it) }?.defaultThinkingLevel
             val level = subAgent.thinkingLevelOverride
                 ?: pinnedGroupLevel

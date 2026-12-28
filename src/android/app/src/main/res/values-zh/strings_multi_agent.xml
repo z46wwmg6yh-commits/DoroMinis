@@ -36,4 +36,10 @@
     <string name="group_chat_history_title">试跑记录</string>
     <string name="group_chat_history_footer">只存本机（最新在前，最多 80 行）；同一段内容也在新建的会话里。</string>
     <string name="group_chat_history_clear">清空记录</string>
+    <string name="multi_agent_slots_section">模型槽（子代理轮流用的模型组）</string>
+    <string name="multi_agent_slots_footer">没有自己固定模型组的子代理，会按顺序轮流使用这里的模型组：第 1 个子代理用槽 1，第 2 个用槽 2……用完再绕回。清空（不添加任何槽）就和不设置一样，仍按上面的「默认模型档」走。</string>
+    <string name="multi_agent_slots_empty">还没有模型槽。</string>
+    <string name="multi_agent_slots_item">槽 %1$d · %2$s</string>
+    <string name="multi_agent_slots_remove">移除</string>
+    <string name="multi_agent_slots_add_label">点一个模型组加入下一个槽位：</string>
 </resources>

@@ -28,6 +28,7 @@ import com.openminis.app.MinisApp
 import com.openminis.app.agent.GroupChatPolicy
 import com.openminis.app.data.GroupChatPrefs
 import com.openminis.app.agent.MultiAgentPolicy
+import com.openminis.app.agent.ModelSlotPolicy
 import com.openminis.app.agent.jobs.SubAgentModelChoice
 import com.openminis.app.data.MultiAgentPrefs
 import com.openminis.app.agent.GroupChatRunner
@@ -69,6 +70,11 @@ fun MultiAgentSettingsScreen(onBack: () -> Unit) {
     var confirm by remember { mutableStateOf(MultiAgentPrefs.spawnConfirm(context)) }
     var error by remember { mutableStateOf<String?>(null) }
     var saved by remember { mutableStateOf(false) }
+
+    // [Doro fusion / Ultra model slots] ordered model-group ids, one per
+    // running child job (round-robin). Empty = no slots (unchanged behaviour).
+    var slots by remember { mutableStateOf(MultiAgentPrefs.modelSlots(context)) }
+    val groupChoices = remember { agentRepo.config.value.modelGroups.toList() }
 
     // ---- [Doro fusion / Ultra AI group chat] local settings state ----
     // The member list is the REAL sub agent roster, read from the same
@@ -188,6 +194,48 @@ fun MultiAgentSettingsScreen(onBack: () -> Unit) {
                     stringResource(R.string.multi_agent_choice_hint),
                     modifier = Modifier.padding(top = 4.dp),
                 )
+            }
+        }
+
+        // [Doro fusion / Ultra model slots] A sub agent that does not pin its
+        // own model group takes the next slot (round-robin over running child
+        // jobs). Tapping a group appends it; a slot can be removed.
+        SettingsSection(
+            header = stringResource(R.string.multi_agent_slots_section),
+            footer = stringResource(R.string.multi_agent_slots_footer),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                if (slots.isEmpty()) {
+                    Text(stringResource(R.string.multi_agent_slots_empty))
+                }
+                slots.forEachIndexed { i, gid ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val name = groupChoices.firstOrNull { it.id == gid }?.name ?: gid
+                        Text(stringResource(R.string.multi_agent_slots_item, i + 1, name), modifier = Modifier.weight(1f))
+                        TextButton(onClick = {
+                            slots = ModelSlotPolicy.removeAt(slots, i)
+                            MultiAgentPrefs.setModelSlots(context, slots)
+                        }) { Text(stringResource(R.string.multi_agent_slots_remove)) }
+                    }
+                }
+                Text(
+                    stringResource(R.string.multi_agent_slots_add_label),
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                Column(Modifier.padding(top = 4.dp)) {
+                    groupChoices.forEach { g ->
+                        OutlinedButton(
+                            modifier = Modifier.padding(end = 6.dp, top = 4.dp),
+                            enabled = slots.size < ModelSlotPolicy.MAX_SLOTS,
+                            onClick = {
+                                if (slots.size < ModelSlotPolicy.MAX_SLOTS) {
+                                    slots = slots + g.id
+                                    MultiAgentPrefs.setModelSlots(context, slots)
+                                }
+                            },
+                        ) { Text(g.name) }
+                    }
+                }
             }
         }
 

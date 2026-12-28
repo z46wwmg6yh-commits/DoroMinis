@@ -36,4 +36,10 @@
     <string name="group_chat_history_title">Trial history</string>
     <string name="group_chat_history_footer">Kept locally (newest first, at most 80 lines); appears in the new chat session too.</string>
     <string name="group_chat_history_clear">Clear history</string>
+    <string name="multi_agent_slots_section">Model slots (groups sub agents rotate through)</string>
+    <string name="multi_agent_slots_footer">A sub agent without its own pinned model group takes these groups in order: the 1st child uses slot 1, the 2nd slot 2, then it wraps. With no slots set nothing changes — the default model tier above still applies.</string>
+    <string name="multi_agent_slots_empty">No model slots yet.</string>
+    <string name="multi_agent_slots_item">Slot %1$d · %2$s</string>
+    <string name="multi_agent_slots_remove">Remove</string>
+    <string name="multi_agent_slots_add_label">Tap a model group to add it as the next slot:</string>
 </resources>
