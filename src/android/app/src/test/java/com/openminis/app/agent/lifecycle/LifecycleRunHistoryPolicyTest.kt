@@ -39,13 +39,14 @@ class LifecycleRunHistoryPolicyTest {
     }
 
     @Test
-    fun recordOnlyAcceptsTheTwoSessionEvents() {
+    fun recordOnlyAcceptsTheKnownEvents() {
         assertEquals("start", LifecycleRunHistoryPolicy.record(LifecycleHookPolicy.Event.START, 5L, "x").eventWire)
         assertEquals("end", LifecycleRunHistoryPolicy.record(LifecycleHookPolicy.Event.END, 5L, "x").eventWire)
+        // [Doro fusion] RESPONSE joined the event set (per-reply hook).
+        assertEquals("response", LifecycleRunHistoryPolicy.record(LifecycleHookPolicy.Event.RESPONSE, 5L, "x").eventWire)
         assertTrue(LifecycleRunHistoryPolicy.validEvent("start"))
         assertTrue(LifecycleRunHistoryPolicy.validEvent("end"))
-        // A chat / response / turn hook is not part of this model.
-        assertFalse(LifecycleRunHistoryPolicy.validEvent("response"))
+        assertTrue(LifecycleRunHistoryPolicy.validEvent("response"))
         assertFalse(LifecycleRunHistoryPolicy.validEvent("chat"))
         assertFalse(LifecycleRunHistoryPolicy.validEvent(""))
         assertFalse(LifecycleRunHistoryPolicy.validEvent(null))
@@ -56,7 +57,7 @@ class LifecycleRunHistoryPolicyTest {
         assertNull(LifecycleRunHistoryPolicy.sanitize(null))
         assertNull(
             LifecycleRunHistoryPolicy.sanitize(
-                LifecycleRunHistoryPolicy.Run(eventWire = "response", atMs = 1L, outcome = "x"),
+                LifecycleRunHistoryPolicy.Run(eventWire = "bogus", atMs = 1L, outcome = "x"),
             ),
         )
         val safe = LifecycleRunHistoryPolicy.sanitize(
@@ -93,7 +94,7 @@ class LifecycleRunHistoryPolicyTest {
         )
         val next = LifecycleRunHistoryPolicy.append(
             existing,
-            LifecycleRunHistoryPolicy.Run(eventWire = "response", atMs = 9L, outcome = "nope"),
+            LifecycleRunHistoryPolicy.Run(eventWire = "bogus", atMs = 9L, outcome = "nope"),
         )
         assertEquals(existing, next)
     }
