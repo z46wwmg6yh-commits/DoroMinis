@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -23,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.openminis.app.R
+import com.openminis.app.backup.BackupExporter
 import com.openminis.app.backup.CloudSyncSnapshot
 import com.openminis.app.backup.WebdavClient
 import com.openminis.app.network.DohAppDns
@@ -30,6 +32,9 @@ import com.openminis.app.network.DohLocalPresets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * [Doro fusion] In-app DoH toggle (default off, confirm on enable) plus the
@@ -47,6 +52,8 @@ fun WebdavSyncSection() {
     var note by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var syncOn by remember { mutableStateOf(false) }
+    var backupConfirm by remember { mutableStateOf(false) }
+    var backupNote by remember { mutableStateOf<String?>(null) }
 
     SettingsSection(
         header = stringResource(R.string.doh_app_section),
@@ -144,7 +151,64 @@ fun WebdavSyncSection() {
                     }
                 }) { Text(stringResource(R.string.cloud_sync_download_apply)) }
             }
+            // [Doro fusion] Full .minisbak package upload (explicit confirm first).
+            Row(Modifier.padding(top = 8.dp)) {
+                OutlinedButton(enabled = !busy, onClick = { backupConfirm = true }) {
+                    Text(stringResource(R.string.webdav_backup_upload))
+                }
+            }
+            backupNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp)) }
             note?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp)) }
         }
+    }
+
+    if (backupConfirm) {
+        AlertDialog(
+            onDismissRequest = { backupConfirm = false },
+            title = { Text(stringResource(R.string.webdav_backup_confirm_title)) },
+            text = { Text(stringResource(R.string.webdav_backup_confirm_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    backupConfirm = false
+                    busy = true
+                    backupNote = context.getString(R.string.webdav_backup_working)
+                    scope.launch {
+                        backupNote = withContext(Dispatchers.IO) {
+                            try {
+                                val app = context.applicationContext
+                                val summary = BackupExporter(
+                                    app,
+                                    com.openminis.app.data.db.AppDatabase.getInstance(app),
+                                ).export(BackupExporter.Options())
+                                val file = summary.packageFile
+                                val size = file.length()
+                                if (size > 64L * 1024 * 1024) {
+                                    file.delete()
+                                    return@withContext context.getString(
+                                        R.string.webdav_backup_too_big, (size / 1024 / 1024).toInt(),
+                                    )
+                                }
+                                val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
+                                val name = "backup-$stamp.minisbak"
+                                val up = WebdavClient.upload(
+                                    context, "doro-minis/$name", file.readBytes(), "application/octet-stream",
+                                )
+                                file.delete()
+                                if (up.ok) context.getString(R.string.webdav_backup_done, name, (size / 1024).toInt())
+                                else context.getString(R.string.webdav_backup_fail, up.text)
+                            } catch (e: Exception) {
+                                context.getString(R.string.webdav_backup_fail, e.message ?: e.javaClass.simpleName)
+                            }
+                        }
+                        busy = false
+                    }
+                }) { Text(stringResource(R.string.webdav_backup_go)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { backupConfirm = false }) {
+                    Text(stringResource(R.string.group_chat_cancel))
+                }
+            },
+        )
     }
 }

@@ -41,4 +41,13 @@
     <string name="cloud_sync_download_fail">下载失败</string>
     <string name="cloud_sync_download_apply">下载并应用</string>
     <string name="cloud_sync_applied">已应用 %1$d 个设置键</string>
+
+    <string name="webdav_backup_upload">上传完整备份包到 WebDAV</string>
+    <string name="webdav_backup_confirm_title">上传完整备份包</string>
+    <string name="webdav_backup_confirm_body">本机会生成一份完整备份包（含 API key、OAuth token、环境变量值，未加密），上传到 WebDAV 的 doro-minis/backup-时间.minisbak，随后删除本机临时包。确定上传？</string>
+    <string name="webdav_backup_go">上传</string>
+    <string name="webdav_backup_working">正在生成并上传备份包…</string>
+    <string name="webdav_backup_done">已上传 %1$s（%2$d KB）</string>
+    <string name="webdav_backup_fail">备份/上传失败：%1$s</string>
+    <string name="webdav_backup_too_big">备份包太大（%1$d MB），请改用「备份与恢复」页面保存到本机</string>
 </resources>

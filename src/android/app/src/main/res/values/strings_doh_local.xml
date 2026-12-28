@@ -41,4 +41,13 @@
     <string name="cloud_sync_download_fail">Download failed</string>
     <string name="cloud_sync_download_apply">Download &amp; apply</string>
     <string name="cloud_sync_applied">Applied %1$d settings keys</string>
+
+    <string name="webdav_backup_upload">Upload full backup package to WebDAV</string>
+    <string name="webdav_backup_confirm_title">Upload full backup package</string>
+    <string name="webdav_backup_confirm_body">This builds a full backup package on the device (including API keys, OAuth tokens and env-var values, unencrypted) and uploads it to WebDAV as doro-minis/backup-time.minisbak, then deletes the local temporary package. Upload?</string>
+    <string name="webdav_backup_go">Upload</string>
+    <string name="webdav_backup_working">Building and uploading the backup package…</string>
+    <string name="webdav_backup_done">Uploaded %1$s (%2$d KB)</string>
+    <string name="webdav_backup_fail">Backup/upload failed: %1$s</string>
+    <string name="webdav_backup_too_big">The backup package is too large (%1$d MB); use the Backup and restore page to save it on this device instead</string>
 </resources>

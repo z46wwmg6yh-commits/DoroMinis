@@ -3178,6 +3178,9 @@ class ChatViewModel(
      */
     private val toolLoopDetector = ToolLoopDetector()
 
+    /** [Doro fusion / supervision intervention] Consecutive critical loop blocks in this run. */
+    private var loopBlockStreak = 0
+
     /**
      * Cached reference to the lazily-created [BrowserTabPool] so
      * [ensureSession] can re-point it at the real session id after a rename.
@@ -8106,7 +8109,7 @@ class ChatViewModel(
         agentHistory.clear()
         _error.value = null
         _cachedLatestMarker = null
-        toolLoopDetector.reset()
+        toolLoopDetector.reset(); loopBlockStreak = 0
         _canResume.value = false
         _attachments.value = emptyList()
         _promptQueue.value = emptyList()
@@ -8445,7 +8448,7 @@ class ChatViewModel(
 
                 // Rebuild agentHistory from the trimmed DB state.
                 agentHistory.clear()
-                toolLoopDetector.reset()
+                toolLoopDetector.reset(); loopBlockStreak = 0
                 for (entity in chatRepository.loadMessages(sid)) {
                     // [T-android-error-persist-current-turn] Carriers never reach the model.
                     if (ChatRepository.isEmptyAssistantCarrier(entity.role, entity.partsJson)) continue
@@ -8553,7 +8556,7 @@ class ChatViewModel(
 
             // Rebuild agentHistory from remaining DB messages
             agentHistory.clear()
-            toolLoopDetector.reset()
+            toolLoopDetector.reset(); loopBlockStreak = 0
             val remaining = chatRepository.loadMessages(sid)
             for (entity in remaining) {
                 // [T-android-error-persist-current-turn] Carriers never reach the model.
@@ -8643,7 +8646,7 @@ class ChatViewModel(
             // Rebuild agentHistory from what survived, so the next turn is
             // built on the truncated conversation rather than a stale list.
             agentHistory.clear()
-            toolLoopDetector.reset()
+            toolLoopDetector.reset(); loopBlockStreak = 0
             val remaining = chatRepository.loadMessages(sid)
             for (entity in remaining) {
                 // [T-android-error-persist-current-turn] Carriers never reach the model.
@@ -9036,7 +9039,7 @@ class ChatViewModel(
             chatRepository.deleteMessagesAfter(sid, cutoffSortOrder)
         }
         agentHistory.clear()
-        toolLoopDetector.reset()
+        toolLoopDetector.reset(); loopBlockStreak = 0
         val remaining = chatRepository.loadMessages(sid)
         for (entity in remaining) {
             // [T-android-error-persist-current-turn] Carriers never reach the model.
@@ -13784,6 +13787,26 @@ class ChatViewModel(
                                 content = blockedMsg,
                                 isError = true,
                             ))
+                            // [Doro fusion / supervision intervention] Conservative:
+                            // record the block in the local feed; after 3 consecutive
+                            // critical blocks in one run, stop the turn instead of
+                            // letting the model keep hitting the same wall.
+                            loopBlockStreak++
+                            runCatching {
+                                com.openminis.app.feed.FeedStore.record(
+                                    context, "intervention",
+                                    "循环检测拦截 $name（连续 $loopBlockStreak 次）",
+                                )
+                            }
+                            if (loopBlockStreak >= 3) {
+                                loopBlockStreak = 0
+                                runCatching {
+                                    com.openminis.app.feed.FeedStore.record(
+                                        context, "intervention", "连续 3 次被循环检测拦截，已自动结束本轮",
+                                    )
+                                }
+                                runCatching { cancelStream() }
+                            }
                             return@withPermit
                         }
 
