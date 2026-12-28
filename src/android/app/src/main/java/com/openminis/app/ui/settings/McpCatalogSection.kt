@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.openminis.app.mcp.McpHttpProbe
+import com.openminis.app.mcp.McpStdioProbe
 import com.openminis.app.R
 import com.openminis.app.data.repository.MCPRepository
 import com.openminis.app.mcp.catalog.McpCatalogPolicy
