@@ -71,16 +71,16 @@ fun MultiAgentSettingsScreen(onBack: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var saved by remember { mutableStateOf(false) }
 
-    // [Doro fusion / Ultra model slots] ordered model-group ids, one per
-    // running child job (round-robin). Empty = no slots (unchanged behaviour).
-    var slots by remember { mutableStateOf(MultiAgentPrefs.modelSlots(context)) }
-    val groupChoices = remember { agentRepo.config.value.modelGroups.toList() }
-
     // ---- [Doro fusion / Ultra AI group chat] local settings state ----
     // The member list is the REAL sub agent roster, read from the same
     // repository the Sub Agents page edits. Nothing here mutates it.
     val agentRepo = remember { (context.applicationContext as MinisApp).providerRepository }
     val roster = agentRepo.subAgents
+    // [Doro fusion / Ultra model slots] ordered model-group ids, one per
+    // running child job (round-robin). Empty = no slots (unchanged behaviour).
+    var slots by remember { mutableStateOf(MultiAgentPrefs.modelSlots(context)) }
+    val groupChoices = remember { agentRepo.config.value.modelGroups.toList() }
+
     val storedGroupChat = remember { GroupChatPrefs.load(context) }
     var gcEnabled by remember { mutableStateOf(storedGroupChat.enabled) }
     var gcMembers by remember { mutableStateOf(storedGroupChat.memberIds) }
