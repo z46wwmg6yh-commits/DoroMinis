@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro 融合 / Feed] 本地只读动态流：自进化笔记、文件检查点、技能录制等自动记一条。 -->
+<resources>
+    <string name="feed_section">本地动态（Feed）</string>
+    <string name="feed_footer">应用在本机做的动作会在这里留一条记录（记下经验、存检查点、保存录制技能…），最多保留 %1$d 条，只读展示，只存本机。</string>
+    <string name="feed_empty">还没有动态。</string>
+    <string name="feed_clear">清空动态</string>
+    <string name="feed_cleared">已清空动态。</string>
+</resources>

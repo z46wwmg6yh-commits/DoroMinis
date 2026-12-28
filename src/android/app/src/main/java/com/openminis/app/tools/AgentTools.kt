@@ -74,6 +74,7 @@ object AgentTools {
         add(FileEditTool.definition())
         add(MultiEditTool.definition())
         add(SelfEvolveTool.definition())
+        add(CodeGraphTool.definition())
         if (supportsImageInput || visionGroupConfigured) {
             add(ReadImageTool.definition())
         }

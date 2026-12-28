@@ -63,6 +63,7 @@ import com.openminis.app.tools.AgentTools
 import com.openminis.app.tools.FileEditTool
 import com.openminis.app.tools.MultiEditTool
 import com.openminis.app.tools.SelfEvolveTool
+import com.openminis.app.tools.CodeGraphTool
 import com.openminis.app.tools.FileReadTool
 import com.openminis.app.tools.FileWriteTool
 import com.openminis.app.tools.MemoryTools
@@ -14356,6 +14357,7 @@ class ChatViewModel(
                 if (it.success) maybeReloadSkillsForPath(argsJson)
             }
             SelfEvolveTool.NAME -> SelfEvolveTool.execute(argsJson, context)
+            CodeGraphTool.NAME -> CodeGraphTool.execute(argsJson, fsSessionId, context)
             // T178: pass sessionId + context so read_image routes through
             // resolveSessionHostPath like file_read/write/edit do — without
             // these, the tool consults the global last-writer-wins
@@ -16742,6 +16744,7 @@ Memory system (currently DISABLED):
 - file_edit: Edit existing files with exact string replacement (old_string → new_string). Preferred over file_write for modifications — always file_read first.
 - multi_edit: Apply several exact-string replacements to one file in a single call, atomically (edits array of {old_string, new_string, replace_all?}); if any edit does not match exactly, nothing is written. Same rules as file_edit.
 - self_evolve: Record one short, durable lesson (a correction, a preference, a working habit) into the self-evolution notes that are injected into future system prompts. Only lasting lessons, one sentence, max 240 chars.
+- code_graph: Lightweight read-only code-symbol index for a workspace path (regex based, a hint): returns `path:line kind name` lines. Use it to find where something is defined before file_read.
 ${browserPromptBullet}${userAskPromptLine}${toolListMemoryBullets}"""
         val base = identitySection + spliceToolBullets(prose, toolBullets) +
             // [T-system-prompt-prose] App-owned dynamic notes that the static

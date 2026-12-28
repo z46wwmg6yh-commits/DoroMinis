@@ -247,5 +247,8 @@ fun AgentTraceScreen(onBack: () -> Unit) {
                 }
             }
         }
+
+        // [Doro fusion / Feed] Local activity feed.
+        FeedSection()
     }
 }

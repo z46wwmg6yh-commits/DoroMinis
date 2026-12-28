@@ -106,6 +106,9 @@ object SkillRecorder {
             ),
         ) ?: return null
         SkillRecordingStore.upsert(context, skill)
+        runCatching {
+            com.openminis.app.feed.FeedStore.record(context, "skill", "${skill.name} (${skill.steps.size})")
+        }
         return skill
     }
 

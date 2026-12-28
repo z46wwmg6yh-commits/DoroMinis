@@ -68,6 +68,10 @@ object ToolSpeech {
             "self_evolve" -> {
                 if (zh) "正在记下经验" else "Recording a lesson"
             }
+            "code_graph" -> {
+                val d = detail ?: clip(args?.optString("path")) ?: ""
+                if (zh) "正在查代码图谱:$d" else "Searching code graph: $d"
+            }
             "browser_use" -> {
                 val d = detail ?: clip(args?.optString("action")) ?: ""
                 if (zh) "正在操作浏览器:$d" else "Using browser: $d"

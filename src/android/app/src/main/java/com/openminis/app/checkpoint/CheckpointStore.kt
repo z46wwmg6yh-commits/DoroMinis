@@ -60,6 +60,8 @@ object CheckpointStore {
             val (keep, drop) = CheckpointPolicy.prune(list)
             for (dropId in drop) runCatching { File(d, "$dropId.bak").delete() }
             writeIndex(context, keep)
+            // [Doro fusion / Feed] local activity record
+            com.openminis.app.feed.FeedStore.record(context, "checkpoint", displayPath)
             keep.firstOrNull { it.id == id }
         }.getOrNull()
     }

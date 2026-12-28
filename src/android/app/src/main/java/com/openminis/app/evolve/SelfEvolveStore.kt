@@ -27,6 +27,8 @@ object SelfEvolveStore {
     fun add(context: Context, text: String): Int? {
         val next = SelfEvolvePolicy.add(load(context), text) ?: return null
         save(context, next)
+        // [Doro fusion / Feed] local activity record
+        com.openminis.app.feed.FeedStore.record(context, "evolve", next.last().text)
         return next.size
     }
 

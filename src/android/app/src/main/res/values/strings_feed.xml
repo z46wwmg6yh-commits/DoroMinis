@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Feed] Read-only local activity feed: lessons, checkpoints, recorded skills... -->
+<resources>
+    <string name="feed_section">Local feed</string>
+    <string name="feed_footer">Things this app did on this device show up here (a lesson noted, a checkpoint saved, a recorded skill...). At most %1$d entries, read-only, stored on this device only.</string>
+    <string name="feed_empty">No activity yet.</string>
+    <string name="feed_clear">Clear feed</string>
+    <string name="feed_cleared">Feed cleared.</string>
+</resources>
