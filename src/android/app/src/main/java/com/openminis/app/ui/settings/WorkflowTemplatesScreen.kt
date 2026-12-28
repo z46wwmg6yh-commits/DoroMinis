@@ -63,6 +63,9 @@ fun WorkflowTemplatesScreen(onBack: () -> Unit) {
     var description by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
     var extraQueries by remember { mutableStateOf<List<String>>(emptyList()) }
+    // [Doro fusion / Ultra workflow model steps] When on, the steps are model
+    // steps (executed by the current default model); off = manual steps.
+    var modelSteps by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
     suspend fun reload() {
@@ -166,13 +169,13 @@ fun WorkflowTemplatesScreen(onBack: () -> Unit) {
 
     if (preparing != null) {
         val d = definition
-        val supported = d != null && com.openminis.app.workflow.ManualWorkflowPolicy.supported(d)
+        val supported = d != null && com.openminis.app.workflow.WorkflowStepPolicy.supported(d)
         AlertDialog(onDismissRequest = { if (!busy) preparing = null },
             title = { Text("创建人工运行记录") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text(if (supported) "仅创建 READY 记录；开始、执行确认、人工验收分别点击。不会自动运行模型、工具或命令。"
-                        else "模板含模型步骤、自动验收或格式不受支持，已拒绝启动。模型执行尚未接入；请新建纯人工模板，不会静默改写旧模板。")
+                    Text(if (supported) "仅创建 READY 记录；开始、执行、人工验收分别点击。人工步骤你自己做；模型步骤会在你点「用模型执行此步骤」时调用模型一次。"
+                        else "模板含自动验收、子代理指定或格式不受支持，已拒绝启动；不会静默改写旧模板。")
                     d?.params?.forEach { param ->
                         OutlinedTextField(value = parameters[param] ?: "", onValueChange = { parameters = parameters + (param to it) },
                             label = { Text(param) }, enabled = !busy, modifier = Modifier.fillMaxWidth())
@@ -217,7 +220,14 @@ fun WorkflowTemplatesScreen(onBack: () -> Unit) {
                         }, label = { Text("人工步骤 ${index + 2}") }, modifier = Modifier.fillMaxWidth())
                     }
                     TextButton(enabled = extraQueries.size < 19, onClick = { extraQueries = extraQueries + "" }) { Text("添加人工步骤") }
-                    Text("新模板为纯人工流程；每步执行确认后仍须单独填写验收依据。")
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text("由模型执行这些步骤（模型步骤）", modifier = Modifier.weight(1f))
+                        androidx.compose.material3.Switch(checked = modelSteps, onCheckedChange = { modelSteps = it })
+                    }
+                    Text(
+                        if (modelSteps) "模型步骤：执行时会把提示词发给当前默认模型一次（消耗模型调用），回复记入步骤；仍须人工验收。"
+                        else "人工步骤：你自己完成，点确认后仍须单独填写验收依据。",
+                    )
                     if (error != null) Text(error!!, modifier = Modifier.padding(top = 8.dp))
                 }
             },
@@ -227,9 +237,9 @@ fun WorkflowTemplatesScreen(onBack: () -> Unit) {
                         steps = (listOf(query) + extraQueries).mapIndexed { index, task ->
                             WorkflowModel.Step(
                                 id = "step-${index + 1}",
-                                title = "人工步骤 ${index + 1}",
+                                title = (if (modelSteps) "模型步骤 " else "人工步骤 ") + (index + 1),
                                 queryTemplate = task.trim(),
-                                manual = true,
+                                manual = !modelSteps,
                             )
                         },
                     )

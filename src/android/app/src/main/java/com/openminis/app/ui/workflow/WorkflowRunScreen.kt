@@ -15,6 +15,8 @@ import com.openminis.app.ui.settings.SettingsScaffold
 import com.openminis.app.ui.settings.SettingsSection
 import com.openminis.app.workflow.ManualWorkflowRuntime
 import com.openminis.app.workflow.ManualWorkflowPolicy
+import com.openminis.app.workflow.ModelStepRunner
+import com.openminis.app.workflow.WorkflowStepPolicy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -32,6 +34,10 @@ fun WorkflowRunScreen(runId: String, onBack: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var note by remember(runId) { mutableStateOf("") }
     var cancelPrompt by remember { mutableStateOf(false) }
+    // [Doro fusion / Ultra workflow model steps] Confirm before a model step
+    // sends the step prompt to the model (it costs a model call).
+    var modelPrompt by remember { mutableStateOf(false) }
+    var modelNote by remember { mutableStateOf<String?>(null) }
     suspend fun reload() { snapshot = withContext(Dispatchers.IO) { runtime.load(runId) } }
     fun action(action: ManualWorkflowRuntime.Action) {
         if (busy) return
@@ -54,7 +60,7 @@ fun WorkflowRunScreen(runId: String, onBack: () -> Unit) {
         } catch (_: Exception) { error = "运行记录或模板版本不可用；没有执行任何模型或工具。" }
     }
     SettingsScaffold(title = "人工工作流运行", onBack = onBack) {
-        SettingsSection(footer = "仅人工执行和人工验收。模型、文件检查与命令验收尚未接入；返回页面不会取消记录，也不会自动推进。") {
+        SettingsSection(footer = "人工步骤自行完成并确认；模型步骤会把渲染后的提示词发给当前默认模型一次，回复记入步骤。两种步骤都由你人工验收。自动检查/命令验收尚未接入；返回页面不会取消记录，也不会自动推进。") {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 val s = snapshot
@@ -88,10 +94,19 @@ fun WorkflowRunScreen(runId: String, onBack: () -> Unit) {
                                 clipboard.setText(AnnotatedString(runtime.renderedQuery(s, step)))
                             }) { Text("复制本步骤提示词") }
                             results.forEach { result -> Text(result.detail ?: "人工验收记录", style = MaterialTheme.typography.bodySmall) }
-                            if (index == s.currentIndex && ManualWorkflowPolicy.canBegin(s.run.state, attempt?.state)) {
+                            if (index == s.currentIndex && WorkflowStepPolicy.isModelStep(step)) {
+                                val running = attempt?.state == "RUNNING"
+                                if (running) {
+                                    Text("模型步骤执行中…请等待回复。")
+                                } else if (WorkflowStepPolicy.canRunModel(s.run.state, attempt?.state)) {
+                                    Button(enabled = !busy, onClick = { modelPrompt = true }) { Text("用模型执行此步骤") }
+                                    Text("会把上面的提示词发给当前默认模型一次（消耗一次模型调用），回复记入本步骤；仍需你人工验收。")
+                                }
+                            }
+                            if (index == s.currentIndex && step.manual && ManualWorkflowPolicy.canBegin(s.run.state, attempt?.state)) {
                                 Button(enabled = !busy, onClick = { action(ManualWorkflowRuntime.Action.BEGIN) }) { Text("手动开始此步骤") }
                             }
-                            if (index == s.currentIndex && ManualWorkflowPolicy.canConfirm(s.run.state, attempt?.state)) {
+                            if (index == s.currentIndex && step.manual && ManualWorkflowPolicy.canConfirm(s.run.state, attempt?.state)) {
                                 Text("请在应用外自行完成上述人工任务；此按钮只确认执行，不代表验收通过。")
                                 Button(enabled = !busy, onClick = { action(ManualWorkflowRuntime.Action.CONFIRM_EXECUTION) }) { Text("确认人工执行完成") }
                             }
@@ -112,6 +127,32 @@ fun WorkflowRunScreen(runId: String, onBack: () -> Unit) {
             }
         }
     }
+    if (modelPrompt) AlertDialog(
+        onDismissRequest = { if (!busy) modelPrompt = false },
+        title = { Text("用模型执行此步骤？") },
+        text = { Text("会把本步骤渲染后的提示词发给当前默认模型一次（消耗一次模型调用）。回复只记入本步骤，仍由你人工验收；失败则本次运行标记为失败。") },
+        confirmButton = {
+            TextButton(enabled = !busy, onClick = {
+                modelPrompt = false
+                if (busy) return@TextButton
+                busy = true
+                scope.launch {
+                    try {
+                        val out = withContext(Dispatchers.IO) { ModelStepRunner.run(context, runId) }
+                        modelNote = out.message
+                        error = if (out.ok) null else out.message
+                        reload()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        error = "模型步骤未完成；请重新打开运行记录核对状态。"
+                        try { reload() } catch (e: CancellationException) { throw e } catch (_: Exception) { }
+                    } finally { busy = false }
+                }
+            }) { Text("确认调用模型") }
+        },
+        dismissButton = { TextButton(onClick = { modelPrompt = false }) { Text("返回") } },
+    )
     if (cancelPrompt) AlertDialog(onDismissRequest = { cancelPrompt = false },
         title = { Text("取消此运行？") }, text = { Text("保留步骤与验收历史，不再推进；取消不算成功完成。") },
         confirmButton = { TextButton(onClick = { cancelPrompt = false; action(ManualWorkflowRuntime.Action.CANCEL) }) { Text("确认取消") } },

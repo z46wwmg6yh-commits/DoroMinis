@@ -92,7 +92,13 @@ def check(files, declared):
         if not f.endswith('.kt') or not os.path.exists(f):
             continue
         raw = open(f, encoding='utf-8', errors='replace').read()
-        imported = {imp.split('.')[-1] for imp in IMPORT_RE.findall(raw)}
+        imports = IMPORT_RE.findall(raw)
+        # A wildcard import (`pkg.*`) makes every name from that package
+        # visible; without resolving it per package, treat the file as
+        # "everything imported" to avoid false positives.
+        if any(imp.endswith('.') or imp.endswith('.*') for imp in imports):
+            continue
+        imported = {imp.split('.')[-1] for imp in imports}
         pkg_m = PKG_RE.search(raw)
         if not pkg_m:
             continue

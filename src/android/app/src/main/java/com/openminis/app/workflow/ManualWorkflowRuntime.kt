@@ -35,7 +35,7 @@ class ManualWorkflowRuntime(private val db: AppDatabase) {
         val version = requireNotNull(dao.getVersion(run.templateId, run.templateVersion)) { "模板版本不可用" }
         val definition = requireNotNull(WorkflowCodec.decode(version.definitionJson)) { "模板格式不可用" }
         require(WorkflowModel.definitionSha256(definition) == version.contentSha256) { "模板完整性检查失败" }
-        require(ManualWorkflowPolicy.supported(definition)) { "仅支持纯人工步骤；模型执行与自动验收尚未接入" }
+        require(WorkflowStepPolicy.supported(definition)) { "此模板含不支持的步骤配置；不会执行" }
         val params = JSONObject(run.paramsJson ?: "{}")
         require(WorkflowModel.missingParams(definition, definition.params.associateWith { params.optString(it) }).isEmpty()) {
             "运行参数不可用"
@@ -48,7 +48,7 @@ class ManualWorkflowRuntime(private val db: AppDatabase) {
         val version = requireNotNull(dao.getVersion(templateId, template.currentVersion)) { "模板版本不可用" }
         val definition = requireNotNull(WorkflowCodec.decode(version.definitionJson)) { "模板格式不可用" }
         require(WorkflowModel.definitionSha256(definition) == version.contentSha256) { "模板完整性检查失败" }
-        require(ManualWorkflowPolicy.supported(definition)) { "此模板含模型步骤或自动验收，当前未接入；不会执行" }
+        require(WorkflowStepPolicy.supported(definition)) { "此模板含不支持的步骤配置；不会执行" }
         require(WorkflowModel.missingParams(definition, params).isEmpty()) { "请填写全部模板参数" }
         val json = JSONObject()
         definition.params.forEach { json.put(it, params.getValue(it)) }
@@ -77,6 +77,7 @@ class ManualWorkflowRuntime(private val db: AppDatabase) {
         val attempt = s.currentAttempt
         when (action) {
             Action.BEGIN -> {
+                require(step.manual) { "这是模型步骤：请用「用模型执行此步骤」" }
                 require(ManualWorkflowPolicy.canBegin(r.state, attempt?.state)) { "不能启动此步骤" }
                 dao.insertAttempt(WorkflowStepAttemptEntity(UUID.randomUUID().toString(), id, step.id,
                     dao.nextAttemptNo(id, step.id), "MANUAL", null, null, null, "WAITING_USER",
@@ -84,6 +85,7 @@ class ManualWorkflowRuntime(private val db: AppDatabase) {
                 dao.updateRun(id, "WAITING_USER", "NOT_RUN", r.startedAt ?: now, null, null)
             }
             Action.CONFIRM_EXECUTION -> {
+                require(step.manual) { "模型步骤无需人工确认执行" }
                 require(ManualWorkflowPolicy.canConfirm(r.state, attempt?.state)) { "步骤不在待确认状态" }
                 dao.finishAttempt(requireNotNull(attempt).id, "SUCCEEDED", now, null, null, null)
                 // Execution confirmation never creates an acceptance PASS.
@@ -105,6 +107,61 @@ class ManualWorkflowRuntime(private val db: AppDatabase) {
         }
     }
 
+    // ── [Doro fusion / Ultra workflow model steps] ─────────────────────────
+
+    /** What a caller needs to run one model step: its attempt row and prompt. */
+    data class ModelStepStart(val attemptId: String, val stepTitle: String, val prompt: String)
+
+    /**
+     * Starts a MODEL attempt for the current step: the run must be READY, the
+     * step must be a model step, and it must have no attempt yet (one attempt
+     * per step; a failed one leaves the run FAILED, no silent retry).
+     * Caller runs the prompt, then calls [finishModelStep].
+     */
+    suspend fun startModelStep(id: String): ModelStepStart = db.withTransaction {
+        val now = System.currentTimeMillis()
+        val r = requireNotNull(dao.getRun(id)) { "运行记录不可用" }
+        require(r.ownerSessionId == LOCAL_OWNER) { "不支持此运行来源" }
+        val s = snapshot(id)
+        val step = requireNotNull(s.currentStep) { "没有待推进步骤" }
+        require(WorkflowStepPolicy.isModelStep(step)) { "这一步是人工步骤" }
+        require(WorkflowStepPolicy.canRunModel(r.state, s.currentAttempt?.state)) { "现在不能开始模型步骤" }
+        val attemptId = UUID.randomUUID().toString()
+        dao.insertAttempt(
+            WorkflowStepAttemptEntity(
+                attemptId, id, step.id, dao.nextAttemptNo(id, step.id), "MODEL", null, null, null,
+                "RUNNING", null, now, null, null,
+            ),
+        )
+        dao.updateRun(id, "RUNNING", "NOT_RUN", r.startedAt ?: now, null, null)
+        ModelStepStart(attemptId, step.title, renderedQuery(s, step))
+    }
+
+    /**
+     * Records the model step result. Success leaves the run WAITING_USER with
+     * the step SUCCEEDED — the human still accepts or rejects it with a note,
+     * exactly like a manual step. Failure marks the run FAILED with the reason.
+     */
+    suspend fun finishModelStep(id: String, attemptId: String, ok: Boolean, output: String?, error: String?) =
+        db.withTransaction {
+            val now = System.currentTimeMillis()
+            val r = requireNotNull(dao.getRun(id)) { "运行记录不可用" }
+            require(r.ownerSessionId == LOCAL_OWNER) { "不支持此运行来源" }
+            val attempt = dao.attempts(id).firstOrNull { it.id == attemptId }
+            require(attempt != null && attempt.executionKind == "MODEL" && attempt.state == "RUNNING") {
+                "模型步骤状态不符"
+            }
+            if (ok) {
+                val manifest = JSONObject().put("text", (output ?: "").take(MAX_MODEL_OUTPUT)).toString()
+                dao.finishAttempt(attemptId, "SUCCEEDED", now, null, null, manifest)
+                dao.updateRun(id, "WAITING_USER", "NOT_RUN", r.startedAt ?: now, null, null)
+            } else {
+                val why = (error ?: "model step failed").take(500)
+                dao.finishAttempt(attemptId, "FAILED", now, why, null, null)
+                dao.updateRun(id, "FAILED", "NOT_RUN", r.startedAt ?: now, now, "模型步骤失败：" + why)
+            }
+        }
+
     fun renderedQuery(snapshot: Snapshot, step: WorkflowModel.Step): String {
         val json = JSONObject(snapshot.run.paramsJson ?: "{}")
         val params = snapshot.definition.params.associateWith { json.optString(it) }
@@ -114,5 +171,8 @@ class ManualWorkflowRuntime(private val db: AppDatabase) {
     companion object {
         // Settings-owned local runs, not a fabricated chat session and never a model session.
         const val LOCAL_OWNER = "workflow-local-manual"
+
+        /** Chars of model output kept in the attempt manifest. */
+        const val MAX_MODEL_OUTPUT = 4000
     }
 }

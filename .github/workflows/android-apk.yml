@@ -144,6 +144,7 @@ jobs:
             --tests 'com.openminis.app.tools.CodemodeToolExecuteTest' \
             --tests 'com.openminis.app.plugins.PluginInstallPolicyTest' \
             --tests 'com.openminis.app.agent.ModelSlotPolicyTest' \
+            --tests 'com.openminis.app.workflow.WorkflowStepPolicyTest' \
             --tests 'com.openminis.app.mcp.McpStdioProbePolicyTest' \
             --tests 'io.github.nanomuse.wechat.*' > /tmp/unit-subset.log 2>&1
           echo "subset gradle rc=$?"
