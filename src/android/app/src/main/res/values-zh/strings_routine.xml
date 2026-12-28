@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro 融合 / Routines] 本地例行事务：名称 + 提示词模板，可复制/删除。 -->
+<resources>
+    <string name="routine_section">例行事务（Routines）</string>
+    <string name="routine_footer">把常做的任务写成「名称 + 提示词」存起来，需要时点「复制」贴到输入框里。只存本机，最多 %1$d 条；不会自动定时发送。</string>
+    <string name="routine_empty">还没有例行事务。</string>
+    <string name="routine_add">添加例行事务</string>
+    <string name="routine_copy">复制</string>
+    <string name="routine_delete">删除</string>
+    <string name="routine_copied">已复制提示词。</string>
+    <string name="routine_deleted">已删除。</string>
+    <string name="routine_saved">已保存。</string>
+    <string name="routine_name">名称</string>
+    <string name="routine_prompt">提示词</string>
+    <string name="routine_invalid">提示词不能为空。</string>
+    <string name="routine_save">保存</string>
+    <string name="routine_cancel">取消</string>
+</resources>

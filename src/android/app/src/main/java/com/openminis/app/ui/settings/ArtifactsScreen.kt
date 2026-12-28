@@ -437,5 +437,8 @@ fun ArtifactsScreen(onBack: () -> Unit) {
                 }
             }
         }
+
+        // [Doro fusion / rollback] Restore a file to its pre-write checkpoint.
+        CheckpointSection()
     }
 }

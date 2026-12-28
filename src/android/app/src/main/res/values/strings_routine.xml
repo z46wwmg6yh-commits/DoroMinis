@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [Doro fusion / Routines] Local routines: name + prompt template, copy/delete. -->
+<resources>
+    <string name="routine_section">Routines</string>
+    <string name="routine_footer">Keep a recurring task as name + prompt text and tap Copy to paste it into the composer. Stored on this device only, at most %1$d; nothing is scheduled or sent automatically.</string>
+    <string name="routine_empty">No routines yet.</string>
+    <string name="routine_add">Add routine</string>
+    <string name="routine_copy">Copy</string>
+    <string name="routine_delete">Delete</string>
+    <string name="routine_copied">Prompt copied.</string>
+    <string name="routine_deleted">Deleted.</string>
+    <string name="routine_saved">Saved.</string>
+    <string name="routine_name">Name</string>
+    <string name="routine_prompt">Prompt</string>
+    <string name="routine_invalid">The prompt cannot be empty.</string>
+    <string name="routine_save">Save</string>
+    <string name="routine_cancel">Cancel</string>
+</resources>
