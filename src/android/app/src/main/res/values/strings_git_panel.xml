@@ -15,7 +15,7 @@
     <string name="git_panel_diff">Diff</string>
     <string name="git_panel_log">Last 20 commits</string>
     <string name="git_panel_loading">Reading…</string>
-    <string name="git_panel_read_footer">Every action here is a read-only git command run with the sandbox git binary (15 second limit, output capped). Stage, commit, push, pull, branch switching and history rewriting are intentionally not available in this build. If the sandbox has no git, the error is shown as it is — nothing is faked. Command output stays on screen and is never sent to a model.</string>
+    <string name="git_panel_read_footer">Read buttons are read-only git commands run with the sandbox git binary (15 second limit, output capped). Commit (local) runs add -A + commit; Push / Pull run push HEAD / pull --ff-only against an already-configured remote (60 second limit, GIT_TERMINAL_PROMPT=0). Stage, branch switching and history rewriting are still not implemented. If the sandbox has no git the error is shown as-is — no fake success. Command output stays on this screen and is never sent to a model.</string>
     <string name="git_panel_copy_output">Copy output</string>
     <string name="git_panel_copy_path">Copy path</string>
     <string name="git_panel_copy_summary">Copy summary</string>
