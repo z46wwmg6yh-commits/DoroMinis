@@ -13,12 +13,12 @@
     <string name="lifecycle_hooks_save">保存</string>
     <string name="lifecycle_hooks_saved">已保存</string>
     <string name="lifecycle_hooks_invalid">每条命令只能是一行，且不超过 512 个字符</string>
-    <string name="lifecycle_hooks_footer">默认关闭：不打开开关、不写命令、不勾选授权，就什么都不会运行。只有上面两个会话事件会触发钩子，应用里其他动作不会。每次执行是一条沙箱 shell 脚本，上限 20 秒。</string>
+    <string name="lifecycle_hooks_footer">默认关闭：不打开开关、不写命令、不勾选授权，就什么都不会运行。上面三个事件（新建会话 / 删除会话 / 每轮回复结束）会触发钩子，应用里其他动作不会。每次执行是一条沙箱 shell 脚本，上限 20 秒。</string>
     <string name="lifecycle_hooks_section_run">试用</string>
     <string name="lifecycle_hooks_run_now">立即执行一次新建会话命令</string>
     <string name="lifecycle_hooks_running">执行中…</string>
     <string name="lifecycle_hooks_not_run">未执行：功能未开启、未授权，或新建会话命令为空。</string>
-    <string name="lifecycle_hooks_run_footer">这里只有上面两个会话事件，没有每轮回复钩子。每次执行是一条沙箱 shell 脚本，上限 20 秒。脚本能读沙箱工作区、也能借设备联网，所以只粘贴你自己写的或信任的命令。命令文本不会写日志；自动触发不保存输出。</string>
+    <string name="lifecycle_hooks_run_footer">这里的「立即运行」只试跑「新建会话」事件。每次执行是一条沙箱 shell 脚本，上限 20 秒。脚本能读沙箱工作区、也能借设备联网，所以只粘贴你自己写的或信任的命令。命令文本不会写日志；自动触发不保存输出。</string>
     <string name="lifecycle_hooks_copy_commands">复制两个命令</string>
     <string name="lifecycle_hooks_response_field">每轮回复结束后执行的命令</string>
     <string name="lifecycle_run_history_event_response">每轮回复</string>
