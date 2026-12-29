@@ -176,6 +176,23 @@ fun HubSettingsScreen(onBack: () -> Unit) {
             }
 
             Spacer(modifier = Modifier.height(14.dp))
+            // [Doro fusion / nanoMuse cloud account - first slice] The account
+            // key derived from the hub token (never the token itself). Signed
+            // out = local. Data scoping itself is not wired yet.
+            val accountKey = com.openminis.app.account.AccountScope.key(null, io.github.nanomuse.hub.Hub.token(context))
+            SettingsSection(
+                header = stringResource(R.string.hub_account_title),
+                footer = stringResource(R.string.hub_account_footer),
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = stringResource(R.string.hub_account_key, com.openminis.app.account.AccountScope.keyLabel(accountKey)),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
             // [Doro fusion / hub persistent tasks] records that survive restarts.
             var taskLog by remember { mutableStateOf(io.github.nanomuse.hub.HubTaskLog.load(context)) }
             SettingsSection(header = stringResource(R.string.hub_tasks_title)) {

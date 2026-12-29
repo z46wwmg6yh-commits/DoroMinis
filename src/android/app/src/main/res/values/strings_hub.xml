@@ -44,4 +44,7 @@
     <string name="hub_grants_list_title">Approved devices</string>
     <string name="hub_grants_list_empty">No approved devices yet.</string>
     <string name="hub_grants_revoke">Revoke</string>
+    <string name="hub_account_title">Account (local derivation)</string>
+    <string name="hub_account_footer">The account key is derived from the hub token (the token itself is never shown). Signed out shows as local. Display and ownership rules only — per-account data scoping/sync is not wired yet.</string>
+    <string name="hub_account_key">Current account key: %1$s</string>
 </resources>

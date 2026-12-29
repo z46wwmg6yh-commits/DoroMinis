@@ -44,4 +44,7 @@
     <string name="hub_grants_list_title">已批准设备</string>
     <string name="hub_grants_list_empty">还没有已批准的设备。</string>
     <string name="hub_grants_revoke">撤销</string>
+    <string name="hub_account_title">账号（本地推断）</string>
+    <string name="hub_account_footer">账号键由设备互联令牌派生（不显示令牌本身）。未连接账号时为「本机」。目前只做展示与归属规则；按账号隔离会话/同步数据还没有接入。</string>
+    <string name="hub_account_key">当前账号键：%1$s</string>
 </resources>
