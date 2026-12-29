@@ -36,10 +36,11 @@ object AccountScope {
     fun dirName(account: String): String {
         if (account == LOCAL) return "_local"
         val mapped = account.map {
-            if (it.isLetterOrDigit() || it == '_' || it == '-') it else '_'
+            if (it.isLetterOrDigit() || it == '.' || it == '_' || it == '-') it else '_'
         }.joinToString("")
         if (mapped.isEmpty() || mapped.all { it == '_' }) return "account"
-        if (mapped == "." || mapped == "..") return "account"
+        // Pure dots (".", "..", "....") would walk out of the accounts folder.
+        if (mapped.all { it == '.' }) return "account"
         return mapped.take(64)
     }
 
