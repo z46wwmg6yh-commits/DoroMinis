@@ -57,6 +57,8 @@ object SessionPermissionPolicy {
         "web_search",
         "translate_text",
         "user_ask",
+        // [Doro fusion / code graph] read-only symbol scan over the workspace.
+        "code_graph",
     )
 
     fun isReadOnlyTool(toolName: String): Boolean = toolName in READ_ONLY_SAFE
