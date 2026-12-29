@@ -189,6 +189,31 @@ fun HubSettingsScreen(onBack: () -> Unit) {
                         text = stringResource(R.string.hub_account_key, com.openminis.app.account.AccountScope.keyLabel(accountKey)),
                         style = MaterialTheme.typography.bodyMedium,
                     )
+                    // [Doro fusion / cloud account] Read-only inventory of the
+                    // paths that belong to the account (memory, feed, goals,
+                    // avatar, shared). Nothing is moved or deleted here.
+                    val present = remember(accountKey) {
+                        com.openminis.app.account.AccountPathsPolicy
+                            .inventory(context.applicationContext.filesDir)
+                            .filter { it.exists }
+                    }
+                    val total = present.fold(0L) { acc, e -> acc + e.bytes }
+                    Text(
+                        text = stringResource(
+                            R.string.hub_account_data,
+                            present.size,
+                            com.openminis.app.account.AccountPathsPolicy.sizeLabel(total),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                    present.forEach { e ->
+                        Text(
+                            text = "• " + e.rel + " · " +
+                                com.openminis.app.account.AccountPathsPolicy.sizeLabel(e.bytes),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                 }
             }
 
