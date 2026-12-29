@@ -49,4 +49,10 @@
     <string name="hub_account_key">当前账号键：%1$s</string>
     <string name="hub_account_data">账号数据（本地，%1$d 项，共 %2$s）</string>
     <string name="hub_account_put_aside">切换账号时会收纳（计划，尚未执行）%1$d 项：</string>
+    <string name="hub_account_dry_run">演练一次：收纳后立刻恢复</string>
+    <string name="hub_account_dry_run_title">演练收纳与恢复？</string>
+    <string name="hub_account_dry_run_body">会把这些账号数据移到 accounts/&lt;账号&gt;/ 下，然后立刻移回原处。只是为了验证搬移能跑通；中途若失败，数据仍在原处（不会删）。</string>
+    <string name="hub_account_dry_run_go">开始演练</string>
+    <string name="hub_account_dry_run_cancel">取消</string>
+    <string name="hub_account_dry_run_result">收纳 %1$d 项，恢复 %2$d 项，失败 %3$d 项。</string>
 </resources>

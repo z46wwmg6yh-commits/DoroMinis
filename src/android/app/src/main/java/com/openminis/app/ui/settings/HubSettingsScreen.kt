@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +19,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -28,6 +30,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Alignment
 import com.openminis.app.R
 import io.github.nanomuse.hub.Hub
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * [P4/hub] Minimal settings screen for the device hub. Off by default; the
@@ -233,6 +238,48 @@ fun HubSettingsScreen(onBack: () -> Unit) {
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                             }
+                        }
+                    }
+                    // [Doro fusion / cloud account] Dry run: put the data aside
+                    // and immediately bring it back, so the rename path is
+                    // exercised for real without leaving anything moved.
+                    if (accountKey != com.openminis.app.account.AccountScope.LOCAL) {
+                        var dryConfirm by remember { mutableStateOf(false) }
+                        var dryResult by remember { mutableStateOf<String?>(null) }
+                        val dryScope = rememberCoroutineScope()
+                        TextButton(onClick = { dryConfirm = true }) {
+                            Text(stringResource(R.string.hub_account_dry_run))
+                        }
+                        dryResult?.let { r ->
+                            Text(r, style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (dryConfirm) {
+                            AlertDialog(
+                                onDismissRequest = { dryConfirm = false },
+                                title = { Text(stringResource(R.string.hub_account_dry_run_title)) },
+                                text = { Text(stringResource(R.string.hub_account_dry_run_body)) },
+                                confirmButton = {
+                                    TextButton(onClick = {
+                                        dryConfirm = false
+                                        dryScope.launch {
+                                            dryResult = withContext(Dispatchers.IO) {
+                                                val dir = context.applicationContext.filesDir
+                                                val a = com.openminis.app.account.AccountFileMover.putAside(dir, accountKey)
+                                                val b = com.openminis.app.account.AccountFileMover.bringBack(dir, accountKey)
+                                                context.getString(
+                                                    R.string.hub_account_dry_run_result,
+                                                    a.moved.size, b.moved.size, a.failed.size + b.failed.size,
+                                                )
+                                            }
+                                        }
+                                    }) { Text(stringResource(R.string.hub_account_dry_run_go)) }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { dryConfirm = false }) {
+                                        Text(stringResource(R.string.hub_account_dry_run_cancel))
+                                    }
+                                },
+                            )
                         }
                     }
                 }

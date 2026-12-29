@@ -49,4 +49,10 @@
     <string name="hub_account_key">Current account key: %1$s</string>
     <string name="hub_account_data">Account data (local): %1$d items, %2$s total</string>
     <string name="hub_account_put_aside">On an account switch these would be put aside (plan only, not executed): %1$d</string>
+    <string name="hub_account_dry_run">Dry run: put aside, then restore</string>
+    <string name="hub_account_dry_run_title">Dry-run put-aside and restore?</string>
+    <string name="hub_account_dry_run_body">Moves these account files under accounts/&lt;account&gt;/ and immediately moves them back. It only proves the rename path works; a failed step leaves the data where it was (nothing is deleted).</string>
+    <string name="hub_account_dry_run_go">Run</string>
+    <string name="hub_account_dry_run_cancel">Cancel</string>
+    <string name="hub_account_dry_run_result">Put aside %1$d, restored %2$d, failed %3$d.</string>
 </resources>
