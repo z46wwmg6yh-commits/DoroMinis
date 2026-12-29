@@ -107,6 +107,13 @@ interface ChatDao {
     @Query("SELECT * FROM sessions WHERE id = :id")
     suspend fun getSession(id: String): ChatSessionEntity?
 
+    /** [Doro fusion / cloud account] Sessions not yet owned by any account key. */
+    @Query("SELECT id FROM sessions WHERE owner IS NULL")
+    suspend fun sessionIdsWithoutOwner(): List<String>
+
+    @Query("UPDATE sessions SET owner = :owner WHERE id = :id")
+    suspend fun setSessionOwner(id: String, owner: String)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSession(session: ChatSessionEntity)
 

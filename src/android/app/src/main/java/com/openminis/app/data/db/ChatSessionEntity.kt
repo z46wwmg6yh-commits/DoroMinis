@@ -72,6 +72,12 @@ data class ChatSessionEntity(
     /** [Fusion] Project membership; null = not in a project. Additive only. */
     @ColumnInfo(name = "project_id") val projectId: String? = null,
     /**
+     * [Doro fusion / cloud account] Owner account key of this session (see
+     * AccountScope). NULL = a row from before the column existed; it is claimed
+     * by the account signed in at first launch, or stays local.
+     */
+    @ColumnInfo(name = "owner") val owner: String? = null,
+    /**
      * [T-p1-delegate-task] Child-session ownership (design v4 §3.1). Non-null
      * ⇒ this is a hidden child of that session: it never appears in the home
      * list and is reached only through the parent's helper capsule / tool

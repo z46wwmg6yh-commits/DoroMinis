@@ -372,6 +372,17 @@ class MinisApp : Application(), ImageLoaderFactory {
         // On Dispatchers.IO, matching every other init in this method: it reads
         // the task store off disk and makes one binder call per task, and cold
         // start is not the place for either.
+        // [Doro fusion / cloud account] Give sessions with no owner yet the
+        // account key this phone has right now (LOCAL when signed out).
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            runCatching {
+                val owner = com.openminis.app.account.AccountOwner.current(this@MinisApp)
+                com.openminis.app.account.AccountOwner.claim(
+                    com.openminis.app.data.db.AppDatabase.getInstance(this@MinisApp), owner,
+                )
+            }.onFailure { Log.w("MinisApp", "account owner claim failed: ${it.message}") }
+        }
+
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
             runCatching {
                 com.openminis.app.scheduled.ScheduledTaskManager(this@MinisApp).rescheduleAll()

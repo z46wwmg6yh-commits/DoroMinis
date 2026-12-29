@@ -22,7 +22,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AcceptanceCheckEntity::class,
         AcceptanceResultEntity::class,
     ],
-    version = 16,
+    version = 17,
     // [T-android-downgrade-compat] Kept ON so MigrationTestHelper and CI can
     // validate every migration (and its downgrade counterpart) against the
     // committed schema json. Without it the upgrade/downgrade chain has no
@@ -405,6 +405,19 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** [Doro fusion / cloud account] Sessions get an owner key; NULL = legacy. */
+        val MIGRATION_16_17 = object : Migration(16, 17) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE sessions ADD COLUMN owner TEXT")
+            }
+        }
+
+        /** Downgrade keeps the owner column (older builds tolerate extra columns). */
+        val MIGRATION_17_16 = object : Migration(17, 16) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+            }
+        }
+
         val MIGRATION_16_15 = object : Migration(16, 15) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("DROP INDEX IF EXISTS index_acceptance_results_run_id")
@@ -444,6 +457,7 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11,
                         MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_12, MIGRATION_12_11,
                         MIGRATION_13_14, MIGRATION_14_13, MIGRATION_14_15, MIGRATION_15_14, MIGRATION_15_16, MIGRATION_16_15,
+                        MIGRATION_16_17, MIGRATION_17_16,
                     )
                     .build()
                     .also { INSTANCE = it }

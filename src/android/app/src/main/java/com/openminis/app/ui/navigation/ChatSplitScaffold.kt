@@ -1029,7 +1029,9 @@ fun ChatSplitScaffoldRoute(
                 }
                 chatRepository.observeSessions().collect { rows ->
                     value = com.openminis.app.ui.sessions.orderSessionHistory(
-                        com.openminis.app.ui.sessions.visibleTopLevelSessions(rows),
+                        com.openminis.app.ui.sessions.visibleTopLevelSessions(
+                            rows, com.openminis.app.account.AccountOwner.current(drawerAppContext),
+                        ),
                     ).map { row ->
                         com.openminis.app.ui.chat.SessionDrawerItem(row.id, row.title, row.lastMessage, row.projectId)
                     }

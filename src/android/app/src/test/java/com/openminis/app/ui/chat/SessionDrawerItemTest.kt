@@ -84,6 +84,17 @@ class SessionDrawerItemTest {
     }
 
     @Test
+    fun ownerFilterHidesOtherAccountsSessionsButKeepsLegacyRows() {
+        fun s(id: String, owner: String?) = ChatSessionEntity(
+            id = id, modelId = "", createdAt = 0L, updatedAt = 0L, owner = owner,
+        )
+        val rows = listOf(s("a", "acct-A"), s("b", "acct-B"), s("c", null))
+        assertEquals(listOf("a", "c"), visibleTopLevelSessions(rows, "acct-A").map { it.id })
+        assertEquals(listOf("b", "c"), visibleTopLevelSessions(rows, "acct-B").map { it.id })
+        assertEquals(3, visibleTopLevelSessions(rows, null).size)
+    }
+
+    @Test
     fun sortByNameIsCaseInsensitiveAndKeepsBlankTitles() {
         val list = listOf(
             SessionDrawerItem("1", "banana"),

@@ -95,6 +95,14 @@ object AccountScope {
         "minis-global/shared",
     )
 
+    /**
+     * Whether a session with [owner] is listed for [current]. Rows from before
+     * the owner column existed (null / blank) count as local, so nothing
+     * disappears before the claim step has run.
+     */
+    fun visible(owner: String?, current: String): Boolean =
+        owner.isNullOrEmpty() || owner == current
+
     /** A short label for the account key shown in the UI (never the raw token). */
     fun keyLabel(key: String): String = when {
         key == LOCAL -> "本机（未登录）"

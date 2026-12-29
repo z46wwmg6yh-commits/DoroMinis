@@ -70,6 +70,16 @@ class AccountScopeTest {
     }
 
     @Test
+    fun visibleShowsOwnAndLegacyRowsOnly() {
+        assertTrue(AccountScope.visible("acct-A", "acct-A"))
+        assertFalse(AccountScope.visible("acct-B", "acct-A"))
+        // Legacy rows (null / blank owner) count as local and stay visible.
+        assertTrue(AccountScope.visible(null, "acct-A"))
+        assertTrue(AccountScope.visible("", "acct-A"))
+        assertTrue(AccountScope.visible(null, AccountScope.LOCAL))
+    }
+
+    @Test
     fun keyLabelNeverShowsTheWholeKeyOrTheToken() {
         assertEquals("本机（未登录）", AccountScope.keyLabel(AccountScope.LOCAL))
         assertEquals("abcdefgh…", AccountScope.keyLabel("abcdefgh12345678"))
