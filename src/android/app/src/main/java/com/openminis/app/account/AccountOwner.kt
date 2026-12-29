@@ -15,9 +15,23 @@ import io.github.nanomuse.hub.Hub
  */
 object AccountOwner {
 
+    /**
+     * [Doro fusion / cloud account] Application context captured in
+     * MinisApp.onCreate so non-UI callers (session creation) can stamp the
+     * owner without threading a Context through.
+     */
+    @Volatile private var appContext: Context? = null
+
+    fun install(context: Context) {
+        appContext = context.applicationContext
+    }
+
     /** The account key for this phone right now (LOCAL when signed out). */
     fun current(context: Context): String =
         AccountScope.key(null, runCatching { Hub.token(context) }.getOrNull())
+
+    /** Same as [current] using the installed context; null when not installed. */
+    fun current(): String? = appContext?.let { current(it) }
 
     /** Gives every owner-less session the current account key. Returns how many. */
     suspend fun claim(db: AppDatabase, current: String): Int {

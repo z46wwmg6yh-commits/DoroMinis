@@ -39,6 +39,9 @@ class ChatRepository(internal val dao: ChatDao) {
             createdAt = now,
             updatedAt = now,
             memoryEnabled = if (memoryEnabled) 1 else 0,
+            // [Doro fusion / cloud account] Stamp the row with this phone's
+            // account key at creation; startup claim only covers older rows.
+            owner = com.openminis.app.account.AccountOwner.current(),
         )
         dao.insertSession(session)
         // [Doro fusion / lifecycle hooks] START hook — top-level sessions only,

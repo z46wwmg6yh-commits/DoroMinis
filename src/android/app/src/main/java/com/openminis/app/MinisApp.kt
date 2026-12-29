@@ -263,6 +263,8 @@ class MinisApp : Application(), ImageLoaderFactory {
         com.openminis.app.service.OAuthWaitKeepAlive.install(this)
         // [Doro fusion / DoH global] lets the shared HTTP path apply DoH.
         com.openminis.app.network.DohAppDns.install(this)
+        // [Doro fusion / cloud account] lets session creation stamp its owner.
+        com.openminis.app.account.AccountOwner.install(this)
         // [T-android-tls-trust-error] Localized text for a rejected certificate;
         // LLMError has no Context of its own.
         com.openminis.app.data.model.CertificateErrorText.resolver = { kind, host ->

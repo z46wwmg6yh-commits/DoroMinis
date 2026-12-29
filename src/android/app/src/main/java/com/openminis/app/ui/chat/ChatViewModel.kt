@@ -14431,14 +14431,21 @@ class ChatViewModel(
             // through THIS dispatcher (same gates as a model tool-call); the
             // script thread blocks on each one, so a nested codemode call is
             // refused inside the bridge.
-            CodemodeTool.NAME -> CodemodeTool.execute(
-                argsJson = argsJson,
-                context = context,
-                callableNames = agentTools.map { it.name }.toSet(),
-                invoke = { nestedName, nestedArgs ->
-                    executeTool(nestedName, nestedArgs, "$toolId-codemode-${nestedName}", mutableListOf(), assistantId, currentText)
-                },
-            )
+            CodemodeTool.NAME ->
+                // A switched-off tool must be refused here too, not only by the
+                // missing schema: a replay or stale schema can still emit it.
+                if (!com.openminis.app.tools.AgentToolSwitch.CODEMODE.isEnabled(context)) {
+                    toolDisabledResult(CodemodeTool.NAME)
+                } else {
+                    CodemodeTool.execute(
+                        argsJson = argsJson,
+                        context = context,
+                        callableNames = agentTools.map { it.name }.toSet(),
+                        invoke = { nestedName, nestedArgs ->
+                            executeTool(nestedName, nestedArgs, "$toolId-codemode-${nestedName}", mutableListOf(), assistantId, currentText)
+                        },
+                    )
+                }
             "browser_use" ->
                 if (com.openminis.app.tools.AgentToolSwitch.BROWSER.isEnabled(context)) {
                     executeBrowserUseTool(argsJson)
