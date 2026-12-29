@@ -54,7 +54,32 @@ object AccountFileMover {
             if (!ensureParent(to)) { failed.add(rel); continue }
             if (from.renameTo(to)) moved.add(rel to rel) else failed.add(rel)
         }
+        // Reclaim the now-empty put-aside folders (accounts/<key>/minis-global/…),
+        // stopping before the shared `accounts` root itself.
+        pruneEmptyUpward(File(filesDir, "accounts/" + AccountScope.dirName(accountKey)), File(filesDir, "accounts"))
         return Outcome(moved, failed)
+    }
+
+    /**
+     * Delete empty directories inside [start] bottom-up (the whole put-aside
+     * tree of one account), then climb to [stop] (exclusive) while the
+     * parents stay empty. Non-empty folders are left alone.
+     */
+    private fun pruneEmptyUpward(start: File, stop: File) {
+        fun prune(d: File): Boolean {
+            if (!d.isDirectory) return false
+            val kids = d.listFiles() ?: return false
+            for (k in kids) if (k.isDirectory) prune(k)
+            return d.list()?.isEmpty() == true && d.delete()
+        }
+        if (start.isDirectory) prune(start)
+        var d = start.parentFile
+        while (d != null && d != stop && d.path.length > stop.path.length) {
+            val children = d.list()
+            if (!d.isDirectory || children == null || children.isNotEmpty()) break
+            if (!d.delete()) break
+            d = d.parentFile
+        }
     }
 
     /** True when anything of [accountKey] is sitting in its put-aside folder. */

@@ -66,4 +66,19 @@ class AccountFileMoverTest {
         assertFalse(AccountFileMover.hasPutAside(root, AccountScope.LOCAL))
         assertTrue(AccountFileMover.bringBack(root, AccountScope.LOCAL).moved.isEmpty())
     }
+
+    @Test
+    fun bringBackLeavesNoEmptyPutAsideFolders() {
+        val root = tmp.newFolder("files4")
+        mk(root, "minis-global/memory/a.md", "hello")
+        mk(root, "minis-global/shared/b.txt", "world")
+        AccountFileMover.putAside(root, "acct-A")
+        assertTrue(File(root, "accounts/acct-A").exists())
+
+        val back = AccountFileMover.bringBack(root, "acct-A")
+        assertEquals(2, back.moved.size)
+        assertFalse("put-aside folder should be cleaned up", File(root, "accounts/acct-A").exists())
+        assertTrue("shared accounts root stays", File(root, "accounts").isDirectory)
+        assertEquals("hello", File(root, "minis-global/memory/a.md").readText())
+    }
 }
