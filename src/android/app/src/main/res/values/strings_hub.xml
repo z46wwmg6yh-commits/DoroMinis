@@ -48,4 +48,5 @@
     <string name="hub_account_footer">The account key is derived from the hub token (the token itself is never shown). Signed out shows as local. Display and ownership rules only — per-account data scoping/sync is not wired yet.</string>
     <string name="hub_account_key">Current account key: %1$s</string>
     <string name="hub_account_data">Account data (local): %1$d items, %2$s total</string>
+    <string name="hub_account_put_aside">On an account switch these would be put aside (plan only, not executed): %1$d</string>
 </resources>

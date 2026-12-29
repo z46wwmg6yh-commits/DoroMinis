@@ -214,6 +214,27 @@ fun HubSettingsScreen(onBack: () -> Unit) {
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
+                    // [Doro fusion / cloud account] What a switch to another
+                    // account would put aside. Plan only: nothing is moved.
+                    if (accountKey != com.openminis.app.account.AccountScope.LOCAL) {
+                        val plan = remember(accountKey) {
+                            com.openminis.app.account.AccountPathsPolicy
+                                .putAsidePlan(context.applicationContext.filesDir, accountKey)
+                        }
+                        if (plan.isNotEmpty()) {
+                            Text(
+                                text = stringResource(R.string.hub_account_put_aside, plan.size),
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(top = 6.dp),
+                            )
+                            plan.forEach { (from, to) ->
+                                Text(
+                                    text = "  " + from + " → " + to,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
