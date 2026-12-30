@@ -25,6 +25,7 @@ KNOWN = [
     'stringResource', 'LocalContext', 'collectAsState',
 ]
 STDLIB = {'List', 'MutableList', 'Map', 'MutableMap', 'Set', 'MutableSet', 'Array', 'Pair', 'Triple',
+           'ByteArray', 'IntArray', 'LongArray', 'FloatArray', 'DoubleArray', 'BooleanArray', 'ShortArray', 'CharArray', 'Byte', 'Int', 'Short', 'Long', 'Float', 'Double', 'Boolean', 'Char', 'StringBuilder',
            'Result', 'Lazy', 'Sequence', 'Iterable', 'Collection', 'CharSequence', 'Any', 'Unit', 'Nothing',
            'Int', 'Short', 'Byte', 'Char', 'Number', 'Comparable', 'Regex', 'StringBuilder', 'StringBuffer',
            'ArrayList', 'HashMap', 'HashSet', 'LinkedHashMap', 'LinkedHashSet', 'Iterator', 'Runnable',

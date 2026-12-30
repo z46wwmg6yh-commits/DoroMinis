@@ -42,6 +42,34 @@ object OpenAIModelsApi {
         // enriches the flag later, and the Responses builder's "Codex OAuth
         // needs a reasoning object" fallback hard-codes effort "low" — the
         // exact data gap GPT6AstraReasoningTest exists to pin.
+        // [FEAT-261118-02] GPT-6.2 Astra / Sol — Codex OAuth route, listed first
+        // as the newest. Windows are the Codex catalogue's (272K / 500K).
+        // Explicit supportsReasoning and limits for the same reasons as
+        // gpt-6.1-sol below. Ceiling MAX comes from ThinkingLevelCatalog.
+        LLMModel(
+            "gpt-6.2-astra", "GPT-6.2 Astra", "OpenAI",
+            contextWindow = 272_000,
+            maxOutputTokens = 128_000,
+            supportsReasoning = true,
+        ),
+        LLMModel(
+            "gpt-6.2-sol", "GPT-6.2 Sol", "OpenAI",
+            contextWindow = 500_000,
+            maxOutputTokens = 128_000,
+            supportsReasoning = true,
+        ),
+        // [PAR-261212-01] GPT-6.3 Astra (2026-12-11), port of iOS a9f665b01.
+        // Codex catalogue: context 272000, max output 128000, efforts
+        // low...max, paid plans only. Follows the 6.2 pair rather than leading
+        // the list (an unprobed, plan-gated id should not be the default for a
+        // new sign-in). Listed only to a client at or above its
+        // minimal_client_version — see OpenAIProvider.CODEX_CLIENT_VERSION_FLOOR.
+        LLMModel(
+            "gpt-6.3-astra", "GPT-6.3 Astra", "OpenAI",
+            contextWindow = 272_000,
+            maxOutputTokens = 128_000,
+            supportsReasoning = true,
+        ),
         LLMModel("gpt-6-sol", "GPT-6 Sol", "OpenAI", supportsReasoning = true),
         LLMModel("gpt-6-luna", "GPT-6 Luna", "OpenAI", supportsReasoning = true),
         LLMModel("gpt-6-astra", "GPT-6 Astra", "OpenAI", supportsReasoning = true),

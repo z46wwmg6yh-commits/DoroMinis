@@ -147,6 +147,9 @@ jobs:
             --tests 'com.openminis.app.workflow.WorkflowStepPolicyTest' \
             --tests 'com.openminis.app.account.*' \
             --tests 'com.openminis.app.provider.compat.*' \
+            --tests 'com.openminis.app.provider.CodexDiscoveryClientVersionTest' \
+            --tests 'com.openminis.app.provider.GPT63AstraTest' \
+            --tests 'com.openminis.app.provider.GPT61SolTest' \
             --tests 'io.github.nanomuse.hub.HubGrantsPolicyTest' \
             --tests 'com.openminis.app.mcp.McpStdioProbePolicyTest' \
             --tests 'io.github.nanomuse.wechat.*' > /tmp/unit-subset.log 2>&1

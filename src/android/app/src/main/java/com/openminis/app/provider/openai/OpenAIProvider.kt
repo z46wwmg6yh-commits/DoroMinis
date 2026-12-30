@@ -299,7 +299,16 @@ class OpenAIProvider private constructor(
          * the listed models and the models a send will accept cannot diverge.
          * The UA shape `codex_cli_rs/<v> (Android; arm64)` is unchanged.
          */
-        internal const val CODEX_CLIENT_VERSION = "0.159.0"
+        internal const val CODEX_CLIENT_VERSION_FLOOR = "0.177.3"
+
+        /**
+         * The version every Codex request presents. One value on purpose:
+         * discovery, inference and the quota probe must present the same one.
+         * [CodexClientVersion] raises the floor to npm's latest @openai/codex
+         * release when that is newer, so a newly shipped model that gates on
+         * a newer client version shows up without another app release.
+         */
+        internal val CODEX_CLIENT_VERSION: String get() = CodexClientVersion.current
 
         /** [T-codex-routing-hint] Header name, as the official client spells it. */
         internal const val CODEX_ROUTING_HINT_HEADER = "x-codex-routing-hint"

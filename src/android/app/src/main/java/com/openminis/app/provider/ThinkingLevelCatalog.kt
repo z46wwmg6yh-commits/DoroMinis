@@ -41,6 +41,21 @@ object ThinkingLevelCatalog {
         // The dash spelling covers relays that normalise dots to dashes (same
         // pair iOS ThinkingLevelCatalog.swift matches).
         Rule({ it.startsWith("gpt-6.1-sol") || it.startsWith("gpt-6-1-sol") }, ThinkingLevel.MAX),
+        // [FEAT-261118-02] gpt-6.2-astra / gpt-6.2-sol: declared tiers
+        // low/medium/high/xhigh/max/ultra, so MAX ("ultra" is not a wire value
+        // here). Own rule for the same reason as 6.1: neither id starts with
+        // "gpt-6-astra" / "gpt-6-sol". Dash spelling for relays.
+        Rule(
+            {
+                it.startsWith("gpt-6.2-astra") || it.startsWith("gpt-6-2-astra") ||
+                    it.startsWith("gpt-6.2-sol") || it.startsWith("gpt-6-2-sol")
+            },
+            ThinkingLevel.MAX,
+        ),
+        // [PAR-261212-01] gpt-6.3-astra: same ladder on the wire (low...max);
+        // its own rule because no earlier prefix matches a 6.3 id, and without
+        // one the ceiling fell to XHIGH and Max was hidden (iOS a9f665b01).
+        Rule({ it.startsWith("gpt-6.3-astra") || it.startsWith("gpt-6-3-astra") }, ThinkingLevel.MAX),
         Rule({ it.startsWith("gpt-5.6-sol") || it.startsWith("gpt-5.6-terra") }, ThinkingLevel.MAX),
         Rule({ it.startsWith("gpt-5.6-luna") }, ThinkingLevel.MAX),
         Rule({ it.startsWith("gpt-5.5") }, ThinkingLevel.XHIGH),

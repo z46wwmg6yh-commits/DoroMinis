@@ -18,8 +18,9 @@ import org.junit.Test
 class CodexDiscoveryClientVersionTest {
 
     @Test
-    fun `the codex client version is 0_159_0 and every codex call uses the one constant`() {
-        assertEquals("0.159.0", OpenAIProvider.CODEX_CLIENT_VERSION)
+    fun `the codex client version floor is 0_177_3 and every codex call uses the one constant`() {
+        assertEquals("0.177.3", OpenAIProvider.CODEX_CLIENT_VERSION_FLOOR)
+        assertEquals(OpenAIProvider.CODEX_CLIENT_VERSION_FLOOR, OpenAIProvider.CODEX_CLIENT_VERSION)
         val provider = ProductionSources.read("provider/openai/OpenAIProvider.kt")
         assertTrue(provider.contains(".header(\"Version\", CODEX_CLIENT_VERSION)"))
         assertTrue(provider.contains(".header(\"User-Agent\", \"codex_cli_rs/\$CODEX_CLIENT_VERSION (Android; arm64)\")"))
@@ -36,12 +37,18 @@ class CodexDiscoveryClientVersionTest {
     @Test
     fun `discovery sends the CLIProxyAPI header set with the shared version`() {
         val req = CodexModelsApi.discoveryRequest("TOKEN", "acct-1", OpenAIProvider.CODEX_CLIENT_VERSION).build()
-        assertEquals("https://chatgpt.com/backend-api/codex/models?client_version=0.159.0", req.url.toString())
+        assertEquals(
+            "https://chatgpt.com/backend-api/codex/models?client_version=${OpenAIProvider.CODEX_CLIENT_VERSION}",
+            req.url.toString(),
+        )
         assertEquals("GET", req.method)
         assertEquals("application/json", req.header("Accept"))
         assertEquals("Bearer TOKEN", req.header("Authorization"))
         assertEquals("codex_cli_rs", req.header("Originator"))
-        assertEquals("codex_cli_rs/0.159.0 (Android; arm64)", req.header("User-Agent"))
+        assertEquals(
+            "codex_cli_rs/${OpenAIProvider.CODEX_CLIENT_VERSION} (Android; arm64)",
+            req.header("User-Agent"),
+        )
         assertEquals("acct-1", req.header("Chatgpt-Account-Id"))
         // Responses-only headers are not part of the discovery request.
         assertNull(req.header("Version"))
@@ -61,7 +68,7 @@ class CodexDiscoveryClientVersionTest {
     @Test
     fun `the version bump re-fetches instead of serving the old cached catalog`() {
         assertNotEquals(
-            CodexModelsApi.cacheKey("acct-1", "tok", "0.155.0"),
+            CodexModelsApi.cacheKey("acct-1", "tok", "0.159.0"),
             CodexModelsApi.cacheKey("acct-1", "tok", OpenAIProvider.CODEX_CLIENT_VERSION),
         )
     }

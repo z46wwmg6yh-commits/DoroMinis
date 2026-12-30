@@ -2935,6 +2935,10 @@ class ProviderRepository(private val context: Context) {
             null
         }
 
+        // Ask npm for the latest @openai/codex release first when due (bounded):
+        // a refresh after a Codex release then lists the models it unlocks.
+        com.openminis.app.provider.openai.CodexClientVersion.refreshIfDue(ctx)
+
         val result = com.openminis.app.provider.openai.CodexModelsApi.fetchModels(
             accessToken = accessToken,
             accountId = accountId,
