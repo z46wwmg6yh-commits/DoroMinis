@@ -101,17 +101,22 @@ class AccountFileMoverTest {
     }
 
     @Test
-    fun switchingToOrFromLocalOnlyRunsTheHalfThatApplies() {
+    fun switchingFromLocalNeverOverwritesLocalDataButRestoresWhatIsFree() {
         val root = tmp.newFolder("files6")
         mk(root, "minis-global/memory/local.md", "local")
         mk(root, "accounts/acct-B/minis-global/memory/b.md", "from B")
+        mk(root, "accounts/acct-B/minis-global/nanomuse/goals.json", "B goals")
 
-        // LOCAL -> B: only the restore happens; nothing to put aside.
+        // LOCAL data is never put aside (AccountPathsPolicy), so switching from
+        // LOCAL only attempts the restore.
         val to = AccountFileMover.switchAccount(root, AccountScope.LOCAL, "acct-B")
         assertTrue(to.putAside.moved.isEmpty())
+        // B's memory cannot come back while local memory is live (never overwrite).
+        assertTrue(to.bringBack.failed.contains("minis-global/memory"))
+        assertEquals("local", File(root, "minis-global/memory/local.md").readText())
+        // A path with no live counterpart is restored.
+        assertEquals("B goals", File(root, "minis-global/nanomuse/goals.json").readText())
         assertEquals(1, to.bringBack.moved.size)
-        assertTrue(File(root, "minis-global/memory/local.md").exists())
-        assertEquals("from B", File(root, "minis-global/memory/b.md").readText())
 
         // Same key: nothing at all.
         val same = AccountFileMover.switchAccount(root, "acct-B", "acct-B")
