@@ -4018,6 +4018,15 @@ class OpenAIProvider private constructor(
         }
         body.put("input", paired.items)
 
+        // [FIX-261119-30] GPT-6.2 and newer on the Codex OAuth route: the fixed
+        // system prompt goes first in `input` as a developer message (where it
+        // is part of the cached prefix); `instructions` stays as "". Only the
+        // Codex backend is given this shape here — other Responses endpoints
+        // keep `instructions`, since this tree has no refusal-and-retry path.
+        if (isOAuth && DeveloperInstructions.appliesTo(model.id)) {
+            DeveloperInstructions.moveToInput(body)
+        }
+
         // [T-android-model-custom-params] buildResponsesAPIBody takes no
         // temperature parameter (no caller supplies one on this path), so there
         // is no "caller forced a value" case to defer to — pass null.
