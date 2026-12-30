@@ -37,8 +37,8 @@ class DeveloperInstructionsTest {
         assertEquals("message", first.getString("type"))
         assertEquals("SYS", first.getJSONArray("content").getJSONObject(0).getString("text"))
         assertEquals("user", input.getJSONObject(1).getString("role"))
-        // Running it again is a no-op (already the same developer message).
-        assertTrue(DeveloperInstructions.moveToInput(body))
+        // Running it again is a no-op: instructions is empty now, so nothing moves.
+        assertFalse(DeveloperInstructions.moveToInput(body))
         assertEquals(2, body.getJSONArray("input").length())
     }
 
