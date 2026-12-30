@@ -81,4 +81,41 @@ class AccountFileMoverTest {
         assertTrue("shared accounts root stays", File(root, "accounts").isDirectory)
         assertEquals("hello", File(root, "minis-global/memory/a.md").readText())
     }
+
+    @Test
+    fun switchingAccountsPutsTheOldOnesAsideAndBringsTheNewOnesBack() {
+        val root = tmp.newFolder("files5")
+        // Outgoing account A: live data.
+        mk(root, "minis-global/memory/a.md", "from A")
+        // Incoming account B: data sitting in its put-aside folder.
+        mk(root, "accounts/acct-B/minis-global/memory/b.md", "from B")
+
+        val sw = AccountFileMover.switchAccount(root, "acct-A", "acct-B")
+        assertEquals(1, sw.putAside.moved.size)
+        assertEquals(1, sw.bringBack.moved.size)
+        assertEquals(0, sw.failed)
+        // B's data is now live; A's is put aside.
+        assertEquals("from B", File(root, "minis-global/memory/b.md").readText())
+        assertEquals("from A", File(root, "accounts/acct-A/minis-global/memory/a.md").readText())
+        assertFalse(File(root, "minis-global/memory/a.md").exists())
+    }
+
+    @Test
+    fun switchingToOrFromLocalOnlyRunsTheHalfThatApplies() {
+        val root = tmp.newFolder("files6")
+        mk(root, "minis-global/memory/local.md", "local")
+        mk(root, "accounts/acct-B/minis-global/memory/b.md", "from B")
+
+        // LOCAL -> B: only the restore happens; nothing to put aside.
+        val to = AccountFileMover.switchAccount(root, AccountScope.LOCAL, "acct-B")
+        assertTrue(to.putAside.moved.isEmpty())
+        assertEquals(1, to.bringBack.moved.size)
+        assertTrue(File(root, "minis-global/memory/local.md").exists())
+        assertEquals("from B", File(root, "minis-global/memory/b.md").readText())
+
+        // Same key: nothing at all.
+        val same = AccountFileMover.switchAccount(root, "acct-B", "acct-B")
+        assertEquals(0, same.moved)
+        assertEquals(0, same.failed)
+    }
 }

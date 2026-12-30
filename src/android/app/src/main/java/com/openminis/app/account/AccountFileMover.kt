@@ -86,4 +86,25 @@ object AccountFileMover {
     fun hasPutAside(filesDir: File, accountKey: String): Boolean =
         accountKey != AccountScope.LOCAL &&
             AccountScope.accountPaths.any { File(filesDir, AccountPathsPolicy.putAsideRel(accountKey, it)).exists() }
+
+    /** What one [switchAccount] did: the outgoing put-aside and the incoming restore. */
+    data class SwitchOutcome(val putAside: Outcome, val bringBack: Outcome) {
+        val moved: Int get() = putAside.moved.size + bringBack.moved.size
+        val failed: Int get() = putAside.failed.size + bringBack.failed.size
+    }
+
+    /**
+     * One account switch: put the outgoing account's live data aside, then
+     * bring the incoming account's put-aside data back to the live paths.
+     *
+     * Order matters: put-aside runs first so the incoming restore never has to
+     * fight live data belonging to the outgoing account (bringBack skips a
+     * live path that already exists). Switching to or from [AccountScope.LOCAL]
+     * only runs the half that applies — LOCAL has nothing to put aside and
+     * nothing put aside to restore. The same key on both sides is a no-op.
+     */
+    fun switchAccount(filesDir: File, fromKey: String, toKey: String): SwitchOutcome {
+        if (fromKey == toKey) return SwitchOutcome(Outcome(emptyList(), emptyList()), Outcome(emptyList(), emptyList()))
+        return SwitchOutcome(putAside(filesDir, fromKey), bringBack(filesDir, toKey))
+    }
 }
