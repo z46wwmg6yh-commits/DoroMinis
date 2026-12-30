@@ -146,6 +146,7 @@ jobs:
             --tests 'com.openminis.app.agent.ModelSlotPolicyTest' \
             --tests 'com.openminis.app.workflow.WorkflowStepPolicyTest' \
             --tests 'com.openminis.app.account.*' \
+            --tests 'com.openminis.app.provider.compat.*' \
             --tests 'io.github.nanomuse.hub.HubGrantsPolicyTest' \
             --tests 'com.openminis.app.mcp.McpStdioProbePolicyTest' \
             --tests 'io.github.nanomuse.wechat.*' > /tmp/unit-subset.log 2>&1
